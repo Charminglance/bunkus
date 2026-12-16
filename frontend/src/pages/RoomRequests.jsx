@@ -129,6 +129,18 @@ export default function RoomRequests() {
     finally { setSaving(false); }
   };
 
+  const handleVacateApp = async () => {
+    if (!window.confirm('Are you sure you want to remove this room allocation and clear the application?')) return;
+    setSaving(true);
+    try {
+      await roomRequestAPI.vacateApp(selected._id);
+      toast.success('Room allocation removed and student can re-apply now');
+      setSelected(null);
+      fetchAll();
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed to vacate'); }
+    finally { setSaving(false); }
+  };
+
   const isApp    = tab === 'applications';
   const isChange = tab === 'changes';
 
@@ -310,22 +322,33 @@ export default function RoomRequests() {
                   />
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-4 border-t border-gray-100">
-                  <button
-                    onClick={isApp ? handleRejectApp : handleRejectChange}
-                    disabled={saving}
-                    className="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100"
-                  >
-                    Reject
-                  </button>
-                  <button
-                    onClick={isApp ? handleApproveApp : handleApproveChange}
-                    disabled={saving}
-                    className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90 flex items-center space-x-2"
-                  >
-                    <Check size={16} />
-                    <span>{saving ? 'Processing...' : 'Approve & Allocate'}</span>
-                  </button>
+                <div className="flex justify-between items-center pt-4 border-t border-gray-100">
+                  {isApp && selected.status === 'allocated' && (
+                    <button
+                      onClick={handleVacateApp}
+                      disabled={saving}
+                      className="px-4 py-2 bg-orange-50 text-orange-600 rounded-lg text-sm font-medium hover:bg-orange-100"
+                    >
+                      Vacate / Remove Allocation
+                    </button>
+                  )}
+                  <div className="flex space-x-3 ml-auto">
+                    <button
+                      onClick={isApp ? handleRejectApp : handleRejectChange}
+                      disabled={saving}
+                      className="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      onClick={isApp ? handleApproveApp : handleApproveChange}
+                      disabled={saving}
+                      className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90 flex items-center space-x-2"
+                    >
+                      <Check size={16} />
+                      <span>{saving ? 'Processing...' : 'Approve & Allocate'}</span>
+                    </button>
+                  </div>
                 </div>
               </>
             )}

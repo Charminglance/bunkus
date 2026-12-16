@@ -256,6 +256,7 @@ export const roomRequestAPI = {
   submitApp:      (d)    => api.post('/room-requests/applications', d),
   listApps:       (p)    => api.get('/room-requests/applications', { params: p }),
   reviewApp:      (id,d) => api.put(`/room-requests/applications/${id}`, d),
+  vacateApp:      (id)   => api.post(`/room-requests/applications/${id}/vacate`),
   smartAllocate:  (d)    => api.post('/room-requests/smart-allocate', d),
 };
 

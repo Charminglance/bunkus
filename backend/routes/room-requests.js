@@ -294,4 +294,29 @@ router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admi
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
+// Warden/Admin vacates/removes room allocation for a student
+router.post('/applications/:id/vacate', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+  try {
+    const app = await RoomApplication.findById(req.params.id);
+    if (!app) return res.status(404).json({ success: false, message: 'Application not found' });
+
+    const student = await Student.findById(app.student_id);
+    if (student) {
+      if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
+      if (student.room_id) {
+        const room = await Room.findById(student.room_id);
+        if (room) {
+          const newOcc = Math.max(0, room.occupied - 1);
+          await Room.findByIdAndUpdate(room._id, { occupied: newOcc, status: newOcc < room.capacity ? 'available' : 'full' });
+        }
+      }
+      await Student.findByIdAndUpdate(student._id, { hostel_id: null, room_id: null, bed_id: null });
+      await RoomAllocation.updateMany({ student_id: student._id, active: true }, { active: false });
+    }
+
+    await RoomApplication.findByIdAndDelete(req.params.id);
+    res.json({ success: true, message: 'Room allocation removed and application cleared successfully' });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 module.exports = router;
