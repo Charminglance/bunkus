@@ -22,6 +22,21 @@ export default function RoomRequests() {
   const [beds,         setBeds]         = useState([]);
   const [rejectReason, setRejectReason] = useState('');
 
+  const [runningAI, setRunningAI] = useState(false);
+
+  const handleRunAISmartAllocation = async () => {
+    setRunningAI(true);
+    try {
+      const res = await roomRequestAPI.smartAllocate({});
+      toast.success(res.data.message || 'AI smart allocation completed!');
+      fetchAll();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'AI allocation failed');
+    } finally {
+      setRunningAI(false);
+    }
+  };
+
   const fetchAll = () => {
     setLoading(true);
     const params = statusFilter ? { status: statusFilter } : {};
@@ -193,9 +208,14 @@ export default function RoomRequests() {
         title="Room Requests"
         subtitle={`${pendingApps} new applications · ${pendingChanges} change requests`}
         actions={
-          <button onClick={fetchAll} className="btn-secondary">
-            <RefreshCw size={15} /> Refresh
-          </button>
+          <div className="flex gap-2">
+            <button onClick={handleRunAISmartAllocation} disabled={runningAI} className="btn-primary bg-purple-600 hover:bg-purple-700">
+              {runningAI ? <Spinner size="sm" /> : '🤖 Run AI Smart Allocation'}
+            </button>
+            <button onClick={fetchAll} className="btn-secondary">
+              <RefreshCw size={15} /> Refresh
+            </button>
+          </div>
         }
       />
 
