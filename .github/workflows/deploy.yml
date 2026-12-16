@@ -18,17 +18,14 @@ jobs:
           username: ${{ secrets.AZURE_USERNAME }}
           key: ${{ secrets.AZURE_SSH_KEY }}
           script: |
-            if [ -d "/var/www/hostelos" ]; then
-              cd /var/www/hostelos
-            elif [ -d "~/hostelos" ]; then
+            # Find where HostelOS repo is located or clone/enter it
+            if [ -d "~/hostelos" ]; then
               cd ~/hostelos
             elif [ -d "~/HostelOS" ]; then
               cd ~/HostelOS
             else
-              sudo mkdir -p /var/www/hostelos
-              sudo chown -R $USER:$USER /var/www/hostelos
-              git clone https://github.com/Charminglance/hostelos.git /var/www/hostelos
-              cd /var/www/hostelos
+              git clone https://github.com/Charminglance/hostelos.git ~/HostelOS
+              cd ~/HostelOS
             fi
             git pull origin main
             cd frontend
@@ -36,4 +33,4 @@ jobs:
             npm run build
             cd ../backend
             npm install
-            pm2 restart hostel-backend || pm2 restart server || pm2 start server.js --name "hostel-backend"
+            pm2 restart server || pm2 start server.js --name "server"
