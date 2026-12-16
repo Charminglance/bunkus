@@ -10,6 +10,19 @@ const User = require('../models/User');
 
 router.use(protect, tenantGuard);
 
+// ─── AI Smart Room Allocation Trigger ────────────────────────────────────────
+router.post('/smart-allocate', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+  try {
+    const { runAISmartAllocation } = require('../utils/aiRoomAllocation');
+    const college_id = req.college_id;
+    const hostel_id = req.body.hostel_id;
+    const result = await runAISmartAllocation(college_id, hostel_id);
+    res.json({ success: true, message: `AI allocation completed. Allocated: ${result.allocated}, Failed: ${result.failed}`, data: result });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ─── Room Change Requests ──────────────────────────────────────────────────────
 
 // Student submits room change request
@@ -209,10 +222,74 @@ router.get('/applications', async (req, res) => {
 
 router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const app = await RoomApplication.findByIdAndUpdate(req.params.id,
-      { ...req.body, reviewed_by: req.user._id, reviewed_at: new Date() },
-      { new: true }
-    );
+    const { status, allocated_room_id, allocated_bed_id } = req.body;
+    const existingApp = await RoomApplication.findById(req.params.id);
+    if (!existingApp) return res.status(404).json({ success: false, message: 'Application not found' });
+
+    let updateData = { ...req.body, reviewed_by: req.user._id, reviewed_at: new Date() };
+
+    // If approved (or status is approved/allocated) and a room/bed is provided, update student record and room/bed occupancy
+    if ((status === 'approved' || status === 'allocated') && allocated_room_id) {
+      const student = await Student.findById(existingApp.student_id);
+      if (student) {
+        // Free old bed/room if any
+        if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
+        if (student.room_id) {
+          const oldRoom = await Room.findById(student.room_id);
+          if (oldRoom) {
+            const newOcc = Math.max(0, oldRoom.occupied - 1);
+            await Room.findByIdAndUpdate(oldRoom._id, { occupied: newOcc, status: newOcc < oldRoom.capacity ? 'available' : 'full' });
+          }
+        }
+
+        // Allocate new bed/room
+        if (allocated_bed_id) await Bed.findByIdAndUpdate(allocated_bed_id, { occupied: true });
+        const newRoom = await Room.findById(allocated_room_id);
+        if (newRoom) {
+          const newOcc = newRoom.occupied + 1;
+          await Room.findByIdAndUpdate(allocated_room_id, { occupied: newOcc, status: newOcc >= newRoom.capacity ? 'full' : 'available' });
+        }
+
+        // Update student profile
+        await Student.findByIdAndUpdate(student._id, {
+          hostel_id: newRoom?.hostel_id || existingApp.preferred_hostel_id,
+          room_id: allocated_room_id,
+          bed_id: allocated_bed_id || null,
+        });
+
+        // Create RoomAllocation record
+        await RoomAllocation.updateMany({ student_id: student._id, active: true }, { active: false });
+        await RoomAllocation.create({
+          student_id: student._id,
+          college_id: existingApp.college_id,
+          hostel_id: newRoom?.hostel_id || existingApp.preferred_hostel_id,
+          room_id: allocated_room_id,
+          bed_id: allocated_bed_id || null,
+          allocated_by: req.user._id,
+          active: true,
+        });
+
+        updateData.status = 'allocated';
+      }
+    }
+
+    const app = await RoomApplication.findByIdAndUpdate(req.params.id, updateData, { new: true });
+
+    // Notify student
+    if (app && app.student_id) {
+      const studentDoc = await Student.findById(app.student_id).populate('user_id', '_id');
+      if (studentDoc?.user_id?._id) {
+        await notify({
+          to_user: studentDoc.user_id._id,
+          college_id: app.college_id,
+          type: 'general',
+          title: app.status === 'allocated' || status === 'approved' ? '✅ Room Application Approved & Allocated' : '❌ Room Application Update',
+          body: app.status === 'allocated' ? 'Your room application has been approved and a room has been assigned to you!' : `Your room application status is now: ${app.status}`,
+          link: '/dashboard',
+        });
+      }
+    }
+
     res.json({ success: true, data: app });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
