@@ -18,11 +18,19 @@ jobs:
           username: ${{ secrets.AZURE_USERNAME }}
           key: ${{ secrets.AZURE_SSH_KEY }}
           script: |
-            cd ~/HostelOS
+            # Find where HostelOS repo is located or clone/enter it
+            if [ -d "~/hostelos" ]; then
+              cd ~/hostelos
+            elif [ -d "~/HostelOS" ]; then
+              cd ~/HostelOS
+            else
+              git clone https://github.com/Charminglance/hostelos.git ~/HostelOS
+              cd ~/HostelOS
+            fi
             git pull origin main
             cd frontend
             npm install
             npm run build
             cd ../backend
             npm install
-            pm2 restart server
+            pm2 restart server || pm2 start server.js --name "server"
