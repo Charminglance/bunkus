@@ -1,0 +1,220 @@
+const express = require('express');
+const router  = express.Router();
+const { RoomChangeRequest, RoomApplication } = require('../models/NewModels');
+const { Student }    = require('../models/Student');
+const { Room, Bed }  = require('../models/Infrastructure');
+const { RoomAllocation, HostelHistory } = require('../models/Allocation');
+const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { notify } = require('../utils/notify');
+const User = require('../models/User');
+
+router.use(protect, tenantGuard);
+
+// ─── Room Change Requests ──────────────────────────────────────────────────────
+
+// Student submits room change request
+router.post('/change-request', authorize('student'), async (req, res) => {
+  try {
+    const student = await Student.findOne({ user_id: req.user._id }).populate('user_id', 'name');
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not linked' });
+    if (!student.room_id) return res.status(400).json({ success: false, message: 'You are not currently allocated a room' });
+
+    // Check for pending request
+    const existing = await RoomChangeRequest.findOne({ student_id: student._id, status: 'pending' });
+    if (existing) return res.status(400).json({ success: false, message: 'You already have a pending room change request' });
+
+    const req_doc = await RoomChangeRequest.create({
+      student_id: student._id,
+      college_id: student.college_id,
+      current_hostel_id:   student.hostel_id,
+      current_room_id:     student.room_id,
+      current_bed_id:      student.bed_id,
+      preferred_hostel_id:    req.body.preferred_hostel_id,
+      preferred_room_type_id: req.body.preferred_room_type_id,
+      preferred_room_id:      req.body.preferred_room_id,
+      reason: req.body.reason,
+    });
+
+    // Notify wardens
+    const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
+    for (const w of wardens) {
+      await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
+        title: `🔄 Room Change Request — ${student.user_id?.name}`,
+        body: `${student.user_id?.name} (${student.reg_no}) has requested a room change. Reason: ${req.body.reason}`,
+        link: '/rooms/change-requests' });
+    }
+
+    res.status(201).json({ success: true, data: req_doc });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// List change requests
+router.get('/change-requests', async (req, res) => {
+  try {
+    const filter = { college_id: req.college_id };
+    if (req.query.status) filter.status = req.query.status;
+
+    if (req.user.user_type === 'student') {
+      const s = await Student.findOne({ user_id: req.user._id });
+      if (!s) return res.json({ success: true, data: [] });
+      filter.student_id = s._id;
+    }
+
+    const requests = await RoomChangeRequest.find(filter)
+      .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name phone' }, select: 'reg_no user_id' })
+      .populate('current_room_id', 'room_number')
+      .populate('current_hostel_id', 'name')
+      .populate('preferred_room_id', 'room_number')
+      .populate('preferred_hostel_id', 'name')
+      .populate('preferred_room_type_id', 'name')
+      .populate('reviewed_by', 'name')
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, data: requests });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// Warden approves/rejects + allocates new room
+router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+  try {
+    const { status, rejection_reason, new_room_id, new_bed_id } = req.body;
+    const rcr = await RoomChangeRequest.findById(req.params.id)
+      .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name email' } });
+    if (!rcr) return res.status(404).json({ success: false, message: 'Request not found' });
+
+    rcr.status     = status;
+    rcr.reviewed_by = req.user._id;
+    rcr.reviewed_at = new Date();
+    if (rejection_reason) rcr.rejection_reason = rejection_reason;
+
+    if (status === 'approved' && new_room_id) {
+      rcr.new_room_id = new_room_id;
+      rcr.new_bed_id  = new_bed_id;
+
+      // Free old bed/room
+      const student = await Student.findById(rcr.student_id._id);
+      if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
+      if (student.room_id) {
+        const oldRoom = await Room.findById(student.room_id);
+        if (oldRoom) {
+          const newOcc = Math.max(0, oldRoom.occupied - 1);
+          await Room.findByIdAndUpdate(oldRoom._id, { occupied: newOcc, status: newOcc < oldRoom.capacity ? 'available' : 'full' });
+        }
+      }
+
+      // Allocate new
+      if (new_bed_id) await Bed.findByIdAndUpdate(new_bed_id, { occupied: true });
+      const newRoom = await Room.findById(new_room_id);
+      if (newRoom) {
+        const newOcc = newRoom.occupied + 1;
+        await Room.findByIdAndUpdate(new_room_id, { occupied: newOcc, status: newOcc >= newRoom.capacity ? 'full' : 'available' });
+      }
+
+      // Update student
+      await Student.findByIdAndUpdate(rcr.student_id._id, {
+        hostel_id: newRoom?.hostel_id,
+        room_id:   new_room_id,
+        bed_id:    new_bed_id || null,
+      });
+
+      // Update allocation
+      await RoomAllocation.updateMany({ student_id: rcr.student_id._id, active: true }, { active: false });
+      await RoomAllocation.create({
+        student_id: rcr.student_id._id,
+        college_id: rcr.college_id,
+        hostel_id:  newRoom?.hostel_id,
+        room_id:    new_room_id,
+        bed_id:     new_bed_id || null,
+        allocated_by: req.user._id,
+        active: true,
+      });
+
+      rcr.status = 'completed';
+    }
+
+    await rcr.save();
+
+    // Notify student
+    await notify({
+      to_user:   rcr.student_id.user_id._id,
+      college_id: rcr.college_id,
+      type: 'general',
+      title: status === 'approved' || rcr.status === 'completed'
+        ? '✅ Room Change Approved'
+        : '❌ Room Change Rejected',
+      body: rcr.status === 'completed'
+        ? `Your room change has been completed. Please move to your new room.`
+        : `Your room change request was rejected. Reason: ${rejection_reason || 'Not specified'}`,
+      link: '/rooms',
+    });
+
+    res.json({ success: true, data: rcr });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Room Applications (fresh allocation) ─────────────────────────────────────
+
+router.post('/applications', async (req, res) => {
+  try {
+    let student_id = req.body.student_id;
+    if (req.user.user_type === 'student') {
+      const s = await Student.findOne({ user_id: req.user._id });
+      if (!s) return res.status(404).json({ success: false, message: 'Student profile not linked' });
+      student_id = s._id;
+    }
+
+    const student = await Student.findById(student_id).populate('user_id', 'name');
+    const app = await RoomApplication.create({
+      student_id, college_id: student.college_id,
+      preferred_hostel_id:    req.body.preferred_hostel_id,
+      preferred_room_type_id: req.body.preferred_room_type_id,
+      preferred_room_id:      req.body.preferred_room_id,
+      academic_year:          req.body.academic_year,
+      joining_date:           req.body.joining_date,
+      special_needs:          req.body.special_needs,
+      roommate_preference:    req.body.roommate_preference,
+    });
+
+    // Notify wardens
+    const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
+    for (const w of wardens) {
+      await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
+        title: `🛏️ Room Application — ${student.user_id?.name}`,
+        body: `New room application from ${student.user_id?.name} (${student.reg_no})`,
+        link: '/rooms/applications' });
+    }
+
+    res.status(201).json({ success: true, data: app });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.get('/applications', async (req, res) => {
+  try {
+    const filter = { college_id: req.college_id };
+    if (req.query.status) filter.status = req.query.status;
+    if (req.user.user_type === 'student') {
+      const s = await Student.findOne({ user_id: req.user._id });
+      if (s) filter.student_id = s._id;
+    }
+    const apps = await RoomApplication.find(filter)
+      .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name phone' }, select: 'reg_no user_id' })
+      .populate('preferred_hostel_id', 'name')
+      .populate('preferred_room_type_id', 'name default_fee')
+      .populate('preferred_room_id', 'room_number')
+      .populate('reviewed_by', 'name')
+      .sort({ createdAt: -1 });
+    res.json({ success: true, data: apps });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+  try {
+    const app = await RoomApplication.findByIdAndUpdate(req.params.id,
+      { ...req.body, reviewed_by: req.user._id, reviewed_at: new Date() },
+      { new: true }
+    );
+    res.json({ success: true, data: app });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+module.exports = router;

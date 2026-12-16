@@ -1,0 +1,23 @@
+const mongoose = require('mongoose');
+
+const collegeSchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  subdomain: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  address: { type: String },
+  phone: { type: String },
+  email: { type: String },
+  logo: { type: String },
+  settings: {
+    currency: { type: String, default: 'INR' },
+    timezone: { type: String, default: 'Asia/Kolkata' },
+    academic_year_start: { type: String, default: 'June' },
+    enable_parent_portal: { type: Boolean, default: true },
+    enable_qr_attendance: { type: Boolean, default: true },
+    attendance_grace_minutes: { type: Number, default: 15 },
+    night_curfew_time: { type: String, default: '22:00' },
+    morning_roll_call: { type: String, default: '06:30' },
+  },
+  is_active: { type: Boolean, default: true },
+}, { timestamps: true });
+
+module.exports = mongoose.model('College', collegeSchema);

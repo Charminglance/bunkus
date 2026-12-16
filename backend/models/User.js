@@ -1,0 +1,41 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+
+const userSchema = new mongoose.Schema({
+  college_id: { type: mongoose.Schema.Types.ObjectId, ref: 'College' },
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true, minlength: 6 },
+  phone: { type: String, trim: true },
+  user_type: {
+    type: String,
+    enum: ['super_admin', 'college_admin', 'warden', 'mess_admin', 'staff', 'student', 'security_guard'],
+    required: true
+  },
+  avatar: { type: String },
+  is_active: { type: Boolean, default: true },
+  last_login: { type: Date },
+  password_reset_token: String,
+  password_reset_expires: Date,
+}, { timestamps: true });
+
+// Hash password before save
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) return next();
+  const salt = await bcrypt.genSalt(12);
+  this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+// Match passwords
+userSchema.methods.matchPassword = async function (enteredPassword) {
+  return await bcrypt.compare(enteredPassword, this.password);
+};
+
+// Generate JWT
+userSchema.methods.generateToken = function () {
+  const jwt = require('jsonwebtoken');
+  return jwt.sign({ id: this._id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
+};
+
+module.exports = mongoose.model('User', userSchema);

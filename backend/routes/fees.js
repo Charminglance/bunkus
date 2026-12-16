@@ -1,0 +1,240 @@
+const XLSX = require('xlsx');
+const express = require('express');
+const router = express.Router();
+const crypto = require('crypto');
+const razorpay = require('../config/razorpay');
+const { AccountsLedger, Invoice, Transaction, Fine } = require('../models/Operations');
+const { Student } = require('../models/Student');
+const { protect, authorize, tenantGuard } = require('../middleware/auth');
+
+router.use(protect, tenantGuard);
+
+// ─── Ledgers ─────────────────────────────────────────────────────────────────
+router.get('/ledgers', async (req, res) => {
+  try {
+    const filter = req.college_id ? { college_id: req.college_id } : {};
+    const ledgers = await AccountsLedger.find(filter);
+    res.json({ success: true, data: ledgers });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.post('/ledgers', authorize('super_admin', 'college_admin'), async (req, res) => {
+  try {
+    const ledger = await AccountsLedger.create({ ...req.body, college_id: req.college_id || req.body.college_id });
+    res.status(201).json({ success: true, data: ledger });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Invoices ─────────────────────────────────────────────────────────────────
+router.get('/invoices', async (req, res) => {
+  try {
+    const filter = req.college_id ? { college_id: req.college_id } : {};
+    if (req.query.student_id) filter.student_id = req.query.student_id;
+    if (req.query.status) filter.status = req.query.status;
+
+    if (req.user.user_type === 'student') {
+      const student = await Student.findOne({ user_id: req.user._id });
+      if (student) filter.student_id = student._id;
+    }
+
+    const invoices = await Invoice.find(filter)
+      .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name' }, select: 'reg_no user_id' })
+      .populate('ledger_id', 'name')
+      .sort({ createdAt: -1 });
+    res.json({ success: true, data: invoices });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.post('/invoices', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  try {
+    const invoice = await Invoice.create({ ...req.body, college_id: req.college_id || req.body.college_id });
+    res.status(201).json({ success: true, data: invoice });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ── Bulk generate invoices ───────────────────────────────────────────────────
+router.post('/invoices/bulk', authorize('super_admin', 'college_admin'), async (req, res) => {
+  try {
+    const { student_ids, ledger_id, amount, description, due_date, period } = req.body;
+    const invoices = student_ids.map(sid => ({
+      college_id: req.college_id,
+      student_id: sid, ledger_id, amount, description, due_date, period, status: 'unpaid'
+    }));
+    const result = await Invoice.insertMany(invoices);
+    res.status(201).json({ success: true, data: result, count: result.length });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Razorpay: Create order ───────────────────────────────────────────────────
+router.post('/invoices/:id/create-order', async (req, res) => {
+  try {
+    const invoice = await Invoice.findById(req.params.id);
+    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+
+    const amountToPay = (invoice.amount - invoice.paid_amount) * 100; // paise
+    const order = await razorpay.orders.create({
+      amount: amountToPay,
+      currency: 'INR',
+      receipt: invoice.invoice_no,
+      notes: { invoice_id: invoice._id.toString(), college_id: invoice.college_id.toString() }
+    });
+
+    invoice.razorpay_order_id = order.id;
+    await invoice.save();
+
+    res.json({
+      success: true,
+      data: {
+        order_id: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        key_id: process.env.RAZORPAY_KEY_ID,
+        invoice_no: invoice.invoice_no
+      }
+    });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Razorpay: Verify payment ─────────────────────────────────────────────────
+router.post('/invoices/:id/verify-payment', async (req, res) => {
+  try {
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    const invoice = await Invoice.findById(req.params.id);
+
+    const body = razorpay_order_id + '|' + razorpay_payment_id;
+    const expectedSignature = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .update(body)
+      .digest('hex');
+
+    if (expectedSignature !== razorpay_signature) {
+      return res.status(400).json({ success: false, message: 'Payment verification failed' });
+    }
+
+    // Create transaction
+    const txn = await Transaction.create({
+      college_id: invoice.college_id,
+      invoice_id: invoice._id,
+      student_id: invoice.student_id,
+      amount: invoice.amount - invoice.paid_amount,
+      method: 'razorpay',
+      razorpay_payment_id,
+      razorpay_order_id,
+      razorpay_signature,
+      status: 'success'
+    });
+
+    // Update invoice
+    const newPaid = invoice.paid_amount + txn.amount;
+    invoice.paid_amount = newPaid;
+    invoice.status = newPaid >= invoice.amount ? 'paid' : 'partial';
+    await invoice.save();
+
+    res.json({ success: true, data: txn, invoice });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Manual transaction (cash/bank) ──────────────────────────────────────────
+router.post('/transactions', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  try {
+    const { invoice_id, amount, method, reference_no, remarks } = req.body;
+    const invoice = await Invoice.findById(invoice_id);
+    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+
+    const txn = await Transaction.create({
+      college_id: invoice.college_id,
+      invoice_id, student_id: invoice.student_id,
+      amount, method, reference_no, remarks,
+      status: 'success',
+      collected_by: req.user._id
+    });
+
+    const newPaid = invoice.paid_amount + amount;
+    invoice.paid_amount = newPaid;
+    invoice.status = newPaid >= invoice.amount ? 'paid' : 'partial';
+    await invoice.save();
+
+    res.status(201).json({ success: true, data: txn });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Fines ────────────────────────────────────────────────────────────────────
+router.get('/fines', async (req, res) => {
+  try {
+    const filter = req.college_id ? { college_id: req.college_id } : {};
+    if (req.query.student_id) filter.student_id = req.query.student_id;
+    if (req.query.paid !== undefined) filter.paid = req.query.paid === 'true';
+
+    if (req.user.user_type === 'student') {
+      const student = await Student.findOne({ user_id: req.user._id });
+      if (student) filter.student_id = student._id;
+    }
+
+    const fines = await Fine.find(filter)
+      .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name' }, select: 'reg_no user_id' })
+      .populate('imposed_by', 'name')
+      .sort({ createdAt: -1 });
+    res.json({ success: true, data: fines });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.post('/fines', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  try {
+    const fine = await Fine.create({ ...req.body, college_id: req.college_id, imposed_by: req.user._id });
+    res.status(201).json({ success: true, data: fine });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.put('/fines/:id/pay', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  try {
+    const fine = await Fine.findByIdAndUpdate(req.params.id, { paid: true, paid_at: new Date() }, { new: true });
+    res.json({ success: true, data: fine });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ─── Fee summary ──────────────────────────────────────────────────────────────
+router.get('/summary', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  try {
+    const filter = req.college_id ? { college_id: req.college_id } : {};
+    const [invoiceSummary, fineSummary, recentTxns] = await Promise.all([
+      Invoice.aggregate([
+        { $match: filter },
+        { $group: { _id: '$status', total: { $sum: '$amount' }, count: { $sum: 1 } } }
+      ]),
+      Fine.aggregate([
+        { $match: filter },
+        { $group: { _id: '$paid', total: { $sum: '$amount' }, count: { $sum: 1 } } }
+      ]),
+      Transaction.find({ ...filter, status: 'success' })
+        .sort({ createdAt: -1 }).limit(10)
+        .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name' } })
+    ]);
+    res.json({ success: true, data: { invoiceSummary, fineSummary, recentTxns } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+module.exports = router;
+
+// ── Export invoices as Excel ──────────────────────────────────────────────────
+router.get('/invoices/export', authorize('super_admin','college_admin','warden'), async (req, res) => {
+  try {
+    const filter = req.college_id ? { college_id:req.college_id } : {};
+    if (req.query.status) filter.status = req.query.status;
+    const invoices = await Invoice.find(filter)
+      .populate({ path:'student_id', populate:{ path:'user_id', select:'name' }, select:'reg_no user_id' })
+      .populate('ledger_id','name').sort({ createdAt:-1 });
+    const rows = invoices.map(inv => ({
+      'Invoice No': inv.invoice_no, 'Student': inv.student_id?.user_id?.name, 'Reg No': inv.student_id?.reg_no,
+      'Ledger': inv.ledger_id?.name, 'Description': inv.description, 'Amount': inv.amount,
+      'Paid': inv.paid_amount, 'Balance': inv.amount - inv.paid_amount,
+      'Status': inv.status, 'Due Date': inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-IN') : '',
+      'Period': inv.period, 'Created': new Date(inv.createdAt).toLocaleDateString('en-IN'),
+    }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Invoices');
+    const buf = XLSX.write(wb, { type:'buffer', bookType:'xlsx' });
+    res.setHeader('Content-Disposition','attachment; filename="invoices.xlsx"');
+    res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.send(buf);
+  } catch(err) { res.status(500).json({ success:false, message:err.message }); }
+});
