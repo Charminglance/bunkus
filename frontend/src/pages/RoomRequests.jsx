@@ -78,12 +78,12 @@ export default function RoomRequests() {
     setSaving(true);
     try {
       await roomRequestAPI.reviewApp(selected._id, {
-        status: 'approved',
+        status: selectedRoom ? 'allocated' : 'approved',
         allocated_room_id: selectedRoom || undefined,
         allocated_bed_id:  selectedBed  || undefined,
         reviewed_at: new Date(),
       });
-      toast.success('Application approved!');
+      toast.success('Application approved & room allocated!');
       setSelected(null); setSelectedRoom(''); setSelectedBed(''); setRejectReason('');
       fetchAll();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -142,25 +142,16 @@ export default function RoomRequests() {
         <p className="text-xs text-gray-400">{s?.reg_no}</p>
       </div>
     )},
-    { key: 'preferred_hostel_id', label: 'Preferred Hostel', render: h => (
-      <p className="text-sm">{h?.name || <span className="text-gray-400">Any</span>}</p>
-    )},
-    { key: 'preferred_room_id', label: 'Preferred Room', render: r => (
-      <p className="text-sm">{r ? `#${r.room_number}` : <span className="text-gray-400">Any</span>}</p>
-    )},
-    { key: 'academic_year', label: 'Year', render: v => <p className="text-sm">{v || '—'}</p> },
-    { key: 'joining_date', label: 'Joining', render: v => (
-      <p className="text-xs">{v ? format(new Date(v), 'dd MMM yyyy') : '—'}</p>
-    )},
-    { key: 'status', label: 'Status', render: v => <StatusBadge status={v} /> },
-    { key: 'createdAt', label: 'Applied', render: v => (
-      <p className="text-xs text-gray-400">{format(new Date(v), 'dd MMM, HH:mm')}</p>
-    )},
-    { key: '_id', label: '', render: (id, row) => (
-      <button onClick={() => { setSelected(row); setSelectedRoom(''); setSelectedBed(''); setRejectReason(''); }}
-        className="btn-secondary py-1.5 text-xs">
-        <Eye size={13} /> Review
-      </button>
+    { key: 'preferred_hostel_id', label: 'Preferred Hostel', render: h => h?.name || '—' },
+    { key: 'preferred_room_type_id', label: 'Room Type', render: rt => rt?.name || '—' },
+    { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
+    { key: 'createdAt', label: 'Date', render: d => format(new Date(d), 'dd MMM yyyy') },
+    { key: '_id', label: 'Actions', render: (_, row) => (
+      <div className="flex space-x-2">
+        <button onClick={() => setSelected(row)} className="p-1 text-primary hover:bg-primary-50 rounded" title="Review">
+          <Eye size={16} />
+        </button>
+      </div>
     )},
   ];
 
@@ -171,222 +162,176 @@ export default function RoomRequests() {
         <p className="text-xs text-gray-400">{s?.reg_no}</p>
       </div>
     )},
-    { key: 'current_room_id', label: 'Current Room', render: (r, row) => (
-      <div>
-        <p className="text-sm">{r ? `#${r.room_number}` : '—'}</p>
-        <p className="text-xs text-gray-400">{row.current_hostel_id?.name}</p>
-      </div>
-    )},
-    { key: 'preferred_room_id', label: 'Wants Room', render: (r, row) => (
-      <div>
-        <p className="text-sm">{r ? `#${r.room_number}` : 'Any'}</p>
-        <p className="text-xs text-gray-400">{row.preferred_hostel_id?.name || '—'}</p>
-      </div>
-    )},
-    { key: 'reason', label: 'Reason', render: v => (
-      <p className="text-xs text-gray-600 max-w-[130px] truncate">{v}</p>
-    )},
-    { key: 'status', label: 'Status', render: v => <StatusBadge status={v} /> },
-    { key: 'createdAt', label: 'Requested', render: v => (
-      <p className="text-xs text-gray-400">{format(new Date(v), 'dd MMM, HH:mm')}</p>
-    )},
-    { key: '_id', label: '', render: (id, row) => (
-      row.status === 'pending' && (
-        <button onClick={() => { setSelected({ ...row, _isChange: true }); setSelectedRoom(''); setSelectedBed(''); setRejectReason(''); }}
-          className="btn-secondary py-1.5 text-xs">
-          <Eye size={13} /> Review
+    { key: 'current_room_id', label: 'Current Room', render: r => r?.room_number || '—' },
+    { key: 'preferred_room_id', label: 'Requested Room', render: r => r?.room_number || 'Any' },
+    { key: 'reason', label: 'Reason', render: r => <span className="truncate max-w-xs block">{r}</span> },
+    { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
+    { key: '_id', label: 'Actions', render: (_, row) => (
+      <div className="flex space-x-2">
+        <button onClick={() => setSelected(row)} className="p-1 text-primary hover:bg-primary-50 rounded" title="Review">
+          <Eye size={16} />
         </button>
-      )
+      </div>
     )},
   ];
 
-  const isReviewChange = selected?._isChange;
-
   return (
-    <div className="animate-fade-in space-y-5">
+    <div className="space-y-6 animate-fade-in">
       <PageHeader
-        title="Room Requests"
-        subtitle={`${pendingApps} new applications · ${pendingChanges} change requests`}
-        actions={
-          <div className="flex gap-2">
-            <button onClick={handleRunAISmartAllocation} disabled={runningAI} className="btn-primary bg-purple-600 hover:bg-purple-700">
-              {runningAI ? <Spinner size="sm" /> : '🤖 Run AI Smart Allocation'}
-            </button>
-            <button onClick={fetchAll} className="btn-secondary">
-              <RefreshCw size={15} /> Refresh
+        title="Room Applications & Changes"
+        subtitle="Review and process student room requests and allocations"
+        action={
+          <div className="flex space-x-3">
+            {isRole('warden', 'college_admin', 'super_admin') && (
+              <button
+                onClick={handleRunAISmartAllocation}
+                disabled={runningAI}
+                className="flex items-center space-x-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm hover:opacity-90 disabled:opacity-50"
+              >
+                <BedDouble size={16} />
+                <span>{runningAI ? 'Running AI Allocation...' : '🤖 AI Smart Allocation'}</span>
+              </button>
+            )}
+            <button onClick={fetchAll} className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600">
+              <RefreshCw size={18} />
             </button>
           </div>
         }
       />
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { l: 'Pending Applications', v: pendingApps,                                     c: 'bg-yellow-50 text-yellow-700' },
-          { l: 'Approved Applications', v: applications.filter(a=>a.status==='approved').length, c: 'bg-green-50 text-green-700' },
-          { l: 'Pending Changes',      v: pendingChanges,                                   c: 'bg-yellow-50 text-yellow-700' },
-          { l: 'Completed Changes',    v: changes.filter(c=>c.status==='completed').length, c: 'bg-green-50 text-green-700' },
-        ].map(s => (
-          <div key={s.l} className={`card text-center ${s.c}`}>
-            <p className="text-2xl font-bold">{s.v}</p>
-            <p className="text-xs font-medium mt-0.5">{s.l}</p>
-          </div>
-        ))}
-      </div>
-
       {/* Tabs */}
-      <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-purple-100 w-fit">
-        {[
-          { id: 'applications', label: `🛏️ Room Applications (${pendingApps} pending)` },
-          { id: 'changes',      label: `🔄 Change Requests (${pendingChanges} pending)` },
-        ].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${tab === t.id ? 'bg-primary-600 text-white shadow' : 'text-gray-600 hover:bg-purple-50'}`}>
-            {t.label}
-          </button>
-        ))}
+      <div className="flex border-b border-gray-200">
+        <button
+          onClick={() => { setTab('applications'); setSelected(null); }}
+          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${
+            tab === 'applications' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Room Applications {pendingApps > 0 && <span className="ml-2 bg-red-100 text-red-600 px-2 py-0.5 rounded-full text-xs">{pendingApps}</span>}
+        </button>
+        <button
+          onClick={() => { setTab('changes'); setSelected(null); }}
+          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${
+            tab === 'changes' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+          }`}
+        >
+          Room Change Requests {pendingChanges > 0 && <span className="ml-2 bg-red-100 text-red-600 px-2 py-0.5 rounded-full text-xs">{pendingChanges}</span>}
+        </button>
       </div>
 
-      {/* Status filter */}
-      <div className="card flex gap-3 flex-wrap items-center">
-        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Filter:</label>
-        {['', 'pending', 'approved', 'rejected', 'completed', 'waitlisted'].map(s => (
-          <button key={s} onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all capitalize ${statusFilter === s ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
-            {s || 'All'}
-          </button>
-        ))}
+      {/* Filters */}
+      <div className="flex space-x-4 items-center">
+        <select
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value)}
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+        >
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="allocated">Allocated</option>
+          <option value="rejected">Rejected</option>
+        </select>
       </div>
 
-      {/* Table */}
-      <div className="card">
-        {tab === 'applications'
-          ? <Table columns={appColumns} data={applications} loading={loading} emptyText="No room applications" />
-          : <Table columns={changeColumns} data={changes} loading={loading} emptyText="No room change requests" />
-        }
-      </div>
+      {loading ? (
+        <div className="flex justify-center py-20"><Spinner /></div>
+      ) : (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+          {isApp ? (
+            <Table columns={appColumns} data={applications} />
+          ) : (
+            <Table columns={changeColumns} data={changes} />
+          )}
+        </div>
+      )}
 
       {/* Review Modal */}
-      <Modal open={!!selected} onClose={() => setSelected(null)} title={isReviewChange ? 'Review Room Change Request' : 'Review Room Application'} size="md">
-        {selected && (
-          <div className="space-y-5">
-            {/* Student info */}
-            <div className="bg-purple-50 rounded-xl p-4 space-y-2 text-sm">
-              <p className="font-bold text-gray-800 text-base">{selected.student_id?.user_id?.name}</p>
-              <p className="text-gray-500">{selected.student_id?.reg_no}</p>
-              {isReviewChange ? (
+      {selected && (
+        <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={isApp ? 'Review Room Application' : 'Review Room Change Request'}>
+          <div className="space-y-4">
+            <div className="bg-gray-50 p-4 rounded-lg space-y-2 text-sm">
+              <p><strong className="text-gray-700">Student:</strong> {selected.student_id?.user_id?.name} ({selected.student_id?.reg_no})</p>
+              {isApp ? (
                 <>
-                  <div className="grid grid-cols-2 gap-3 mt-2">
-                    <div>
-                      <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Current</p>
-                      <p className="font-medium">{selected.current_hostel_id?.name || '—'}</p>
-                      <p className="text-gray-500">Room #{selected.current_room_id?.room_number || '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Wants</p>
-                      <p className="font-medium">{selected.preferred_hostel_id?.name || 'Any hostel'}</p>
-                      <p className="text-gray-500">{selected.preferred_room_id ? `Room #${selected.preferred_room_id.room_number}` : 'Any room'}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Reason</p>
-                    <p className="text-gray-700">{selected.reason}</p>
-                  </div>
+                  <p><strong className="text-gray-700">Preferred Hostel:</strong> {selected.preferred_hostel_id?.name || 'Any'}</p>
+                  <p><strong className="text-gray-700">Room Type:</strong> {selected.preferred_room_type_id?.name || 'Any'}</p>
+                  {selected.special_needs && <p><strong className="text-gray-700">Special Needs:</strong> {selected.special_needs}</p>}
                 </>
               ) : (
-                <div className="grid grid-cols-2 gap-3 mt-2">
-                  <div>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">Preferred Hostel</p>
-                    <p className="font-medium">{selected.preferred_hostel_id?.name || 'Any'}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">Preferred Room</p>
-                    <p className="font-medium">{selected.preferred_room_id ? `#${selected.preferred_room_id.room_number}` : 'Any'}</p>
-                  </div>
-                  {selected.academic_year && <div>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">Academic Year</p>
-                    <p className="font-medium">{selected.academic_year}</p>
-                  </div>}
-                  {selected.joining_date && <div>
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">Joining</p>
-                    <p className="font-medium">{format(new Date(selected.joining_date), 'dd MMM yyyy')}</p>
-                  </div>}
-                  {selected.special_needs && <div className="col-span-2">
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">Special Needs</p>
-                    <p className="font-medium">{selected.special_needs}</p>
-                  </div>}
-                  {selected.roommate_preference && <div className="col-span-2">
-                    <p className="text-xs text-gray-400 uppercase tracking-wider">Preferred Roommate</p>
-                    <p className="font-medium">{selected.roommate_preference}</p>
-                  </div>}
-                </div>
+                <>
+                  <p><strong className="text-gray-700">Current Room:</strong> {selected.current_room_id?.room_number || '—'}</p>
+                  <p><strong className="text-gray-700">Reason:</strong> {selected.reason}</p>
+                </>
               )}
             </div>
 
-            {/* Only show room assignment if pending */}
             {selected.status === 'pending' && (
               <>
-                <div className="border-t border-gray-100 pt-4 space-y-3">
-                  <p className="text-sm font-semibold text-gray-700">Assign Room (required to approve)</p>
-                  <FormField label="Select Room">
-                    <select className="input" value={selectedRoom} onChange={e => setSelectedRoom(e.target.value)}>
-                      <option value="">— Choose available room —</option>
+                <div className="space-y-3 pt-2 border-t border-gray-100">
+                  <h4 className="font-semibold text-sm text-gray-800">Allocate Room & Bed</h4>
+                  <FormField label="Assign Room">
+                    <select
+                      value={selectedRoom}
+                      onChange={e => setSelectedRoom(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="">Select Room...</option>
                       {rooms.map(r => (
-                        <option key={r._id} value={r._id}>
-                          Room #{r.room_number} · {r.room_type_id?.name} · {r.capacity - r.occupied} beds free
-                        </option>
+                        <option key={r._id} value={r._id}>Room {r.room_number} (Capacity: {r.capacity}, Occupied: {r.occupied})</option>
                       ))}
                     </select>
                   </FormField>
-                  {beds.length > 0 && (
-                    <FormField label="Select Bed">
-                      <select className="input" value={selectedBed} onChange={e => setSelectedBed(e.target.value)}>
-                        <option value="">— Choose bed —</option>
+
+                  {selectedRoom && (
+                    <FormField label="Assign Bed">
+                      <select
+                        value={selectedBed}
+                        onChange={e => setSelectedBed(e.target.value)}
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+                      >
+                        <option value="">Select Bed...</option>
                         {beds.map(b => (
-                          <option key={b._id} value={b._id}>Bed {b.bed_label}</option>
+                          <option key={b._id} value={b._id}>Bed {b.bed_number}</option>
                         ))}
                       </select>
                     </FormField>
                   )}
                 </div>
 
-                <div className="border-t border-gray-100 pt-4 space-y-3">
-                  <p className="text-sm font-semibold text-gray-700">Or Reject</p>
-                  <FormField label="Rejection Reason">
-                    <input className="input" value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="Reason for rejection..." />
-                  </FormField>
+                <div className="space-y-2 pt-2">
+                  <label className="text-sm font-medium text-gray-700">Rejection Reason (if rejecting)</label>
+                  <input
+                    type="text"
+                    value={rejectReason}
+                    onChange={e => setRejectReason(e.target.value)}
+                    placeholder="Reason for rejection..."
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+                  />
                 </div>
 
-                <div className="flex gap-3 pt-2">
-                  <button onClick={isReviewChange ? handleRejectChange : handleRejectApp}
-                    disabled={saving || !rejectReason.trim()}
-                    className="btn-danger flex-1 justify-center">
-                    {saving ? <Spinner size="sm" /> : <X size={15} />} Reject
+                <div className="flex justify-end space-x-3 pt-4 border-t border-gray-100">
+                  <button
+                    onClick={isApp ? handleRejectApp : handleRejectChange}
+                    disabled={saving}
+                    className="px-4 py-2 bg-red-50 text-red-600 rounded-lg text-sm font-medium hover:bg-red-100"
+                  >
+                    Reject
                   </button>
-                  <button onClick={isReviewChange ? handleApproveChange : handleApproveApp}
-                    disabled={saving || !selectedRoom}
-                    className="btn-primary flex-1 justify-center">
-                    {saving ? <Spinner size="sm" /> : <Check size={15} />}
-                    {isReviewChange ? 'Approve & Move' : 'Approve & Allocate'}
+                  <button
+                    onClick={isApp ? handleApproveApp : handleApproveChange}
+                    disabled={saving}
+                    className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90 flex items-center space-x-2"
+                  >
+                    <Check size={16} />
+                    <span>{saving ? 'Processing...' : 'Approve & Allocate'}</span>
                   </button>
                 </div>
-                {!selectedRoom && (
-                  <p className="text-xs text-gray-400 text-center">Select a room above to enable approval</p>
-                )}
               </>
             )}
-
-            {/* Already reviewed */}
-            {selected.status !== 'pending' && (
-              <div className={`rounded-xl p-4 text-sm ${selected.status === 'approved' || selected.status === 'completed' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
-                <p className="font-semibold capitalize">Status: {selected.status}</p>
-                {selected.rejection_reason && <p className="mt-1">Reason: {selected.rejection_reason}</p>}
-                {selected.reviewed_by && <p className="text-xs mt-1 opacity-70">Reviewed by {selected.reviewed_by?.name}</p>}
-              </div>
-            )}
           </div>
-        )}
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 }
