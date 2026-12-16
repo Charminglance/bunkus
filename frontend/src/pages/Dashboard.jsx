@@ -118,18 +118,6 @@ function StudentDashboard() {
               ))}
             </div>
           </div>
-        ) : myApp ? (
-          <div className={`${myApp.status === 'allocated' || myApp.status === 'approved' ? 'bg-green-50 border-green-200' : 'bg-yellow-50 border-yellow-200'} border rounded-xl p-4 flex items-center justify-between`}>
-            <div>
-              <p className={`text-sm font-semibold ${myApp.status === 'allocated' || myApp.status === 'approved' ? 'text-green-800' : 'text-yellow-800'}`}>
-                {myApp.status === 'allocated' || myApp.status === 'approved' ? 'Room Application Approved & Allocated' : 'Room Application Pending'}
-              </p>
-              <p className={`text-xs ${myApp.status === 'allocated' || myApp.status === 'approved' ? 'text-green-600' : 'text-yellow-600'} mt-0.5`}>
-                Applied for: {myApp.preferred_hostel_id?.name || 'Any hostel'} {myApp.allocated_room_id ? `· Room: #${myApp.allocated_room_id.room_number || ''}` : ''} · Status: <strong>{myApp.status}</strong>
-              </p>
-            </div>
-            <StatusBadge status={myApp.status} />
-          </div>
         ) : (
           <div className="space-y-3">
             <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
