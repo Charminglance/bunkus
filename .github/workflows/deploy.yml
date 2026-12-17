@@ -11,7 +11,31 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Deploy to Azure via SSH
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Build on the GitHub runner (more memory). The 1 GB Azure VM runs out
+      # of memory during the Vite build.
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Upload frontend build to server
+        uses: appleboy/scp-action@master
+        with:
+          host: ${{ secrets.AZURE_HOST }}
+          username: ${{ secrets.AZURE_USERNAME }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          source: "frontend/dist/**"
+          target: "/var/www/hostelos/frontend/dist"
+          strip_components: 2
+          overwrite: true
+
+      - name: Deploy backend via SSH
         uses: appleboy/ssh-action@master
         with:
           host: ${{ secrets.AZURE_HOST }}
@@ -21,9 +45,6 @@ jobs:
             set -e
             cd /var/www/hostelos
             git pull origin main
-            cd frontend
-            npm install
-            npm run build
-            cd ../backend
-            npm install
+            cd backend
+            npm install --no-audit --no-fund
             pm2 restart hostel-backend --update-env || pm2 start server.js --name hostel-backend

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 2026-12-17 — Frontend build on GitHub runner
+
+- The 1 GB Azure VM killed the Vite build (out of memory). `deploy.yml` now builds the frontend on the GitHub runner and copies `frontend/dist` to `/var/www/hostelos/frontend/dist` with `appleboy/scp-action`. The server step only pulls, installs backend packages and restarts `hostel-backend`.
+- Fixed a comment syntax error in `backend/server.js` that crashed the backend.
+
 ### 2026-12-17 — Deployment fixes and automatic git/deploy rule
 
 - `backend/server.js`: load `backend/.env` by absolute path (`__dirname`). PM2 runs with cwd `/var/www/hostelos`, so dotenv could not find `backend/.env` and production crashed with `MONGO_URI` undefined.

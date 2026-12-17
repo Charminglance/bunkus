@@ -6,7 +6,7 @@ for (const key of ['PORT', 'MONGO_URI', 'JWT_SECRET']) {
 if (process.env.PORT === '0') delete process.env.PORT;
 
 // Always load backend/.env next to this file, even when PM2 runs with a
-different working directory (for example /var/www/hostelos).
+// different working directory (for example /var/www/hostelos).
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 
 const connectDB = require('./config/db');

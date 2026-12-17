@@ -37,6 +37,7 @@ Do not skip this, even for small edits. Do not wait to be asked.
 
 ## Known things
 - Production PM2 runs with cwd `/var/www/hostelos`, so `server.js` must load `backend/.env` by absolute path.
-- Nginx serves `/var/www/hostelos/frontend/dist`; after changing frontend code the build must run on the server (the deploy workflow does this).
+- If `frontend/dist` on the server is missing after a failed build, copy a local build: `tar -czf - -C frontend dist | ssh ... "tar -xzf - --strip-components=1 -C /var/www/hostelos/frontend/dist"`.
+- Nginx serves `/var/www/hostelos/frontend/dist`; the deploy workflow builds the frontend on the GitHub runner and copies it to the server. Do not run `npm run build` on the 1 GB Azure VM; Vite gets killed for low memory.
 - `backend/.env` on the server is untracked; do not delete it during deploys.
 - Vite dev proxy forwards `/api` and `/uploads` to port 5000.
