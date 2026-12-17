@@ -102,8 +102,10 @@
 - Live smoke check: seeded student profile completion is 36% (missing blood group, DOB, address, city, state, pincode, parent, emergency, document); leave apply returns 403 until complete; `GET /api/rooms` returns 20 rooms with occupant info for occupied rooms.
 - **Not viewed in a browser:** the new UI (top progress bar, profile editor, room detail modal, eye-button modal) was not visually checked. The frontend builds and the APIs it calls were tested. Open the app to confirm the layout.
 
-**Deployment**
-- Live: `http://172.198.141.214` (Nginx root `/var/www/hostelos/frontend/dist`). PM2 process `hostel-backend`. Push to `main` runs GitHub Actions deploy.
+**Deployment (verified 2026-12-17)**
+- Live: `http://172.198.141.214` (Nginx root `/var/www/hostelos/frontend/dist`). PM2 process `hostel-backend` runs online.
+- `http://172.198.141.214/api/health` returns `{"status":"OK","db":"connected"}`.
+- Server is on commit `91b86cc2`. Push to `main` runs GitHub Actions deploy (frontend built on runner, copied to server, backend pulled and restarted).
 
 **Known notes**
 - `backend/.env` is untracked and must exist on the server at `/var/www/hostelos/backend/.env`.
