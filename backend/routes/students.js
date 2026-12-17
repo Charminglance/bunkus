@@ -7,6 +7,8 @@ const { RoomAllocation, RoomRequest, HostelHistory } = require('../models/Alloca
 const { Room, Bed } = require('../models/Infrastructure');
 const User = require('../models/User');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { requireCompleteProfile } = require('../middleware/profile');
+const { getCompletionForStudent } = require('../utils/profileCompletion');
 const upload = require('../middleware/upload');
 
 router.use(protect, tenantGuard);
@@ -15,6 +17,8 @@ router.use(protect, tenantGuard);
 router.get('/', async (req, res) => {
   try {
     const filter = req.college_id ? { college_id: req.college_id } : {};
+    // Students may only see their own record through this endpoint.
+    if (req.user.user_type === 'student') filter.user_id = req.user._id;
     if (req.query.hostel_id) filter.hostel_id = req.query.hostel_id;
     if (req.query.department) filter.department = req.query.department;
     if (req.query.year) filter.year = req.query.year;
@@ -61,7 +65,7 @@ router.get('/', async (req, res) => {
 // ── Register student ─────────────────────────────────────────────────────────
 router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const { name, email, phone, password, reg_no, course, department, year, blood_group,
+    const { name, email, phone, password, reg_no, hostel_admission_no, course, department, year, blood_group,
             dob, address, city, state, pincode, college_id,
             parentName, parentRelation, parentPhone, parentEmail } = req.body;
 
@@ -81,7 +85,7 @@ router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req
     // Create student record
     const student = await Student.create({
       user_id: user._id, college_id: effectiveCollegeId,
-      reg_no, course, department, year, blood_group, dob, address, city, state, pincode, qr_code
+      reg_no, hostel_admission_no, course, department, year, blood_group, dob, address, city, state, pincode, qr_code
     });
 
     // Create parent if provided
@@ -103,14 +107,171 @@ router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req
   }
 });
 
-// ── Get single student ───────────────────────────────────────────────────────
+// ── Student self-service profile (must be defined before /:id routes) ───────
+const SELF_EDITABLE_FIELDS = ['course', 'department', 'year', 'blood_group', 'dob', 'address', 'city', 'state', 'pincode'];
+
+const loadOwnStudent = async (req) => Student.findOne({ user_id: req.user._id });
+
+router.get('/me/profile', async (req, res) => {
+  try {
+    const student = await loadOwnStudent(req);
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    const [parents, emergency, docs, medical, allocation, completion] = await Promise.all([
+      Parent.find({ student_id: student._id }),
+      EmergencyContact.find({ student_id: student._id }),
+      StudentDocument.find({ student_id: student._id }),
+      StudentMedical.findOne({ student_id: student._id }),
+      RoomAllocation.findOne({ student_id: student._id, active: true })
+        .populate('hostel_id', 'name').populate('room_id', 'room_number').populate('bed_id', 'bed_label'),
+      getCompletionForStudent(student),
+    ]);
+    const populated = await student.populate([
+      { path: 'user_id', select: 'name email phone' },
+      { path: 'college_id', select: 'name subdomain' },
+      { path: 'hostel_id', select: 'name gender' },
+      { path: 'room_id', select: 'room_number floor_no capacity occupied' },
+      { path: 'bed_id', select: 'bed_label' },
+    ]);
+    res.json({ success: true, data: { ...populated.toObject(), parents, emergency, docs, medical, allocation, completion } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.put('/me/profile', async (req, res) => {
+  try {
+    const student = await loadOwnStudent(req);
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+
+    const updates = {};
+    for (const field of SELF_EDITABLE_FIELDS) {
+      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    }
+    if (req.body.name !== undefined || req.body.phone !== undefined) {
+      const userUpdates = {};
+      if (req.body.name !== undefined) userUpdates.name = req.body.name;
+      if (req.body.phone !== undefined) userUpdates.phone = req.body.phone;
+      await User.findByIdAndUpdate(req.user._id, userUpdates, { runValidators: true });
+    }
+    if (Object.keys(updates).length) await Student.findByIdAndUpdate(student._id, updates, { runValidators: true });
+
+    const fresh = await Student.findById(student._id);
+    const completion = await getCompletionForStudent(fresh);
+    res.json({ success: true, data: { student: fresh, completion } });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.post('/me/parents', async (req, res) => {
+  try {
+    const student = await loadOwnStudent(req);
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    if (!req.body.name || !req.body.phone) return res.status(400).json({ success: false, message: 'Parent name and phone are required' });
+    const parent = await Parent.create({
+      student_id: student._id, college_id: student.college_id,
+      name: req.body.name, relation: req.body.relation || 'father', phone: req.body.phone, email: req.body.email,
+    });
+    res.status(201).json({ success: true, data: parent });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.post('/me/emergency-contacts', async (req, res) => {
+  try {
+    const student = await loadOwnStudent(req);
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    if (!req.body.name || !req.body.phone) return res.status(400).json({ success: false, message: 'Contact name and phone are required' });
+    const contact = await EmergencyContact.create({
+      student_id: student._id, college_id: student.college_id,
+      name: req.body.name, relation: req.body.relation, phone: req.body.phone,
+    });
+    res.status(201).json({ success: true, data: contact });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.post('/me/documents', upload.single('file'), async (req, res) => {
+  try {
+    const student = await loadOwnStudent(req);
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
+    if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });
+    const doc = await StudentDocument.create({
+      student_id: student._id, college_id: student.college_id,
+      doc_type: req.body.doc_type || 'aadhaar', file_path: req.file.path, original_name: req.file.originalname,
+    });
+    res.status(201).json({ success: true, data: doc });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ── Export students as Excel (must be before /:id) ───────────────────────────
+router.get('/export', authorize('super_admin','college_admin','warden'), async (req, res) => {
+  try {
+    const filter = req.college_id ? { college_id:req.college_id } : {};
+    if (req.query.hostel_id)  filter.hostel_id  = req.query.hostel_id;
+    if (req.query.department) filter.department = req.query.department;
+    if (req.query.is_active !== undefined) filter.is_active = req.query.is_active === 'true';
+
+    const students = await Student.find(filter).populate('user_id','name email phone').populate('hostel_id','name').populate('room_id','room_number').populate('bed_id','bed_label').sort({ reg_no:1 });
+
+    const rows = students.map(s => ({
+      'Reg No':       s.reg_no,
+      'Name':         s.user_id?.name || '',
+      'Email':        s.user_id?.email || '',
+      'Phone':        s.user_id?.phone || '',
+      'Course':       s.course || '',
+      'Department':   s.department || '',
+      'Year':         s.year || '',
+      'Blood Group':  s.blood_group || '',
+      'Hostel':       s.hostel_id?.name || 'Not allocated',
+      'Room':         s.room_id?.room_number || '—',
+      'Bed':          s.bed_id?.bed_label || '—',
+      'City':         s.city || '',
+      'State':        s.state || '',
+      'Active':       s.is_active ? 'Yes' : 'No',
+    }));
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{ wch:12 },{ wch:25 },{ wch:30 },{ wch:14 },{ wch:20 },{ wch:20 },{ wch:10 },{ wch:12 },{ wch:20 },{ wch:8 },{ wch:6 },{ wch:15 },{ wch:15 },{ wch:8 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'Students');
+
+    const buf = XLSX.write(wb, { type:'buffer', bookType:'xlsx' });
+    res.setHeader('Content-Disposition', 'attachment; filename="students.xlsx"');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.send(buf);
+  } catch(err) { res.status(500).json({ success:false, message:err.message }); }
+});
+
+// ── Download blank bulk-import template (must be before /:id) ───────────────
+router.get('/import-template', authorize('super_admin','college_admin'), async (req, res) => {
+  try {
+    const headers = [['name','email','phone','reg_no','course','department','year','blood_group','address','city','state','pincode','dob','parentName','parentRelation','parentPhone','parentEmail']];
+    const sampleRow = [['Anjali Krishna','anjali@example.com','9000000001','SM2024099','B.Sc Computer Science','Computer Science','1st Year','B+','123 Main St','Thrissur','Kerala','680001','2005-06-15','Mr. Krishna','father','9000000002','krishna@email.com']];
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([headers[0], sampleRow[0]]);
+    ws['!cols'] = headers[0].map(() => ({ wch:20 }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Students Import Template');
+    const buf = XLSX.write(wb, { type:'buffer', bookType:'xlsx' });
+    res.setHeader('Content-Disposition', 'attachment; filename="students_import_template.xlsx"');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.send(buf);
+  } catch(err) { res.status(500).json({ success:false, message:err.message }); }
+});
+
+// ── Get single student (staff, or the student for their own record) ─────────
 router.get('/:id', async (req, res) => {
   try {
     const student = await Student.findById(req.params.id)
       .populate('user_id', 'name email phone avatar last_login')
+      .populate('college_id', 'name')
       .populate('hostel_id', 'name')
       .populate('room_id', 'room_number capacity')
       .populate('bed_id', 'bed_label');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+
+    // Access control: students can only read their own full record.
+    if (req.user.user_type === 'student') {
+      if (student.user_id?._id?.toString() !== req.user._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized to view this student' });
+      }
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this student' });
+    }
 
     const [parents, emergency, docs, medical, disciplinary, allocation] = await Promise.all([
       Parent.find({ student_id: req.params.id }),
@@ -129,8 +290,21 @@ router.get('/:id', async (req, res) => {
 // ── Update student ───────────────────────────────────────────────────────────
 router.put('/:id', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const student = await Student.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json({ success: true, data: student });
+    const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this student' });
+    }
+    // Only allow editable profile fields (never user_id, college_id, room links, etc.)
+    const updates = {};
+    for (const field of ['course', 'department', 'year', 'blood_group', 'dob', 'address', 'city', 'state', 'pincode', 'hostel_admission_no']) {
+      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    }
+    if (req.body.phone !== undefined) {
+      await User.findByIdAndUpdate(student.user_id, { phone: req.body.phone });
+    }
+    const updated = await Student.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+    res.json({ success: true, data: updated });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
@@ -201,10 +375,19 @@ router.get('/:id/qr', async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-// ── Upload document ──────────────────────────────────────────────────────────
+// ── Upload document (staff, or the student for their own record) ────────────
 router.post('/:id/documents', upload.single('file'), async (req, res) => {
   try {
     const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (req.user.user_type === 'student') {
+      if (student.user_id.toString() !== req.user._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized' });
+      }
+    } else if (!['super_admin', 'college_admin', 'warden'].includes(req.user.user_type)) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
+    if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });
     const doc = await StudentDocument.create({
       student_id: req.params.id,
       college_id: student.college_id,
@@ -296,7 +479,7 @@ router.get('/room-requests/all', authorize('super_admin', 'college_admin', 'ward
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-router.post('/room-requests', async (req, res) => {
+router.post('/room-requests', requireCompleteProfile, async (req, res) => {
   try {
     const student = await Student.findOne({ user_id: req.user._id });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
@@ -374,61 +557,6 @@ router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'),
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-// ── Export students as Excel ──────────────────────────────────────────────────
-router.get('/export', authorize('super_admin','college_admin','warden'), async (req, res) => {
-  try {
-    const filter = req.college_id ? { college_id:req.college_id } : {};
-    if (req.query.hostel_id)  filter.hostel_id  = req.query.hostel_id;
-    if (req.query.department) filter.department = req.query.department;
-    if (req.query.is_active !== undefined) filter.is_active = req.query.is_active === 'true';
-
-    const students = await Student.find(filter).populate('user_id','name email phone').populate('hostel_id','name').populate('room_id','room_number').populate('bed_id','bed_label').sort({ reg_no:1 });
-
-    const rows = students.map(s => ({
-      'Reg No':       s.reg_no,
-      'Name':         s.user_id?.name || '',
-      'Email':        s.user_id?.email || '',
-      'Phone':        s.user_id?.phone || '',
-      'Course':       s.course || '',
-      'Department':   s.department || '',
-      'Year':         s.year || '',
-      'Blood Group':  s.blood_group || '',
-      'Hostel':       s.hostel_id?.name || 'Not allocated',
-      'Room':         s.room_id?.room_number || '—',
-      'Bed':          s.bed_id?.bed_label || '—',
-      'City':         s.city || '',
-      'State':        s.state || '',
-      'Active':       s.is_active ? 'Yes' : 'No',
-    }));
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch:12 },{ wch:25 },{ wch:30 },{ wch:14 },{ wch:20 },{ wch:20 },{ wch:10 },{ wch:12 },{ wch:20 },{ wch:8 },{ wch:6 },{ wch:15 },{ wch:15 },{ wch:8 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Students');
-
-    const buf = XLSX.write(wb, { type:'buffer', bookType:'xlsx' });
-    res.setHeader('Content-Disposition', 'attachment; filename="students.xlsx"');
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.send(buf);
-  } catch(err) { res.status(500).json({ success:false, message:err.message }); }
-});
-
-// ── Download blank bulk-import template ──────────────────────────────────────
-router.get('/import-template', authorize('super_admin','college_admin'), async (req, res) => {
-  try {
-    const headers = [['name','email','phone','reg_no','course','department','year','blood_group','address','city','state','pincode','dob','parentName','parentRelation','parentPhone','parentEmail']];
-    const sampleRow = [['Anjali Krishna','anjali@example.com','9000000001','SM2024099','B.Sc Computer Science','Computer Science','1st Year','B+','123 Main St','Thrissur','Kerala','680001','2005-06-15','Mr. Krishna','father','9000000002','krishna@email.com']];
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet([headers[0], sampleRow[0]]);
-    ws['!cols'] = headers[0].map(() => ({ wch:20 }));
-    XLSX.utils.book_append_sheet(wb, ws, 'Students Import Template');
-    const buf = XLSX.write(wb, { type:'buffer', bookType:'xlsx' });
-    res.setHeader('Content-Disposition', 'attachment; filename="students_import_template.xlsx"');
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.send(buf);
-  } catch(err) { res.status(500).json({ success:false, message:err.message }); }
-});
-
 // ── Emergency contacts ────────────────────────────────────────────────────────
 router.get('/:id/emergency-contacts', async (req, res) => {
   try {
@@ -448,21 +576,8 @@ router.post('/:id/emergency-contacts', authorize('super_admin','college_admin','
 
 router.delete('/:id/emergency-contacts/:contactId', authorize('super_admin','college_admin','warden'), async (req, res) => {
   try {
-    await EmergencyContact.findByIdAndDelete(req.params.contactId);
+    await EmergencyContact.findOneAndDelete({ _id: req.params.contactId, student_id: req.params.id });
     res.json({ success:true, message:'Deleted' });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
-// ── Student: get own profile with full room details ───────────────────────────
-router.get('/me/profile', async (req, res) => {
-  try {
-    const student = await Student.findOne({ user_id: req.user._id })
-      .populate('user_id', 'name email phone')
-      .populate('college_id', 'name subdomain')
-      .populate('hostel_id', 'name gender')
-      .populate('room_id', 'room_number floor_no capacity occupied')
-      .populate('bed_id', 'bed_label');
-    if (!student) return res.status(404).json({ success: false, message: 'Student profile not found' });
-    res.json({ success: true, data: student });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-});

@@ -20,7 +20,7 @@ const NAV = [
   { to:'/rooms',         icon:BedDouble,          label:'Rooms',          roles:['super_admin','college_admin','warden'] },
   { to:'/room-requests',  icon:BedDouble,          label:'Room Requests',  roles:['super_admin','college_admin','warden'] },
   { to:'/attendance',    icon:CalendarCheck,      label:'Attendance',     roles:['super_admin','college_admin','warden','student','security_guard'] },
-  { to:'/leave',         icon:PlaneTakeoff,       label:'Leave',          roles:['super_admin','college_admin','warden','student'] },
+  { to:'/leave',         icon:PlaneTakeoff,       label:'Leave',          roles:['super_admin','college_admin','warden','student','security_guard'] },
   { to:'/outings',       icon:MapPin,             label:'Outings',        roles:['super_admin','college_admin','warden','student','security_guard','staff'] },
   { to:'/mess',          icon:UtensilsCrossed,    label:'Mess Menu',      roles:['super_admin','college_admin','warden','mess_admin','student'] },
   { to:'/mess/admin',    icon:ChefHat,            label:'Mess Admin',     roles:['super_admin','college_admin','warden','mess_admin'] },
@@ -28,7 +28,7 @@ const NAV = [
   { to:'/monthly-bill',  icon:FileText,           label:'Monthly Bill',   roles:['super_admin','college_admin','warden'] },
   { to:'/complaints',    icon:MessageSquareWarning,label:'Complaints',    roles:['super_admin','college_admin','warden','student','mess_admin','staff'] },
   { to:'/visitors',      icon:UserCheck2,         label:'Visitors',       roles:['super_admin','college_admin','warden','security_guard'] },
-  { to:'/qr-scanner',   icon:QrCode,             label:'QR Scanner',     roles:['super_admin','college_admin','warden','security_guard','mess_admin','student'] },
+  { to:'/qr-scanner',   icon:QrCode,             label:'QR Scanner',     roles:['super_admin','college_admin','warden','security_guard','student'] },
   { to:'/feedback',      icon:Star,               label:'Feedback',       roles:['super_admin','college_admin','warden','student'] },
   { to:'/reports',       icon:BarChart3,          label:'Reports',        roles:['super_admin','college_admin','warden'] },
   { to:'/ai-flags',      icon:Brain,              label:'AI Insights',    roles:['super_admin','college_admin','warden'] },
@@ -46,7 +46,7 @@ const ROLE_META = {
 };
 
 export default function Layout() {
-  const { user, logout }                        = useAuth();
+  const { user, logout, profileCompletion }     = useAuth();
   const { unreadCount, openPanel }              = useNotifications();
   const navigate                                = useNavigate();
   const [sidebarOpen, setSidebarOpen]           = useState(false);
@@ -191,6 +191,25 @@ export default function Layout() {
             </div>
           </div>
         </header>
+
+        {/* Student profile completion bar */}
+        {user?.user_type === 'student' && profileCompletion && profileCompletion.percentage < 100 && (
+          <button
+            onClick={() => navigate('/profile')}
+            className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2 flex items-center gap-3 text-left flex-shrink-0 hover:bg-amber-100 transition-colors"
+            title="Complete your profile"
+          >
+            <span className="text-xs font-semibold text-amber-800 whitespace-nowrap">
+              Profile {profileCompletion.percentage}% complete
+            </span>
+            <div className="flex-1 h-2 bg-amber-200 rounded-full overflow-hidden max-w-md">
+              <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${profileCompletion.percentage}%` }} />
+            </div>
+            <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">
+              {profileCompletion.missing?.length || 0} item{profileCompletion.missing?.length === 1 ? '' : 's'} left · Complete now →
+            </span>
+          </button>
+        )}
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">

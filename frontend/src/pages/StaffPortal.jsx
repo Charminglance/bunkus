@@ -39,7 +39,7 @@ export default function StaffPortal() {
 
   const incoming   = outings.filter(o => o.status === 'out' && !o.staff_arrival_time);
   const present    = outings.filter(o => o.status === 'out' && o.staff_arrival_time && !o.staff_departure_time);
-  const departed   = outings.filter(o => o.staff_departure_time);
+  const departed   = outings.filter(o => o.staff_departure_time || o.status === 'returned');
 
   return (
     <div className="animate-fade-in space-y-5 max-w-3xl mx-auto">

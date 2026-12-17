@@ -3,11 +3,12 @@ const router  = express.Router();
 const { MonthlyFeedback } = require('../models/NewModels');
 const { Student }  = require('../models/Student');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { requireCompleteProfile } = require('../middleware/profile');
 
 router.use(protect, tenantGuard);
 
 // Submit monthly feedback
-router.post('/', authorize('student'), async (req, res) => {
+router.post('/', authorize('student'), requireCompleteProfile, async (req, res) => {
   try {
     const student = await Student.findOne({ user_id: req.user._id });
     if (!student) return res.status(404).json({ success: false, message: 'Student profile not linked' });

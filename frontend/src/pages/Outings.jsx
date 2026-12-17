@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { outingAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner } from '../components/common/UI';
+import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
 import { MapPin, Plus, Check, X, Navigation, Clock, CheckCircle, LogIn, LogOut } from 'lucide-react';
 import { format, differenceInMinutes } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -22,7 +23,8 @@ const STATUS_COLOR = {
 };
 
 export default function Outings() {
-  const { user, isRole } = useAuth();
+  const { user, isRole, profileCompletion } = useAuth();
+  const blocked = isProfileBlocked(user, profileCompletion);
   const [outings, setOutings]   = useState([]);
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading]   = useState(true);
@@ -48,13 +50,12 @@ export default function Outings() {
 
   useEffect(() => { fetchAll(); }, [statusFilter, dateFilter]);
   useEffect(() => {
-    if (isRole('college_admin','warden','super_admin')) {
-      outingAPI.staffList().then(r => setStaffList(r.data.data)).catch(() => {});
-    }
+    outingAPI.staffList().then(r => setStaffList(r.data.data)).catch(() => {});
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
     setSaving(true);
     try {
       await outingAPI.create(form);
@@ -168,6 +169,7 @@ export default function Outings() {
       {/* Student: Request Outing */}
       <Modal open={showAdd} onClose={()=>setShowAdd(false)} title="Request Outing" size="md">
         <form onSubmit={handleSubmit} className="space-y-4">
+          <ProfileGateNotice action="outing requests" />
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-700">
             📌 Outing requests must be approved by the warden or security guard before you leave. Staff at your destination will verify your presence.
           </div>
@@ -200,7 +202,7 @@ export default function Outings() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={()=>setShowAdd(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:<MapPin size={15}/>} Submit Request</button>
+            <button type="submit" disabled={saving || blocked} className="btn-primary">{saving?<Spinner size="sm"/>:<MapPin size={15}/>} Submit Request</button>
           </div>
         </form>
       </Modal>

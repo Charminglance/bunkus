@@ -1,0 +1,234 @@
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_secret_key_for_suite';
+process.env.MONGO_URI = process.env.MONGO_URI_TEST || 'mongodb://localhost:27017/hostel_mgmt_test';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
+const request = require('supertest');
+
+const app = require('../app');
+const User = require('../models/User');
+const College = require('../models/College');
+const { Campus, Hostel, Block, Floor, Room, Bed, RoomType } = require('../models/Infrastructure');
+const { Student, Parent, EmergencyContact, StudentDocument } = require('../models/Student');
+const { Invoice, Complaint } = require('../models/Operations');
+const { RoomApplication } = require('../models/NewModels');
+
+const tokenFor = (user) => jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '1h' });
+
+let ctx = {};
+
+before(async () => {
+  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connection.dropDatabase();
+
+  const collegeA = await College.create({ name: 'College A', subdomain: 'college-a' });
+  const collegeB = await College.create({ name: 'College B', subdomain: 'college-b' });
+  ctx.collegeA = collegeA;
+  ctx.collegeB = collegeB;
+
+  const wardenA = await User.create({ college_id: collegeA._id, name: 'Warden A', email: 'warden-a@test.com', password: 'Password@1', user_type: 'warden' });
+  const wardenB = await User.create({ college_id: collegeB._id, name: 'Warden B', email: 'warden-b@test.com', password: 'Password@1', user_type: 'warden' });
+
+  // Complete student in college A
+  const userComplete = await User.create({ college_id: collegeA._id, name: 'Complete Student', email: 'complete@test.com', phone: '9000000001', password: 'Password@1', user_type: 'student' });
+  const studentComplete = await Student.create({
+    user_id: userComplete._id, college_id: collegeA._id, reg_no: 'REG001',
+    course: 'B.Tech', department: 'CSE', year: '2nd Year', blood_group: 'B+',
+    dob: new Date('2004-05-10'), address: 'Hostel Road', city: 'Kollam', state: 'Kerala', pincode: '691001',
+    hostel_id: null,
+  });
+  await Parent.create({ student_id: studentComplete._id, college_id: collegeA._id, name: 'Parent A', relation: 'father', phone: '9000000002' });
+  await EmergencyContact.create({ student_id: studentComplete._id, college_id: collegeA._id, name: 'Contact A', relation: 'uncle', phone: '9000000003' });
+  await StudentDocument.create({ student_id: studentComplete._id, college_id: collegeA._id, doc_type: 'aadhaar', file_path: 'uploads/aadhaar.pdf' });
+
+  // Incomplete student in college A
+  const userIncomplete = await User.create({ college_id: collegeA._id, name: 'Incomplete Student', email: 'incomplete@test.com', password: 'Password@1', user_type: 'student' });
+  const studentIncomplete = await Student.create({ user_id: userIncomplete._id, college_id: collegeA._id, reg_no: 'REG002' });
+
+  // Student in college B
+  const userB = await User.create({ college_id: collegeB._id, name: 'Student B', email: 'student-b@test.com', password: 'Password@1', user_type: 'student' });
+  const studentB = await Student.create({ user_id: userB._id, college_id: collegeB._id, reg_no: 'REG003' });
+
+  // Hostel infrastructure in college A
+  const campus = await Campus.create({ college_id: collegeA._id, name: 'Main Campus' });
+  const hostel = await Hostel.create({ college_id: collegeA._id, campus_id: campus._id, name: 'Block A', warden_id: wardenA._id, total_capacity: 10 });
+  const block = await Block.create({ hostel_id: hostel._id, college_id: collegeA._id, name: 'Main Block' });
+  const floor = await Floor.create({ block_id: block._id, college_id: collegeA._id, floor_no: 0 });
+  const roomType = await RoomType.create({ college_id: collegeA._id, name: 'Standard', default_fee: 1500 });
+  const room = await Room.create({ college_id: collegeA._id, hostel_id: hostel._id, block_id: block._id, floor_id: floor._id, room_type_id: roomType._id, room_number: '101', capacity: 3, occupied: 0, status: 'available', floor_no: 0 });
+  const bed = await Bed.create({ room_id: room._id, college_id: collegeA._id, bed_label: 'A', occupied: false });
+
+  // Put the complete student in room 101 so occupancy can be checked
+  await Student.findByIdAndUpdate(studentComplete._id, { hostel_id: hostel._id, room_id: room._id, bed_id: bed._id });
+  await Bed.findByIdAndUpdate(bed._id, { occupied: true });
+  await Room.findByIdAndUpdate(room._id, { occupied: 1 });
+
+  ctx.wardenA = wardenA;
+  ctx.wardenB = wardenB;
+  ctx.userComplete = userComplete;
+  ctx.studentComplete = studentComplete;
+  ctx.userIncomplete = userIncomplete;
+  ctx.studentIncomplete = studentIncomplete;
+  ctx.userB = userB;
+  ctx.studentB = studentB;
+  ctx.hostel = hostel;
+  ctx.room = room;
+  ctx.bed = bed;
+});
+
+after(async () => {
+  await mongoose.connection.dropDatabase();
+  await mongoose.connection.close();
+});
+
+test('health endpoint reports database state', async () => {
+  const res = await request(app).get('/api/health');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.status, 'OK');
+  assert.equal(res.body.db, 'connected');
+});
+
+test('student only sees their own record in the student list', async () => {
+  const res = await request(app)
+    .get('/api/students')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.length, 1);
+  assert.equal(res.body.data[0].reg_no, 'REG001');
+
+  const staffRes = await request(app)
+    .get('/api/students')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(staffRes.status, 200);
+  assert.equal(staffRes.body.data.length, 2);
+});
+
+test('student cannot view another student detail or attendance summary', async () => {
+  const detail = await request(app)
+    .get(`/api/students/${ctx.studentIncomplete._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(detail.status, 403);
+
+  const summary = await request(app)
+    .get(`/api/attendance/summary/${ctx.studentIncomplete._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(summary.status, 403);
+
+  const ownSummary = await request(app)
+    .get(`/api/attendance/summary/${ctx.studentComplete._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(ownSummary.status, 200);
+});
+
+test('incomplete student is blocked from major actions; complete student is allowed', async () => {
+  const leaveBody = {
+    leave_type: 'home', reason: 'Family visit', destination: 'Kollam', contact_at_destination: '9000000002',
+    start_datetime: new Date(Date.now() + 3600e3).toISOString(),
+    end_datetime: new Date(Date.now() + 2 * 86400e3).toISOString(),
+  };
+
+  const blocked = await request(app)
+    .post('/api/leave')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userIncomplete)}`)
+    .send(leaveBody);
+  assert.equal(blocked.status, 403);
+  assert.equal(blocked.body.code, 'PROFILE_INCOMPLETE');
+  assert.ok(blocked.body.completion.percentage < 100);
+
+  const allowed = await request(app)
+    .post('/api/leave')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
+    .send(leaveBody);
+  assert.equal(allowed.status, 201);
+});
+
+test('student can update their own profile and completion is returned', async () => {
+  const res = await request(app)
+    .put('/api/students/me/profile')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
+    .send({ city: 'Thiruvananthapuram' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.completion.percentage, 100);
+  assert.equal(res.body.data.student.city, 'Thiruvananthapuram');
+});
+
+test('student cannot review their own leave request', async () => {
+  const res = await request(app)
+    .put(`/api/leave/${new mongoose.Types.ObjectId()}/review`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
+    .send({ status: 'approved' });
+  assert.equal(res.status, 403);
+});
+
+test('room list includes occupant details', async () => {
+  const res = await request(app)
+    .get('/api/rooms')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(res.status, 200);
+  const room = res.body.data.find(r => r.room_number === '101');
+  assert.ok(room);
+  assert.equal(room.occupants.length, 1);
+  assert.equal(room.occupants[0].reg_no, 'REG001');
+  assert.equal(room.occupants[0].name, 'Complete Student');
+  assert.equal(room.occupants[0].bed_label, 'A');
+});
+
+test('room application review/list includes student and smart allocation works', async () => {
+  // Fresh available room for allocation
+  const room2 = await Room.create({ college_id: ctx.collegeA._id, hostel_id: ctx.hostel._id, block_id: ctx.room.block_id, floor_id: ctx.room.floor_id, room_type_id: ctx.room.room_type_id, room_number: '102', capacity: 2, occupied: 0, status: 'available', floor_no: 0 });
+  await Bed.insertMany([
+    { room_id: room2._id, college_id: ctx.collegeA._id, bed_label: 'A', occupied: false },
+    { room_id: room2._id, college_id: ctx.collegeA._id, bed_label: 'B', occupied: false },
+  ]);
+
+  const appDoc = await RoomApplication.create({
+    student_id: ctx.studentIncomplete._id,
+    college_id: ctx.collegeA._id,
+    preferred_hostel_id: ctx.hostel._id,
+    status: 'pending',
+  });
+
+  const list = await request(app)
+    .get('/api/room-requests/applications')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(list.status, 200);
+  const row = list.body.data.find(a => a._id === appDoc._id.toString());
+  assert.ok(row);
+  assert.equal(row.student_id.reg_no, 'REG002');
+
+  const smart = await request(app)
+    .post('/api/room-requests/smart-allocate')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ hostel_id: ctx.hostel._id });
+  assert.equal(smart.status, 200);
+  assert.equal(smart.body.data.allocated, 1);
+  assert.equal(smart.body.data.failed, 0);
+
+  const updatedStudent = await Student.findById(ctx.studentIncomplete._id);
+  assert.equal(updatedStudent.room_id.toString(), room2._id.toString());
+});
+
+test('receipt is blocked across colleges', async () => {
+  const invoice = await Invoice.create({
+    college_id: ctx.collegeB._id, student_id: ctx.studentB._id,
+    description: 'Hostel fee', amount: 1000, status: 'paid',
+  });
+  const res = await request(app)
+    .get(`/api/receipts/receipt/${invoice._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(res.status, 403);
+});
+
+test('complaint AI fields are stored in the database', async () => {
+  const complaint = await Complaint.create({
+    student_id: ctx.studentComplete._id, college_id: ctx.collegeA._id,
+    category: 'other', title: 'Urgent issue', description: 'This is urgent',
+    ai_tags: ['emergency_keyword'], ai_note: 'AI note',
+  });
+  const saved = await Complaint.findById(complaint._id);
+  assert.deepEqual(saved.ai_tags, ['emergency_keyword']);
+  assert.equal(saved.ai_note, 'AI note');
+});

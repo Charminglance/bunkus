@@ -75,7 +75,7 @@ router.post('/', authorize('warden', 'college_admin', 'super_admin', 'mess_admin
 });
 
 // PUT update announcement
-router.put('/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+router.put('/:id', authorize('warden', 'college_admin', 'super_admin', 'mess_admin'), async (req, res) => {
   try {
     const ann = await Announcement.findOneAndUpdate(
       { _id: req.params.id, college_id: req.college_id },
@@ -87,7 +87,7 @@ router.put('/:id', authorize('warden', 'college_admin', 'super_admin'), async (r
 });
 
 // DELETE announcement
-router.delete('/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+router.delete('/:id', authorize('warden', 'college_admin', 'super_admin', 'mess_admin'), async (req, res) => {
   try {
     await Announcement.findOneAndDelete({ _id: req.params.id, college_id: req.college_id });
     res.json({ success: true, message: 'Deleted' });

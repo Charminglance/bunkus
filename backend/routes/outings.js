@@ -7,12 +7,13 @@ const { Fine }      = require('../models/Operations');
 const { AttendanceLog } = require('../models/Attendance');
 const User = require('../models/User');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { requireCompleteProfile } = require('../middleware/profile');
 const { notify, notifyMany } = require('../utils/notify');
 
 router.use(protect, tenantGuard);
 
 // ── Student: submit outing request ────────────────────────────────────────────
-router.post('/', authorize('student'), async (req, res) => {
+router.post('/', authorize('student'), requireCompleteProfile, async (req, res) => {
   try {
     const student = await Student.findOne({ user_id: req.user._id }).populate('user_id','name email');
     if (!student) return res.status(400).json({ success: false, message: 'Student profile not linked. Contact warden.' });
@@ -75,7 +76,7 @@ router.get('/', async (req, res) => {
     // Staff only see outings assigned to them
     if (req.user.user_type === 'staff') {
       filter.assigned_staff_id = req.user._id;
-      filter.status = { $in: ['approved','out'] };
+      filter.status = { $in: ['approved','out','returned'] };
     }
 
     const outings = await OutingRequest.find(filter)
@@ -96,7 +97,8 @@ router.put('/:id/review', authorize('warden', 'security_guard', 'college_admin',
     if (!['approved','rejected'].includes(status))
       return res.status(400).json({ success: false, message: 'Status must be approved or rejected' });
 
-    const outing = await OutingRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const outing = await OutingRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name email' } });
     if (!outing) return res.status(404).json({ success: false, message: 'Outing not found' });
     if (outing.status !== 'pending') return res.status(400).json({ success: false, message: `Outing already ${outing.status}` });
@@ -126,7 +128,8 @@ router.put('/:id/review', authorize('warden', 'security_guard', 'college_admin',
 // ── Security: mark student as OUT (gate exit) ─────────────────────────────────
 router.put('/:id/gate-out', authorize('security_guard', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const outing = await OutingRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const outing = await OutingRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name' } });
     if (!outing) return res.status(404).json({ success: false, message: 'Not found' });
     if (outing.status !== 'approved') return res.status(400).json({ success: false, message: 'Outing must be approved first' });
@@ -146,7 +149,8 @@ router.put('/:id/gate-out', authorize('security_guard', 'warden', 'college_admin
 // ── Staff: verify student arrived at destination ──────────────────────────────
 router.put('/:id/staff-arrive', authorize('staff', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const outing = await OutingRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const outing = await OutingRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name' } });
     if (!outing) return res.status(404).json({ success: false, message: 'Not found' });
 
@@ -164,7 +168,8 @@ router.put('/:id/staff-arrive', authorize('staff', 'warden', 'college_admin', 's
 // ── Staff: mark student left destination ──────────────────────────────────────
 router.put('/:id/staff-depart', authorize('staff', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const outing = await OutingRequest.findById(req.params.id);
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const outing = await OutingRequest.findOne({ _id: req.params.id, ...scope });
     if (!outing) return res.status(404).json({ success: false, message: 'Not found' });
     outing.staff_departure_time = new Date();
     if (req.body.notes) outing.staff_notes = (outing.staff_notes || '') + ' | Departure: ' + req.body.notes;
@@ -176,7 +181,8 @@ router.put('/:id/staff-depart', authorize('staff', 'warden', 'college_admin', 's
 // ── Security: mark student returned to hostel ─────────────────────────────────
 router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const outing = await OutingRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const outing = await OutingRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name email' } });
     if (!outing) return res.status(404).json({ success: false, message: 'Not found' });
 
@@ -208,10 +214,11 @@ router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin',
 });
 
 // ── Staff management (CRUD for college_admin) ─────────────────────────────────
-router.get('/staff/list', authorize('college_admin', 'warden', 'super_admin'), async (req, res) => {
+router.get('/staff/list', authorize('student', 'college_admin', 'warden', 'super_admin'), async (req, res) => {
   try {
     const filter = req.college_id ? { college_id: req.college_id } : {};
-    const staff = await StaffProfile.find(filter).populate('user_id', 'name email phone is_active');
+    const fields = req.user.user_type === 'student' ? 'name' : 'name email phone is_active';
+    const staff = await StaffProfile.find(filter).populate('user_id', fields);
     res.json({ success: true, data: staff });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

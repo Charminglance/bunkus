@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { studentAPI, hostelAPI, studentExtraAPI } from '../api';
+import { studentAPI, hostelAPI, studentExtraAPI, collegeAPI } from '../api';
+import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, Spinner, Pagination, FormField, EmptyState } from '../components/common/UI';
 import { Users, Plus, Search, Upload, Download, Eye, FileSpreadsheet, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -10,6 +11,10 @@ const YEARS        = ['1st Year','2nd Year','3rd Year','4th Year','5th Year'];
 
 export default function Students() {
   const navigate = useNavigate();
+  const { isRole } = useAuth();
+  const isSuperAdmin = isRole('super_admin');
+  const [colleges, setColleges] = useState([]);
+  const [importCollegeId, setImportCollegeId] = useState('');
   const [students,   setStudents]   = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [page,       setPage]       = useState(1);
@@ -26,7 +31,7 @@ export default function Students() {
   const fileRef = useRef();
 
   const [form, setForm] = useState({
-    name:'', email:'', phone:'', reg_no:'', hostel_admission_no:'', course:'', department:'', year:'',
+    name:'', email:'', phone:'', reg_no:'', hostel_admission_no:'', college_id:'', course:'', department:'', year:'',
     blood_group:'', address:'', city:'', state:'', pincode:'', dob:'',
     parentName:'', parentPhone:'', parentEmail:'', parentRelation:'father',
   });
@@ -44,16 +49,18 @@ export default function Students() {
 
   useEffect(() => { fetchStudents(); }, [fetchStudents]);
   useEffect(() => { hostelAPI.list().then(r=>setHostels(r.data.data)); }, []);
+  useEffect(() => { if (isSuperAdmin) collegeAPI.list().then(r => setColleges(r.data.data)).catch(() => {}); }, [isSuperAdmin]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name||!form.email||!form.reg_no) return toast.error('Fill required fields (Name, Email, Reg No)');
+    if (isSuperAdmin && !form.college_id) return toast.error('Select a college');
     setSaving(true);
     try {
       await studentAPI.create(form);
       toast.success('Student registered!');
       setShowAdd(false);
-      setForm({ name:'',email:'',phone:'',reg_no:'',course:'',department:'',year:'',blood_group:'',address:'',city:'',state:'',pincode:'',dob:'',parentName:'',parentPhone:'',parentEmail:'',parentRelation:'father' });
+      setForm({ name:'',email:'',phone:'',reg_no:'',hostel_admission_no:'',college_id:'',course:'',department:'',year:'',blood_group:'',address:'',city:'',state:'',pincode:'',dob:'',parentName:'',parentPhone:'',parentEmail:'',parentRelation:'father' });
       fetchStudents();
     } catch(err) { toast.error(err.response?.data?.message||'Failed'); }
     finally { setSaving(false); }
@@ -61,10 +68,12 @@ export default function Students() {
 
   const handleImport = async () => {
     if (!importFile) return toast.error('Select a file first');
+    if (isSuperAdmin && !importCollegeId) return toast.error('Select a college for the import');
     setImporting(true);
     try {
       const fd = new FormData();
       fd.append('file', importFile);
+      if (isSuperAdmin) fd.append('college_id', importCollegeId);
       const res = await studentAPI.bulkImport(fd);
       setImportResult(res.data.data);
       toast.success(`Imported: ${res.data.data.success} students`);
@@ -140,6 +149,14 @@ export default function Students() {
       {/* Add Student Modal */}
       <Modal open={showAdd} onClose={()=>setShowAdd(false)} title="Register New Student" size="xl">
         <form onSubmit={handleSubmit} className="space-y-5">
+          {isSuperAdmin && (
+            <FormField label="College" required>
+              <select className="input" required value={form.college_id} onChange={e=>set('college_id',e.target.value)}>
+                <option value="">Select College</option>
+                {colleges.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+              </select>
+            </FormField>
+          )}
           <div>
             <h4 className="text-xs font-bold text-primary-600 uppercase tracking-wider mb-3">Personal Information</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -200,6 +217,15 @@ export default function Students() {
           <button onClick={()=>studentExtraAPI.getTemplate()} className="btn-secondary w-full justify-center">
             <FileSpreadsheet size={15}/> Download Import Template (.xlsx)
           </button>
+
+          {isSuperAdmin && (
+            <FormField label="College" required>
+              <select className="input" required value={importCollegeId} onChange={e=>setImportCollegeId(e.target.value)}>
+                <option value="">Select College</option>
+                {colleges.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+              </select>
+            </FormField>
+          )}
 
           <div>
             <label className="label">Upload Filled Excel File</label>

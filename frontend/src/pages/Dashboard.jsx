@@ -96,7 +96,7 @@ function StudentDashboard() {
             <BedDouble size={15} className="text-primary-500" /> My Room
           </h3>
           {hasRoom && (
-            <button onClick={() => navigate('/room-requests')} className="text-xs text-primary-600 hover:underline">
+            <button onClick={() => navigate('/rooms/change')} className="text-xs text-primary-600 hover:underline">
               Request Change →
             </button>
           )}

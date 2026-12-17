@@ -87,13 +87,19 @@ router.get('/complaints', async (req, res) => {
     const filter = req.college_id ? { college_id: req.college_id } : {};
     const byCategory = await Complaint.aggregate([
       { $match: filter },
-      { $group: { _id: { category: '$category', status: '$status' }, count: { $sum: 1 } } }
+      { $group: { _id: '$category', count: { $sum: 1 }, urgent: { $sum: { $cond: [{ $eq: ['$priority', 'urgent'] }, 1, 0] } } } },
+      { $sort: { count: -1 } }
     ]);
     const avgRating = await Complaint.aggregate([
       { $match: { ...filter, rating: { $exists: true } } },
       { $group: { _id: null, avg: { $avg: '$rating' } } }
     ]);
-    res.json({ success: true, data: { byCategory, avgRating: avgRating[0]?.avg || 0 } });
+    const avgTime = await Complaint.aggregate([
+      { $match: { ...filter, status: 'resolved', resolved_at: { $exists: true } } },
+      { $project: { hrs: { $divide: [{ $subtract: ['$resolved_at', '$createdAt'] }, 3600000] } } },
+      { $group: { _id: null, avg: { $avg: '$hrs' } } }
+    ]);
+    res.json({ success: true, data: { byCategory, avgRating: avgRating[0]?.avg || 0, avgResolutionHours: avgTime[0]?.avg?.toFixed(1) || 0 } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 

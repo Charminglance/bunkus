@@ -215,9 +215,9 @@ export default function Colleges() {
           <div className="border-t border-gray-100 pt-3">
             <p className="text-xs font-semibold text-gray-500 mb-3">Initial Admin Account</p>
             <div className="grid grid-cols-2 gap-3">
-              <FormField label="Admin Name"><input className="input" value={collegeForm.adminName} onChange={e=>setC('adminName',e.target.value)}/></FormField>
-              <FormField label="Admin Email"><input className="input" type="email" value={collegeForm.adminEmail} onChange={e=>setC('adminEmail',e.target.value)}/></FormField>
-              <FormField label="Admin Password"><input className="input" type="password" value={collegeForm.adminPassword} onChange={e=>setC('adminPassword',e.target.value)}/></FormField>
+              <FormField label="Admin Name" required><input className="input" required value={collegeForm.adminName} onChange={e=>setC('adminName',e.target.value)}/></FormField>
+              <FormField label="Admin Email" required><input className="input" type="email" required value={collegeForm.adminEmail} onChange={e=>setC('adminEmail',e.target.value)}/></FormField>
+              <FormField label="Admin Password" required><input className="input" type="password" required minLength={6} value={collegeForm.adminPassword} onChange={e=>setC('adminPassword',e.target.value)}/></FormField>
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-2">

@@ -7,7 +7,9 @@ router.use(protect, tenantGuard);
 
 // ─── Campuses ─────────────────────────────────────────────────────────────────
 router.get('/', async (req, res) => {
-  const filter = req.college_id ? { college_id: req.college_id } : {};
+  const filter = {};
+  if (req.college_id) filter.college_id = req.college_id;
+  else if (req.query.college_id) filter.college_id = req.query.college_id;
   const campuses = await Campus.find(filter).populate('college_id', 'name');
   res.json({ success: true, data: campuses });
 });

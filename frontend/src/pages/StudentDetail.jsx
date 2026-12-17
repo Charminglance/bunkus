@@ -236,7 +236,7 @@ export default function StudentDetail() {
             {docs.length===0&&<p className="text-gray-400 text-center py-8">No documents uploaded</p>}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {docs.map(d=>(
-                <a key={d._id} href={`/${d.file_path}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors">
+                <a key={d._id} href={`/${String(d.file_path || '').replace(/\\/g, '/')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors">
                   <FileText size={18} className="text-primary-500 flex-shrink-0"/>
                   <div className="min-w-0"><p className="text-xs font-semibold text-gray-700 capitalize">{d.doc_type?.replace('_',' ')}</p><p className="text-xs text-gray-400 truncate">{d.original_name}</p></div>
                 </a>

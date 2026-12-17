@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { authAPI } from '../api';
+import { authAPI, studentAPI } from '../api';
 
 const AuthContext = createContext(null);
 
@@ -8,6 +8,7 @@ export const AuthProvider = ({ children }) => {
     try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
   });
   const [loading, setLoading] = useState(true);
+  const [studentProfile, setStudentProfile] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -21,6 +22,23 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  const refreshStudentProfile = useCallback(async () => {
+    try {
+      const res = await studentAPI.me();
+      setStudentProfile(res.data.data);
+      return res.data.data;
+    } catch {
+      setStudentProfile(null);
+      return null;
+    }
+  }, []);
+
+  // Load the student profile (and completion %) whenever a student is logged in.
+  useEffect(() => {
+    if (user?.user_type === 'student') refreshStudentProfile();
+    else setStudentProfile(null);
+  }, [user, refreshStudentProfile]);
+
   const login = useCallback(async (email, password) => {
     const res = await authAPI.login({ email, password });
     localStorage.setItem('token', res.data.token);
@@ -33,12 +51,15 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
+    setStudentProfile(null);
   }, []);
 
   const isRole = (...roles) => roles.includes(user?.user_type);
 
+  const profileCompletion = studentProfile?.completion || null;
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, isRole }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, isRole, studentProfile, profileCompletion, refreshStudentProfile }}>
       {children}
     </AuthContext.Provider>
   );

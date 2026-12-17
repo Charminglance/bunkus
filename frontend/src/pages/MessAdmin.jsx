@@ -30,6 +30,7 @@ export default function MessAdmin() {
   useEffect(() => {
     hostelAPI.list().then(r => { setHostels(r.data.data); if (r.data.data.length) setHostelId(r.data.data[0]._id); });
     messAPI.trend().then(r => setTrend(r.data.data)).catch(() => {});
+    return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
   }, []);
 
   useEffect(() => {

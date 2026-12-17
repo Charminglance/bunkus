@@ -8,6 +8,8 @@
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
     "seed": "cd backend && npm run seed",
+    "seed:reset": "cd backend && npm run seed:reset",
+    "test": "cd backend && npm test",
     "build": "cd frontend && npm run build"
   }
 }

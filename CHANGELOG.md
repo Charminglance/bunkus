@@ -1,0 +1,110 @@
+# HostelOS — Changelog & Status
+
+> This file is updated after every change. It is compulsory. See `CLAUDE.md`.
+
+## [Unreleased]
+
+### 2026-12-17 — Deployment fixes and automatic git/deploy rule
+
+- `backend/server.js`: load `backend/.env` by absolute path (`__dirname`). PM2 runs with cwd `/var/www/hostelos`, so dotenv could not find `backend/.env` and production crashed with `MONGO_URI` undefined.
+- `.github/workflows/deploy.yml`: deploy now targets the live folder `/var/www/hostelos` (was `~/HostelOS`/`~/hostelos`) and restarts PM2 process `hostel-backend` (was `server`).
+- `.gitignore`: added. Stopped tracking `node_modules/`, `frontend/dist/`, `backend/.env` and uploads. `backend/.env` stays on the server only.
+- `CLAUDE.md`: added deployment details and the rule to update `CHANGELOG.md`, commit, push and verify the deploy after every change.
+
+
+### 2026-12-17 — Full app audit fixes
+
+**Broken features fixed**
+- `backend/routes/students.js`: `GET /api/students/export` and `/api/students/import-template` were defined after `GET /:id`, so Express matched them as a student id and returned 500. Moved both above `/:id`. Student Export and Import Template now work.
+- `backend/routes/students.js`: `hostel_admission_no` was accepted by the Add Student form but not saved. It is now saved. Also `GET /:id` now populates `college_id`, so the student detail page shows the college name. Emergency contact delete now checks the student id.
+- `backend/models/Attendance.js`: `LeaveRequest` was missing `departed` in the status list and missing `leave_pass_qr`, `leave_pass_token`, `late_by_minutes`, `actual_out_time` fields. Mongoose dropped them, so the leave QR pass never appeared and "Depart" failed. Added all fields.
+- `backend/routes/reports.js`: complaint report now groups by category (was grouped by category+status, which made the chart labels show `[object Object]`) and returns `avgResolutionHours` and `urgent` counts.
+- `backend/routes/rooms.js`: creating a room as super_admin failed without `college_id`; it now takes `college_id` from the hostel. `floor_no` now comes from the selected floor. `Rooms.jsx` also sets `floor_no` on floor select.
+- `frontend/src/pages/Profile.jsx`, `StudentDetail.jsx`: document links now use normal slashes (Windows paths) and `frontend/vite.config.js` proxies `/uploads` to the backend, so uploaded documents open.
+
+**Role and access mismatches fixed**
+- QR Scanner: `mess_admin` saw the "Display Gate QR" tab but the backend rejects that role (403). Removed `mess_admin` from the QR scanner nav, route and tab.
+- Announcements: `mess_admin` saw edit/delete buttons that returned 403. Backend now allows `mess_admin` to edit/delete.
+- Fees: warden saw "Bulk Generate" and "Ledgers" buttons that returned 403. These are now shown only to `college_admin` and `super_admin`.
+- Complaints: staff can now see the Update button (backend already allowed it); `mess_admin` now loads complaint stats.
+- Campuses: super_admin now gets only the selected college's campuses.
+- Nav: added Leave to the security guard menu (they can verify passes and mark depart/return).
+- Students: super_admin now gets a college selector for Add Student and Bulk Import (creating without a college failed).
+- Colleges: initial admin name/email/password are now required on Add College (creating the admin failed when blank).
+
+**Missing connections fixed**
+- Outings: students now get the "Notify Staff at Destination" list (backend allows students to read staff names only).
+- Staff Portal: history now also shows returned outings; backend includes `returned` status for staff.
+- Mess Admin: QR countdown timer is cleared when the page closes.
+
+### 2026-12-17 — Room change button and QR scanner camera
+
+- Bug: student Dashboard "Request Change" went to `/room-requests`, which is a staff-only route. The guard sent the student back to `/dashboard`, so the screen just blinked with no message.
+- `frontend/src/pages/Dashboard.jsx`: "Request Change" now opens `/rooms/change`.
+- `frontend/src/pages/RoomApply.jsx`: `/rooms/change` is now a real room change form. It shows the current room, asks for a change reason, shows the profile warning when the profile is incomplete, and calls `POST /api/room-requests/change-request`. Preferred hostel/room stay optional.
+- Bug: the student QR scanner kept the camera and flash on after switching tabs, and there was no stop button.
+- `frontend/src/pages/QRScanner.jsx`: the scanner now stops and clears the camera when the view unmounts (tab switch or route change), and after a scan. Added a "Close Scanner" button while the camera is open.
+
+### 2026-12-17 — Room request notification links
+
+- Bug: room request notifications opened the 404 page. Warden notifications linked to `/rooms/applications` and `/rooms/change-requests`, but the app route is `/room-requests`.
+- `backend/routes/room-requests.js`: warden application notification links to `/room-requests`; warden change notification links to `/room-requests?tab=changes`; student room-change result links to `/dashboard` (students cannot open `/rooms`).
+- `frontend/src/pages/RoomRequests.jsx`: reads `?tab=changes` so the change-request notification opens the correct tab.
+- `frontend/src/App.jsx`: added redirects from `/rooms/applications` and `/rooms/change-requests` so old notifications already in the database now open the right page.
+
+### 2026-12-17 — Room request eye button, room occupants, profile completion, brainstorm items 1–8
+
+**Requested fixes**
+- `backend/utils/seed.js`: fixed the `Hostel.create` call so `warden_id` and `total_capacity` are set (comment no longer swallows them).
+- `frontend/src/pages/RoomRequests.jsx`: the eye (review) button now opens the review modal. The modal was passed `isOpen`, but `Modal` checks `open`. Also fixed bed dropdown to use `bed_label`, reset inputs per request, show status for non-pending requests, and made the "Vacate / Remove Allocation" button reachable for allocated applications.
+- `frontend/src/pages/Rooms.jsx`: clicking a room opens a detail modal. Each card shows occupant names (first two) and the modal lists all occupants with reg no, bed, department and year, plus a **Details** button to open the student record. Selected room is highlighted.
+- `backend/routes/rooms.js`: `GET /api/rooms` and `GET /api/rooms/:id` now include an `occupants` array (student `_id`, reg no, name, email, phone, course, department, year, bed label). Single room also enforces college scope.
+- Student profile completion:
+  - `backend/utils/profileCompletion.js` — computes % from 14 items (name, phone, course, department, year, blood group, DOB, address, city, state, pincode, parent/guardian, emergency contact, ID document).
+  - `backend/middleware/profile.js` — `requireCompleteProfile` blocks students below 100% with `403` `PROFILE_INCOMPLETE`.
+  - `backend/routes/students.js` — new self-service routes: `GET/PUT /me/profile`, `POST /me/parents`, `POST /me/emergency-contacts`, `POST /me/documents`. Profile completion is returned.
+  - Blocked actions (server side): leave apply, outing request, room change request, room application, complaint create, feedback submit.
+  - `frontend/src/context/AuthContext.jsx` — loads student profile and exposes `profileCompletion`, `studentProfile`, `refreshStudentProfile`.
+  - `frontend/src/components/common/Layout.jsx` — top progress bar for students below 100% with a "Complete now" link.
+  - `frontend/src/components/common/ProfileGate.jsx` — inline warning notice; used in `RoomApply.jsx`, `Leave.jsx`, `Outings.jsx`, `Complaints.jsx`, `Feedback.jsx` (submit buttons disabled while incomplete).
+  - `frontend/src/pages/Profile.jsx` — students get completion card, editable academic/personal form, parent form, emergency contact form and ID document upload.
+
+**Brainstorm follow-ups 1–8**
+1. Access control: students only get their own record from `GET /api/students`; `GET /api/students/:id` blocks other students and other colleges; `PUT /api/students/:id` whitelists fields and updates user phone; document upload restricted to staff or owner; `GET /api/attendance/daily` and `/summary/:studentId` restrict students to self; `/api/receipts` restricts students to their own invoice and staff to their college; complaints update scoped to college, rating restricted to the complaint owner; leave/outing/room-request review actions scoped to college.
+2. Fixed room allocation path: `backend/utils/aiRoomAllocation.js` now imports `RoomApplication` from `models/NewModels` (was `NewFeatures`), uses valid room status `available`, and `StudentMedical` now has `mobility_issue` and `has_disability`.
+3. Automated API tests: `backend/tests/api.test.js` (10 tests) using `node:test` + `supertest`; `npm test` in `backend/`. Added `supertest` dev dependency.
+4. Data bugs: `Complaint` schema now has `ai_tags` and `ai_note` (AI notes were being dropped). Seed passwords can be overridden with env vars (`SEED_PASSWORD`, `SEED_STUDENT_PASSWORD`, `SEED_STAFF_PASSWORD`, `SEED_MESS_PASSWORD`, `SEED_GUARD_PASSWORD`).
+5. Config hardening: `backend/server.js` clears empty/`0` `PORT` from the host shell before dotenv, falls back to port 5000 with a warning, checks `MONGO_URI` and `JWT_SECRET` at startup and warns on placeholder secrets.
+6. Health check: `backend/app.js` split from `server.js`; `GET /api/health` now returns DB state, uptime and returns 503 when the DB is not connected. Error middleware logs method, URL and stack.
+7. Seed safety: `backend/utils/seed.js` is safe by default (keeps existing records, skips duplicates); `--reset` / `npm run seed:reset` wipes and rebuilds. Demo student list moved to `backend/utils/seedData.js`.
+8. Frontend bundle: `frontend/src/App.jsx` lazy-loads all pages with `React.lazy` + `Suspense` and a shared loading screen.
+
+**Other fixes**
+- `frontend/src/api/index.js`: `receiptAPI.openReceipt` now fetches the receipt with the auth token as a blob and opens it (the old `window.open` had no Authorization header).
+- Added `CLAUDE.md` with the rule to always update this file.
+
+## Current Status
+
+**Working (verified on 2026-12-17 after the latest change)**
+- Audit fixes applied; frontend build and backend tests pass after the audit.
+- Room change button opens `/rooms/change` with the change form; QR scanner stops the camera on tab switch and has a Close Scanner button.
+- Room request notification links now point to `/room-requests`; old links redirect there. Frontend build and backend tests pass after this change.
+- `cd backend && npm test` → 10/10 tests pass against local MongoDB test DB `hostel_mgmt_test`.
+- `cd frontend && npm run build` → passes; pages are split into small lazy chunks (main index chunk dropped from ~970 kB to ~270 kB).
+- Backend dev server: `http://localhost:5000`, MongoDB connected; `/api/health` returns `{ status: 'OK', db: 'connected' }`.
+- Frontend dev server: `http://localhost:5173`.
+- Seeded logins: `superadmin@hostel.com` / `Admin@123`, `admin@mesce.ac.in` / `Admin@123`, student `mescekt18133@mesce.lh` / `Student@123`.
+- Live smoke check: seeded student profile completion is 36% (missing blood group, DOB, address, city, state, pincode, parent, emergency, document); leave apply returns 403 until complete; `GET /api/rooms` returns 20 rooms with occupant info for occupied rooms.
+- **Not viewed in a browser:** the new UI (top progress bar, profile editor, room detail modal, eye-button modal) was not visually checked. The frontend builds and the APIs it calls were tested. Open the app to confirm the layout.
+
+**Deployment**
+- Live: `http://172.198.141.214` (Nginx root `/var/www/hostelos/frontend/dist`). PM2 process `hostel-backend`. Push to `main` runs GitHub Actions deploy.
+
+**Known notes**
+- `backend/.env` is untracked and must exist on the server at `/var/www/hostelos/backend/.env`.
+- `~/HostelOS` on the server is an old copy and is not live.
+
+- Seeded students (e.g. `mescekt18133@mesce.lh` / `Student@123`) start with low profile completion and must fill their profile from `/profile` before major actions.
+- Shell environment may export `PORT=0`; `server.js` now ignores that and uses port 5000.
+- Unit/API tests need MongoDB running at `localhost:27017` (or set `MONGO_URI_TEST`).
+- Demo passwords in seed output are configurable through env vars but still have defaults for local demos.

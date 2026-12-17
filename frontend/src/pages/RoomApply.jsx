@@ -1,21 +1,35 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { roomRequestAPI, hostelAPI, roomAPI } from '../api';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { roomRequestAPI, hostelAPI, roomAPI, studentAPI } from '../api';
+import { useAuth } from '../context/AuthContext';
+import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { BedDouble, ArrowLeft, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function RoomApply() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isChange = location.pathname.includes('/change');
+  const { user, profileCompletion } = useAuth();
+  const blocked = isProfileBlocked(user, profileCompletion);
   const [hostels, setHostels]     = useState([]);
   const [rooms,   setRooms]       = useState([]);
-  const [step,    setStep]        = useState(1); // 1=hostel, 2=room, 3=details
+  const [step,    setStep]        = useState(isChange ? 3 : 1); // 1=hostel, 2=room, 3=details
+  const [currentRoom, setCurrentRoom] = useState(null);
   const [form, setForm] = useState({
     preferred_hostel_id: '', preferred_room_id: '',
-    academic_year: '', joining_date: '', special_needs: '', roommate_preference: ''
+    academic_year: '', joining_date: '', special_needs: '', roommate_preference: '',
+    reason: ''
   });
   const [saving,     setSaving]     = useState(false);
   const [submitted,  setSubmitted]  = useState(false);
+
+  useEffect(() => {
+    if (isChange) {
+      studentAPI.me().then(r => setCurrentRoom(r.data.data)).catch(() => {});
+    }
+  }, [isChange]);
 
   useEffect(() => { hostelAPI.list().then(r => setHostels(r.data.data)).catch(() => {}); }, []);
 
@@ -29,6 +43,22 @@ export default function RoomApply() {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const handleSubmit = async () => {
+    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
+    if (isChange) {
+      if (!form.reason.trim()) return toast.error('Enter a reason for the room change');
+      setSaving(true);
+      try {
+        await roomRequestAPI.submitChange({
+          reason: form.reason,
+          preferred_hostel_id: form.preferred_hostel_id || undefined,
+          preferred_room_id: form.preferred_room_id || undefined,
+        });
+        setSubmitted(true);
+        toast.success('Room change request submitted! Warden will review it.');
+      } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+      finally { setSaving(false); }
+      return;
+    }
     if (!form.preferred_hostel_id) return toast.error('Select a hostel');
     setSaving(true);
     try {
@@ -44,8 +74,8 @@ export default function RoomApply() {
       <div className="w-20 h-20 bg-green-100 rounded-3xl flex items-center justify-center mx-auto mb-5">
         <CheckCircle size={40} className="text-green-500" />
       </div>
-      <h2 className="text-xl font-display font-bold text-gray-800 mb-2">Application Submitted!</h2>
-      <p className="text-gray-500 mb-6">The warden will review your application and allocate a room. You'll receive a notification once processed.</p>
+      <h2 className="text-xl font-display font-bold text-gray-800 mb-2">{isChange ? 'Change Request Submitted!' : 'Application Submitted!'}</h2>
+      <p className="text-gray-500 mb-6">{isChange ? 'The warden will review your room change request. You will get a notification when it is processed.' : 'The warden will review your application and allocate a room. You\'ll receive a notification once processed.'}</p>
       <button onClick={() => navigate('/dashboard')} className="btn-primary mx-auto">Back to Dashboard</button>
     </div>
   );
@@ -58,10 +88,28 @@ export default function RoomApply() {
       <div className="flex items-center gap-3">
         <button onClick={() => navigate(-1)} className="btn-secondary py-2 px-3"><ArrowLeft size={16} /></button>
         <div>
-          <h1 className="text-xl font-display font-bold text-gray-900">Apply for a Room</h1>
-          <p className="text-sm text-gray-500">Select your hostel and room preference</p>
+          <h1 className="text-xl font-display font-bold text-gray-900">{isChange ? 'Request a Room Change' : 'Apply for a Room'}</h1>
+          <p className="text-sm text-gray-500">{isChange ? 'Tell the warden why you want to change your room' : 'Select your hostel and room preference'}</p>
         </div>
       </div>
+
+      <ProfileGateNotice action={isChange ? 'room change requests' : 'room applications'} />
+
+      {isChange && (
+        <div className="card">
+          <h3 className="font-semibold text-gray-800 mb-2">Current Room</h3>
+          {currentRoom?.room_id ? (
+            <p className="text-sm text-gray-600">
+              {currentRoom.hostel_id?.name || 'Hostel'} · Room <strong>#{currentRoom.room_id?.room_number || '—'}</strong>
+              {currentRoom.bed_id?.bed_label ? ` · Bed ${currentRoom.bed_id.bed_label}` : ''}
+            </p>
+          ) : currentRoom ? (
+            <p className="text-sm text-red-600">You do not have a room allocated. You cannot request a change without a room.</p>
+          ) : (
+            <p className="text-sm text-gray-400">Loading current room...</p>
+          )}
+        </div>
+      )}
 
       {/* Progress — 3 steps only */}
       <div className="flex gap-2 items-center">
@@ -139,6 +187,11 @@ export default function RoomApply() {
       {step === 3 && (
         <div className="card space-y-4">
           <h3 className="font-semibold text-gray-800">Additional Details</h3>
+          {isChange && (
+            <FormField label="Reason for Change" required>
+              <textarea className="input" rows={3} value={form.reason} onChange={e => set('reason', e.target.value)} placeholder="Why do you want to change your room?" />
+            </FormField>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Academic Year">
               <input className="input" value={form.academic_year} onChange={e => set('academic_year', e.target.value)} placeholder="2024-25" />
@@ -156,19 +209,19 @@ export default function RoomApply() {
 
           {/* Summary */}
           <div className="bg-purple-50 rounded-xl p-4 space-y-1 text-sm border border-purple-100">
-            <p className="font-semibold text-gray-800 mb-2">Application Summary</p>
+            <p className="font-semibold text-gray-800 mb-2">{isChange ? 'Change Request Summary' : 'Application Summary'}</p>
             <p><strong>Hostel:</strong> {selectedHostel?.name}</p>
             {selectedRoom
               ? <p><strong>Room:</strong> #{selectedRoom.room_number} ({selectedRoom.room_type_id?.name}) — {selectedRoom.capacity - selectedRoom.occupied} beds free</p>
               : <p className="text-gray-400">Room: Warden will assign</p>
             }
-            <p className="text-xs text-gray-400 mt-2">The warden will review and confirm your allocation. You'll be notified.</p>
+            <p className="text-xs text-gray-400 mt-2">{isChange ? 'The warden will review your change request. You will be notified.' : 'The warden will review and confirm your allocation. You\'ll be notified.'}</p>
           </div>
 
           <div className="flex gap-3 justify-between pt-2">
             <button onClick={() => setStep(2)} className="btn-secondary">← Back</button>
-            <button onClick={handleSubmit} disabled={saving} className="btn-primary">
-              {saving ? <Spinner size="sm" /> : <BedDouble size={15} />} Submit Application
+            <button onClick={handleSubmit} disabled={saving || blocked} className="btn-primary">
+              {saving ? <Spinner size="sm" /> : <BedDouble size={15} />} {isChange ? 'Submit Change Request' : 'Submit Application'}
             </button>
           </div>
         </div>

@@ -64,6 +64,10 @@ export const studentAPI = {
   addDisciplinary: (id, d) => api.post(`/students/${id}/disciplinary`, d),
   bulkImport: (fd) => api.post('/students/bulk-import', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
   me: () => api.get('/students/me/profile'),
+  updateMe: (d) => api.put('/students/me/profile', d),
+  addMyParent: (d) => api.post('/students/me/parents', d),
+  addMyEmergency: (d) => api.post('/students/me/emergency-contacts', d),
+  uploadMyDoc: (fd) => api.post('/students/me/documents', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
   roomRequests: (p) => api.get('/students/room-requests/all', { params: p }),
   createRoomRequest: (d) => api.post('/students/room-requests', d),
   reviewRoomRequest: (id, d) => api.put(`/students/room-requests/${id}`, d),
@@ -268,5 +272,15 @@ export const feedbackAPI = {
 };
 
 export const receiptAPI = {
-  openReceipt: (invoiceId) => window.open(`/api/receipts/receipt/${invoiceId}`, '_blank'),
+  // The receipt route needs the auth token, so fetch it as a blob and open that.
+  openReceipt: async (invoiceId) => {
+    const token = localStorage.getItem('token');
+    const res = await fetch(`/api/receipts/receipt/${invoiceId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('Failed to load receipt');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  },
 };

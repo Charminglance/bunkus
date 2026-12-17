@@ -4,7 +4,7 @@
  */
 const { Student, StudentMedical } = require('../models/Student');
 const { Room, Bed } = require('../models/Infrastructure');
-const { RoomApplication } = require('../models/NewFeatures');
+const { RoomApplication } = require('../models/NewModels');
 const { RoomAllocation } = require('../models/Allocation');
 
 /**
@@ -30,12 +30,8 @@ const runAISmartAllocation = async (college_id, hostel_id) => {
       const medical = await StudentMedical.findOne({ student_id: student._id });
       const needsGroundFloor = medical?.mobility_issue || medical?.has_disability || (app.special_needs && app.special_needs.toLowerCase().includes('ground'));
 
-      // Find available beds
-      let bedQuery = { college_id, occupied: false };
-      if (app.preferred_hostel_id) bedQuery.hostel_id = app.preferred_hostel_id;
-
       // Find available rooms
-      let rooms = await Room.find({ college_id, status: { $in: ['available', 'partial'] } }).populate('floor_id');
+      let rooms = await Room.find({ college_id, status: 'available' }).populate('floor_id');
       if (app.preferred_hostel_id) rooms = rooms.filter(r => r.hostel_id.toString() === app.preferred_hostel_id.toString());
 
       if (needsGroundFloor) {

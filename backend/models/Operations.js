@@ -99,6 +99,8 @@ const complaintSchema = new mongoose.Schema({
   resolution_note: { type: String },
   assigned_to: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   rating: { type: Number, min: 1, max: 5 },
+  ai_tags: { type: [String], default: [] },
+  ai_note: { type: String },
 }, { timestamps: true });
 const Complaint = mongoose.model('Complaint', complaintSchema);
 

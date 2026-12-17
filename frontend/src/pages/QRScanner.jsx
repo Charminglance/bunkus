@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { attendanceAPI, hostelAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Spinner, FormField } from '../components/common/UI';
-import { QrCode, RefreshCw, CheckCircle, XCircle, Scan, Shield } from 'lucide-react';
+import { QrCode, RefreshCw, CheckCircle, XCircle, Scan, Shield, X } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
@@ -111,6 +111,31 @@ function StudentScanView() {
   const [loading, setLoading] = useState(false);
   const [qrInput, setQrInput] = useState('');
   const [cameraActive, setCameraActive] = useState(false);
+  const scannerRef = useRef(null);
+  const mountedRef = useRef(true);
+
+  const stopCamera = async () => {
+    const scanner = scannerRef.current;
+    scannerRef.current = null;
+    if (scanner) {
+      try { await scanner.stop(); } catch {}
+      try { scanner.clear(); } catch {}
+    }
+    if (mountedRef.current) setCameraActive(false);
+  };
+
+  // Stop the camera when the user leaves this view (tab switch or route change).
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const scanner = scannerRef.current;
+      scannerRef.current = null;
+      if (scanner) {
+        scanner.stop().catch(() => {}).finally(() => { try { scanner.clear(); } catch {} });
+      }
+    };
+  }, []);
 
   const doScan = async (payload) => {
     if (loading) return;
@@ -132,9 +157,14 @@ function StudentScanView() {
     try {
       const { Html5Qrcode } = await import('html5-qrcode');
       const scanner = new Html5Qrcode('student-qr-reader');
+      scannerRef.current = scanner;
       await scanner.start({ facingMode:'environment' }, { fps:10, qrbox:{ width:250, height:250 } },
-        decoded => { scanner.stop(); setCameraActive(false); doScan(decoded); }, ()=>{});
-    } catch { setCameraActive(false); toast.error('Camera unavailable. Use manual paste.'); }
+        decoded => { stopCamera(); doScan(decoded); }, ()=>{});
+    } catch {
+      scannerRef.current = null;
+      setCameraActive(false);
+      toast.error('Camera unavailable. Use manual paste.');
+    }
   };
 
   return (
@@ -151,6 +181,11 @@ function StudentScanView() {
         {!cameraActive && !loading && (
           <button onClick={startCamera} className="btn-primary mx-auto justify-center">
             <QrCode size={16}/> Open Camera
+          </button>
+        )}
+        {cameraActive && (
+          <button onClick={stopCamera} className="btn-secondary mx-auto justify-center">
+            <X size={16}/> Close Scanner
           </button>
         )}
         {(cameraActive || loading) && <p className="text-sm text-gray-400 animate-pulse">{cameraActive?'📷 Scanning...':'Processing...'}</p>}
@@ -245,7 +280,7 @@ export default function QRScanner() {
   useEffect(()=>{ hostelAPI.list().then(r=>setHostels(r.data.data)).catch(()=>{}); },[]);
 
   const tabs = [
-    ...(isRole('security_guard','warden','college_admin','super_admin','mess_admin') ? [{ id:'display', label:'📺 Display Gate QR (Guard)' }] : []),
+    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'display', label:'📺 Display Gate QR (Guard)' }] : []),
     ...(isRole('student') ? [{ id:'scan', label:'📷 Scan Gate QR (Student)' }] : []),
     ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'leave', label:'🎫 Verify Leave Pass' }] : []),
   ];

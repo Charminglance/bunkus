@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { roomRequestAPI, hostelAPI, roomAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner } from '../components/common/UI';
@@ -8,7 +9,8 @@ import toast from 'react-hot-toast';
 
 export default function RoomRequests() {
   const { isRole } = useAuth();
-  const [tab, setTab]           = useState('applications');
+  const [searchParams] = useSearchParams();
+  const [tab, setTab]           = useState(searchParams.get('tab') === 'changes' ? 'changes' : 'applications');
   const [applications, setApplications] = useState([]);
   const [changes,      setChanges]      = useState([]);
   const [loading,      setLoading]      = useState(true);
@@ -50,6 +52,11 @@ export default function RoomRequests() {
   };
 
   useEffect(() => { fetchAll(); }, [statusFilter]);
+
+  // Reset allocation inputs whenever a different request is opened
+  useEffect(() => {
+    setSelectedRoom(''); setSelectedBed(''); setRejectReason(''); setBeds([]);
+  }, [selected]);
 
   // Load rooms when a request is selected for approval
   useEffect(() => {
@@ -260,7 +267,7 @@ export default function RoomRequests() {
 
       {/* Review Modal */}
       {selected && (
-        <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={isApp ? 'Review Room Application' : 'Review Room Change Request'}>
+        <Modal open={!!selected} onClose={() => setSelected(null)} title={isApp ? 'Review Room Application' : 'Review Room Change Request'} size="md">
           <div className="space-y-4">
             <div className="bg-gray-50 p-4 rounded-lg space-y-2 text-sm">
               <p><strong className="text-gray-700">Student:</strong> {selected.student_id?.user_id?.name} ({selected.student_id?.reg_no})</p>
@@ -268,6 +275,7 @@ export default function RoomRequests() {
                 <>
                   <p><strong className="text-gray-700">Preferred Hostel:</strong> {selected.preferred_hostel_id?.name || 'Any'}</p>
                   <p><strong className="text-gray-700">Room Type:</strong> {selected.preferred_room_type_id?.name || 'Any'}</p>
+                  {selected.preferred_room_id?.room_number && <p><strong className="text-gray-700">Preferred Room:</strong> #{selected.preferred_room_id.room_number}</p>}
                   {selected.special_needs && <p><strong className="text-gray-700">Special Needs:</strong> {selected.special_needs}</p>}
                 </>
               ) : (
@@ -304,7 +312,7 @@ export default function RoomRequests() {
                       >
                         <option value="">Select Bed...</option>
                         {beds.map(b => (
-                          <option key={b._id} value={b._id}>Bed {b.bed_number}</option>
+                          <option key={b._id} value={b._id}>Bed {b.bed_label}</option>
                         ))}
                       </select>
                     </FormField>
@@ -323,15 +331,6 @@ export default function RoomRequests() {
                 </div>
 
                 <div className="flex justify-between items-center pt-4 border-t border-gray-100">
-                  {isApp && selected.status === 'allocated' && (
-                    <button
-                      onClick={handleVacateApp}
-                      disabled={saving}
-                      className="px-4 py-2 bg-orange-50 text-orange-600 rounded-lg text-sm font-medium hover:bg-orange-100"
-                    >
-                      Vacate / Remove Allocation
-                    </button>
-                  )}
                   <div className="flex space-x-3 ml-auto">
                     <button
                       onClick={isApp ? handleRejectApp : handleRejectChange}
@@ -351,6 +350,26 @@ export default function RoomRequests() {
                   </div>
                 </div>
               </>
+            )}
+
+            {selected.status !== 'pending' && (
+              <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 text-xs text-blue-800 space-y-1">
+                <p><strong>Status:</strong> <span className="capitalize">{selected.status?.replace(/_/g, ' ')}</span></p>
+                {selected.status === 'rejected' && selected.rejection_reason && <p><strong>Reason:</strong> {selected.rejection_reason}</p>}
+                {selected.new_room_id?.room_number && <p><strong>New Room:</strong> #{selected.new_room_id.room_number}</p>}
+              </div>
+            )}
+
+            {isApp && selected.status === 'allocated' && (
+              <div className="pt-4 border-t border-gray-100 flex justify-end">
+                <button
+                  onClick={handleVacateApp}
+                  disabled={saving}
+                  className="px-4 py-2 bg-orange-50 text-orange-600 rounded-lg text-sm font-medium hover:bg-orange-100"
+                >
+                  Vacate / Remove Allocation
+                </button>
+              </div>
             )}
           </div>
         </Modal>

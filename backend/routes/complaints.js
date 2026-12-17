@@ -4,6 +4,7 @@ const { Complaint } = require('../models/Operations');
 const { Student }   = require('../models/Student');
 const User          = require('../models/User');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { requireCompleteProfile } = require('../middleware/profile');
 const upload = require('../middleware/upload');
 const { notify }           = require('../utils/notify');
 const { analyseComplaint } = require('../utils/aiEngine');
@@ -41,7 +42,7 @@ router.get('/', async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-router.post('/', upload.array('images', 3), async (req, res) => {
+router.post('/', requireCompleteProfile, upload.array('images', 3), async (req, res) => {
   try {
     let student_id = req.body.student_id;
     if (req.user.user_type === 'student') {
@@ -79,9 +80,13 @@ router.post('/', upload.array('images', 3), async (req, res) => {
 router.put('/:id', authorize('warden', 'mess_admin', 'staff', 'college_admin', 'super_admin'), async (req, res) => {
   try {
     const update = { ...req.body };
+    // Never let an update move a complaint to another college or student.
+    delete update.college_id; delete update.student_id;
     if (req.body.status === 'resolved') update.resolved_at = new Date();
-    const complaint = await Complaint.findByIdAndUpdate(req.params.id, update, { new: true })
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const complaint = await Complaint.findOneAndUpdate({ _id: req.params.id, ...scope }, update, { new: true })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name' } });
+    if (!complaint) return res.status(404).json({ success: false, message: 'Complaint not found' });
 
     if (req.body.status === 'resolved' && complaint?.student_id?.user_id) {
       await notify({ to_user: complaint.student_id.user_id._id, from_user: req.user._id, type: 'complaint_resolved', title: '✅ Complaint Resolved', body: `Your complaint "${complaint.title}" has been resolved. Please rate the resolution.`, link: '/complaints' });
@@ -91,9 +96,20 @@ router.put('/:id', authorize('warden', 'mess_admin', 'staff', 'college_admin', '
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-router.put('/:id/rate', async (req, res) => {
+router.put('/:id/rate', authorize('student'), async (req, res) => {
   try {
-    const complaint = await Complaint.findByIdAndUpdate(req.params.id, { rating: req.body.rating }, { new: true });
+    const student = await Student.findOne({ user_id: req.user._id });
+    if (!student) return res.status(404).json({ success: false, message: 'Student profile not linked' });
+    const rating = Number(req.body.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ success: false, message: 'Rating must be between 1 and 5' });
+    }
+    const complaint = await Complaint.findOneAndUpdate(
+      { _id: req.params.id, student_id: student._id },
+      { rating },
+      { new: true }
+    );
+    if (!complaint) return res.status(404).json({ success: false, message: 'Complaint not found' });
     res.json({ success: true, data: complaint });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

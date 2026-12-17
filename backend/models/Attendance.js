@@ -42,12 +42,16 @@ const leaveRequestSchema = new mongoose.Schema({
   contact_at_destination: { type: String },
   start_datetime: { type: Date, required: true },
   end_datetime: { type: Date, required: true },
-  status: { type: String, enum: ['pending', 'approved', 'rejected', 'returned', 'extended'], default: 'pending' },
+  status: { type: String, enum: ['pending', 'approved', 'rejected', 'departed', 'returned', 'extended'], default: 'pending' },
   warden_approved_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   warden_approved_at: { type: Date },
   parent_notified: { type: Boolean, default: false },
+  actual_out_time: { type: Date },
   actual_return: { type: Date },
   late_return: { type: Boolean, default: false },
+  late_by_minutes: { type: Number },
+  leave_pass_qr: { type: String },
+  leave_pass_token: { type: String },
   rejection_reason: { type: String },
 }, { timestamps: true });
 const LeaveRequest = mongoose.model('LeaveRequest', leaveRequestSchema);

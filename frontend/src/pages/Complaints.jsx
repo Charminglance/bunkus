@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { complaintAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner, StatCard } from '../components/common/UI';
+import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
 import { MessageSquareWarning, Plus, CheckCircle, Clock, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -16,7 +17,8 @@ const AUTO_PRIORITY = {
 const PRIORITY_COLORS = { urgent: 'bg-red-100 text-red-700', high: 'bg-orange-100 text-orange-700', medium: 'bg-yellow-100 text-yellow-700', low: 'bg-gray-100 text-gray-600' };
 
 export default function Complaints() {
-  const { user, isRole } = useAuth();
+  const { user, isRole, profileCompletion } = useAuth();
+  const blocked = isProfileBlocked(user, profileCompletion);
   const [complaints, setComplaints] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -33,7 +35,7 @@ export default function Complaints() {
     complaintAPI.list(statusFilter ? { status: statusFilter } : {})
       .then(r => setComplaints(r.data.data))
       .finally(() => setLoading(false));
-    if (isRole('warden', 'college_admin', 'super_admin')) {
+    if (isRole('warden', 'college_admin', 'super_admin', 'mess_admin')) {
       complaintAPI.stats().then(r => setStats(r.data.data)).catch(() => {});
     }
   };
@@ -42,6 +44,7 @@ export default function Complaints() {
 
   const handleAdd = async (e) => {
     e.preventDefault();
+    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
     setSaving(true);
     setErrorMsg('');
     const fd = new FormData();
@@ -92,7 +95,7 @@ export default function Complaints() {
     { key: 'createdAt', label: 'Raised', render: v => <span className="text-xs text-gray-500">{format(new Date(v), 'dd MMM, HH:mm')}</span> },
     { key: '_id', label: '', render: (id, row) => (
       <div className="flex gap-1.5">
-        {isRole('warden', 'college_admin', 'super_admin', 'mess_admin') && row.status !== 'closed' && (
+        {isRole('warden', 'college_admin', 'super_admin', 'mess_admin', 'staff') && row.status !== 'closed' && (
           <button onClick={() => setShowUpdate(row)} className="btn-secondary py-1.5 text-xs">Update</button>
         )}
         {isRole('student') && row.status === 'resolved' && !row.rating && (
@@ -142,6 +145,7 @@ export default function Complaints() {
       {/* Raise Complaint Modal */}
       <Modal open={showAdd} onClose={() => { setShowAdd(false); setErrorMsg(''); }} title="Raise a Complaint" size="md">
         <form onSubmit={handleAdd} className="space-y-4">
+          <ProfileGateNotice action="complaints" />
           {errorMsg && (
             <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">{errorMsg}</div>
           )}
@@ -165,7 +169,7 @@ export default function Complaints() {
           </FormField>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => { setShowAdd(false); setErrorMsg(''); }} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary">{saving ? <Spinner size="sm" /> : <MessageSquareWarning size={15} />} Submit</button>
+            <button type="submit" disabled={saving || blocked} className="btn-primary">{saving ? <Spinner size="sm" /> : <MessageSquareWarning size={15} />} Submit</button>
           </div>
         </form>
       </Modal>

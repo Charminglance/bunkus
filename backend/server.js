@@ -1,54 +1,34 @@
-const express = require('express');
-const cors    = require('cors');
-const helmet  = require('helmet');
-const morgan  = require('morgan');
-const dotenv  = require('dotenv');
-const path    = require('path');
-const rateLimit = require('express-rate-limit');
+// Normalize empty / unusable values from the host shell before dotenv runs,
+// so backend/.env can fill them in (for example a shell that exports PORT=0).
+for (const key of ['PORT', 'MONGO_URI', 'JWT_SECRET']) {
+  if (process.env[key] === '') delete process.env[key];
+}
+if (process.env.PORT === '0') delete process.env.PORT;
+
+// Always load backend/.env next to this file, even when PM2 runs with a
+different working directory (for example /var/www/hostelos).
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+
 const connectDB = require('./config/db');
+const app = require('./app');
 
-dotenv.config();
+// ── Startup configuration check ───────────────────────────────────────────────
+const missing = ['MONGO_URI', 'JWT_SECRET'].filter(key => !process.env[key]);
+if (missing.length) {
+  console.error(`❌ Missing required environment variable(s): ${missing.join(', ')}`);
+  console.error('   Copy backend/.env.example to backend/.env and fill in the values.');
+  process.exit(1);
+}
+if (/^your_/i.test(process.env.JWT_SECRET) || process.env.JWT_SECRET === 'secret') {
+  console.warn('⚠️ JWT_SECRET looks like a placeholder. Set a strong secret in production.');
+}
+
+const rawPort = process.env.PORT;
+const portNum = Number(rawPort);
+const PORT = rawPort !== undefined && Number.isFinite(portNum) && portNum > 0 ? portNum : 5000;
+if (rawPort !== undefined && !(portNum > 0)) {
+  console.warn(`⚠️ PORT="${rawPort}" is not a usable port. Using ${PORT} instead.`);
+}
+
 connectDB();
-
-const app = express();
-
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: process.env.FRONTEND_URL || '*', credentials: true }));
-app.use(morgan('dev'));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 1000 }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-// Core routes
-app.use('/api/auth',           require('./routes/auth'));
-app.use('/api/colleges',       require('./routes/colleges'));
-app.use('/api/campuses',       require('./routes/campuses'));
-app.use('/api/hostels',        require('./routes/hostels'));
-app.use('/api/rooms',          require('./routes/rooms'));
-app.use('/api/students',       require('./routes/students'));
-app.use('/api/attendance',     require('./routes/attendance'));
-app.use('/api/leave',          require('./routes/leave'));
-app.use('/api/outings',        require('./routes/outings'));
-app.use('/api/mess',           require('./routes/mess'));
-app.use('/api/fees',           require('./routes/fees'));
-app.use('/api/complaints',     require('./routes/complaints'));
-app.use('/api/visitors',       require('./routes/visitors'));
-app.use('/api/reports',        require('./routes/reports'));
-app.use('/api/aiflags',        require('./routes/aiflags'));
-app.use('/api/dashboard',      require('./routes/dashboard'));
-app.use('/api/notifications',  require('./routes/notifications'));
-app.use('/api/monthly-bill',   require('./routes/monthly-bill'));
-
-// New feature routes
-app.use('/api/announcements',  require('./routes/announcements'));
-app.use('/api/room-requests',  require('./routes/room-requests'));
-app.use('/api/feedback',       require('./routes/feedback'));
-app.use('/api/receipts',       require('./routes/receipts'));
-
-app.get('/api/health', (req, res) => res.json({ status: 'OK', timestamp: new Date() }));
-app.use((req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
-app.use((err, req, res, next) => { console.error(err.stack); res.status(err.status || 500).json({ success: false, message: err.message || 'Internal Server Error' }); });
-
-const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 HostelOS running on port ${PORT}`));

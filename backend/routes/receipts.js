@@ -21,6 +21,17 @@ router.get('/receipt/:invoiceId', async (req, res) => {
     if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
 
     const student  = invoice.student_id;
+
+    // Access control: college scope for staff, own-invoice only for students.
+    if (req.user.user_type === 'student') {
+      const own = await Student.findOne({ user_id: req.user._id }).select('_id');
+      if (!own || own._id.toString() !== student._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized to view this receipt' });
+      }
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this receipt' });
+    }
+
     const college  = await College.findById(student.college_id || req.college_id);
     const txns     = await Transaction.find({ invoice_id: invoice._id, status: 'success' }).sort({ createdAt: -1 });
 

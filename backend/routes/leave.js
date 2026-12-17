@@ -8,6 +8,7 @@ const { Student }      = require('../models/Student');
 const { Fine }         = require('../models/Operations');
 const User = require('../models/User');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { requireCompleteProfile } = require('../middleware/profile');
 const { notify, notifyMany } = require('../utils/notify');
 
 router.use(protect, tenantGuard);
@@ -19,7 +20,7 @@ const getDates = (start, end) => {
   return out;
 };
 
-router.post('/', async (req, res) => {
+router.post('/', requireCompleteProfile, async (req, res) => {
   try {
     let student_id = req.body.student_id;
     if (req.user.user_type === 'student') {
@@ -57,7 +58,8 @@ router.get('/', async (req, res) => {
 router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
     const { status, rejection_reason } = req.body;
-    const leave = await LeaveRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name email _id' } });
     if (!leave) return res.status(404).json({ success: false, message: 'Leave not found' });
     if (leave.status !== 'pending') return res.status(400).json({ success: false, message: `Leave already ${leave.status}` });
@@ -93,7 +95,8 @@ router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), a
 
 router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const leave = await LeaveRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name email' } });
     if (!leave) return res.status(404).json({ success: false, message: 'Leave not found' });
     if (!['approved','departed'].includes(leave.status)) return res.status(400).json({ success:false, message:`Cannot mark return — leave is ${leave.status}` });
@@ -134,7 +137,8 @@ module.exports = router;
 // ── Security: mark student departed (started leave) ───────────────────────────
 router.put('/:id/depart', authorize('security_guard','warden','college_admin','super_admin'), async (req, res) => {
   try {
-    const leave = await LeaveRequest.findById(req.params.id);
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope });
     if (!leave) return res.status(404).json({ success:false, message:'Leave not found' });
     if (leave.status !== 'approved') return res.status(400).json({ success:false, message:`Cannot mark departure — leave is ${leave.status}` });
     leave.status = 'departed';

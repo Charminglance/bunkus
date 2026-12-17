@@ -68,6 +68,8 @@ const studentMedicalSchema = new mongoose.Schema({
   insurance_no: { type: String },
   doctor_name: { type: String },
   doctor_phone: { type: String },
+  mobility_issue: { type: Boolean, default: false },
+  has_disability: { type: Boolean, default: false },
 }, { timestamps: true });
 const StudentMedical = mongoose.model('StudentMedical', studentMedicalSchema);
 

@@ -1,0 +1,46 @@
+// Demo data for seeding. Kept separate from the seed logic.
+
+// Students from MES College Hostel Block A Monthly Bill (January 2026)
+// hostel_admission_no | name
+const LH_STUDENTS = [
+  ['MESCEKT18133','Aardra S'],       ['MESCEK20333','Aashi Muhammed'],   ['MESCEKT18460','Abhinanda G M'],
+  ['MESCEKT19075','Abna M'],         ['MESCEKT19462','Adheena E K'],      ['MESCEKT18630','Adheena K S'],
+  ['MESCEKT17476','Adheethi K S'],   ['MESCEK20176','Adhina Fathima P K'],['MESLHKT17994','Adithya B'],
+  ['MESCEK20300','Adithya K V'],     ['MESCEK19915','Adithya Prakash'],   ['MESCEK20497','Afajebin T'],
+  ['MESCEKT19292','Afeefa Jabeen T M'],['MESCEKT19362','Afna K A'],       ['MESCEK20213','Afnan M'],
+  ['MESCEK19956','Afra'],             ['MESCEK20048','Afreen Nehla'],      ['MESCEK20363','Aisha Rasha C K'],
+  ['MESCEKT19448','Akshaya K V'],    ['MESCEKT19490','Akshaya R'],        ['MESCEK20394','Aleesha Shahini T S'],
+  ['MESCEK20451','Alfiya Ayman B N'],['MESCEKT18657','Alhana Ismail'],    ['MESCEK19990','Alna K P'],
+  ['MESCEK20167','Alreem Showkath'], ['MESCEKT19203','Amal Mariam'],      ['MESCEK20047','Amana'],
+  ['MESCEK20348','Amana Feben'],     ['MESLHKT17827','Ameena Rinshaali T'],['MESCEK20112','Amina Arwa V P'],
+  ['MESCEKT18101','Amina Farha P'],  ['MESCEKT18600','Amina Najib'],      ['MESCEKT18832','Amina P M'],
+  ['MESCEK20441','Amith Jyothi R'],  ['MESCEK20523','Amna Panangattayil'],['MESCEK20352','Amra Faisal'],
+  ['MESCEK20241','Amrita P J'],      ['MESCEKT19286','Anagha K'],         ['MESLHKT17941','Anamika M P'],
+  ['MESCEKT19528','Anamika M P'],    ['MESCEKT19578','Aneesa A M'],       ['MESCEK20188','Angel Martin'],
+  ['MESLHKT17809','Anjana Krishna'], ['MESCEKT18210','Ansila K Aseem'],   ['MESCEKT18459','Anusree K'],
+  ['MESCEKT19103','Anvitha C'],      ['MESCEKT19087','Archana K'],        ['MESCEKT19168','Archana M V'],
+  ['MESCEKT19226','Archana P'],      ['MESLHKT17928','Ardra Krishna P'],  ['MESLHKT17783','Areej Ponnambath'],
+  ['MESLHKT17732','Arshida M'],      ['MESCEK20432','Arwa Shanooj Kanhirala'],['MESCEKT18640','Arya Suraj'],
+  ['MESCEK19979','Asla Farhath'],    ['MESCEKT18121','Asla M T'],         ['MESCEK20522','Aslaha Sheheer'],
+  ['MESCEK20220','Asna M P'],        ['MESCEKT18325','Asnaa Shaik Mujeef'],['MESCEKT18699','Athulya P'],
+  ['MESCEKT19507','Avani K Vinayan'],['MESCEK20316','Avani Devi P R'],    ['MESCEKT19466','Avanthika M'],
+  ['MESCEKT18559','Ayana A'],        ['MESCEK20036','Ayana Asgar T C'],   ['MESCEK20254','Ayisha Dhiya K'],
+  ['MESCEKT18773','Ayisha Dina'],    ['MESLHKT17508','Ayisha Hiba K K'],  ['MESCEKT19167','Ayisha Hisana K P'],
+  ['MESLHKT18011','Ayisha Navvara'], ['MESCEKT17193','Ayisha P A'],       ['MESCEKT19520','Ayisha Rasha E'],
+  ['MESLHKT17760','Ayisha Rifa C'],  ['MESCEK20009','Aysha Hida R H'],    ['MESLHKT17652','Aysha K K'],
+  ['MESCEKT18432','Aysha Nahan'],    ['MESCEKT18833','Aysha Nidha P'],     ['MESCEKT19214','Aysha P M'],
+  ['MESLHKT17788','Aysha Rena'],     ['MESCEKT18437','Aysha Thamanna P V'],['MESCEKT18295','Aysha Zaha Zahir'],
+  ['MESCEKT19029','Aysha Zahrin A K'],['MESLHKT17707','Ayshath Rifna'],   ['MESCEK19969','Azin Samra'],
+  ['MESCEKT19348','Azzah Noufal'],   ['MESLHKT17932','Bahiya Ashraf Palayil Thottapayil'],
+  ['MESCEKT16799','Basima Backer Puthenpeedikayil'],['MESCEKT19602','Bida Mehrin K'],
+  ['MESCEKT19120','Danah O'],        ['MESCEK20309','Deva Priya D S'],    ['MESCEKT19038','Devika Kishan S'],
+  ['MESCEKT19046','Devika P'],       ['MESLHKT17762','Dhilnaam'],         ['MESCEK20439','Dhiya Fathima P T'],
+  ['MESCEKT19176','Dilna Melekat'],  ['MESCEKT18520','Dilshina K P'],     ['MESCEKT18716','Diya'],
+  ['MESCEK19870','Diya Basheer P V'],['MESCEKT19185','Diya N'],           ['MESCEK20161','Diya T'],
+  ['MESCEKT19494','Dua Fathima'],    ['MESCEKT18086','Eanna Catherine'],  ['MESCEK20498','Esha Rose'],
+  ['MESCEKT19097','Fahira P'],       ['MESCEKT18104','Fahma Venghat'],    ['MESCEK20379','Faiza Ameer Ali'],
+  ['MESLHKT17861','Farah Fahmi'],    ['MESCEKT19428','Farha Fathima'],    ['MESCEKT18204','Farha T'],
+  ['MESCEKT17197','Fathima'],        ['MESCEKT19182','Fathima A V'],      ['MESCEKT19136','Fathima Abdul Khader'],
+];
+
+module.exports = { LH_STUDENTS };

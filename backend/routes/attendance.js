@@ -118,12 +118,17 @@ router.post('/daily', authorize('warden','college_admin','super_admin'), async (
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
-// Get daily attendance
+// Get daily attendance (staff see hostel; students see only their own row)
 router.get('/daily', async (req, res) => {
   try {
     const filter = req.college_id ? { college_id:req.college_id } : {};
     filter.date = req.query.date || new Date().toISOString().split('T')[0];
     if (req.query.hostel_id) filter.hostel_id = req.query.hostel_id;
+    if (req.user.user_type === 'student') {
+      const own = await Student.findOne({ user_id: req.user._id }).select('_id');
+      if (!own) return res.json({ success:true, data:[], summary:{ present:0, absent:0, on_leave:0, outing:0, total:0 } });
+      filter.student_id = own._id;
+    }
     const records = await DailyAttendance.find(filter).populate({ path:'student_id', populate:{ path:'user_id', select:'name phone' }, select:'reg_no user_id room_id department year' }).populate('marked_by','name');
     const summary = { present:records.filter(r=>r.status==='present').length, absent:records.filter(r=>r.status==='absent').length, on_leave:records.filter(r=>r.status==='on_leave').length, outing:records.filter(r=>r.status==='outing').length, total:records.length };
     res.json({ success:true, data:records, summary });
@@ -187,10 +192,20 @@ router.get('/export', authorize('warden','college_admin','super_admin'), async (
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
-// Student summary
+// Student summary (students can only read their own summary)
 router.get('/summary/:studentId', async (req, res) => {
   try {
-    const { studentId } = req.params;
+    let { studentId } = req.params;
+    const target = await Student.findById(studentId).select('_id user_id college_id');
+    if (!target) return res.status(404).json({ success:false, message:'Student not found' });
+    if (req.user.user_type === 'student') {
+      if (target.user_id.toString() !== req.user._id.toString()) {
+        return res.status(403).json({ success:false, message:'Not authorized to view another student\'s attendance' });
+      }
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && target.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success:false, message:'Not authorized to view another college\'s student' });
+    }
+    studentId = target._id.toString();
     const month=req.query.month||(new Date().getMonth()+1), year=req.query.year||new Date().getFullYear();
     const startDate=`${year}-${String(month).padStart(2,'0')}-01`;
     const endDate=`${year}-${String(month).padStart(2,'0')}-${new Date(year,month,0).getDate()}`;

@@ -5,6 +5,7 @@ const { Student }    = require('../models/Student');
 const { Room, Bed }  = require('../models/Infrastructure');
 const { RoomAllocation, HostelHistory } = require('../models/Allocation');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { requireCompleteProfile } = require('../middleware/profile');
 const { notify } = require('../utils/notify');
 const User = require('../models/User');
 
@@ -26,7 +27,7 @@ router.post('/smart-allocate', authorize('warden', 'college_admin', 'super_admin
 // ─── Room Change Requests ──────────────────────────────────────────────────────
 
 // Student submits room change request
-router.post('/change-request', authorize('student'), async (req, res) => {
+router.post('/change-request', authorize('student'), requireCompleteProfile, async (req, res) => {
   try {
     const student = await Student.findOne({ user_id: req.user._id }).populate('user_id', 'name');
     if (!student) return res.status(404).json({ success: false, message: 'Student profile not linked' });
@@ -54,7 +55,7 @@ router.post('/change-request', authorize('student'), async (req, res) => {
       await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
         title: `🔄 Room Change Request — ${student.user_id?.name}`,
         body: `${student.user_id?.name} (${student.reg_no}) has requested a room change. Reason: ${req.body.reason}`,
-        link: '/rooms/change-requests' });
+        link: '/room-requests?tab=changes' });
     }
 
     res.status(201).json({ success: true, data: req_doc });
@@ -91,7 +92,8 @@ router.get('/change-requests', async (req, res) => {
 router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
     const { status, rejection_reason, new_room_id, new_bed_id } = req.body;
-    const rcr = await RoomChangeRequest.findById(req.params.id)
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const rcr = await RoomChangeRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name email' } });
     if (!rcr) return res.status(404).json({ success: false, message: 'Request not found' });
 
@@ -158,7 +160,7 @@ router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_a
       body: rcr.status === 'completed'
         ? `Your room change has been completed. Please move to your new room.`
         : `Your room change request was rejected. Reason: ${rejection_reason || 'Not specified'}`,
-      link: '/rooms',
+      link: '/dashboard',
     });
 
     res.json({ success: true, data: rcr });
@@ -167,7 +169,7 @@ router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_a
 
 // ─── Room Applications (fresh allocation) ─────────────────────────────────────
 
-router.post('/applications', async (req, res) => {
+router.post('/applications', requireCompleteProfile, async (req, res) => {
   try {
     let student_id = req.body.student_id;
     if (req.user.user_type === 'student') {
@@ -194,7 +196,7 @@ router.post('/applications', async (req, res) => {
       await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
         title: `🛏️ Room Application — ${student.user_id?.name}`,
         body: `New room application from ${student.user_id?.name} (${student.reg_no})`,
-        link: '/rooms/applications' });
+        link: '/room-requests' });
     }
 
     res.status(201).json({ success: true, data: app });
@@ -223,7 +225,8 @@ router.get('/applications', async (req, res) => {
 router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
     const { status, allocated_room_id, allocated_bed_id } = req.body;
-    const existingApp = await RoomApplication.findById(req.params.id);
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const existingApp = await RoomApplication.findOne({ _id: req.params.id, ...scope });
     if (!existingApp) return res.status(404).json({ success: false, message: 'Application not found' });
 
     let updateData = { ...req.body, reviewed_by: req.user._id, reviewed_at: new Date() };
@@ -297,7 +300,8 @@ router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admi
 // Warden/Admin vacates/removes room allocation for a student
 router.post('/applications/:id/vacate', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
-    const app = await RoomApplication.findById(req.params.id);
+    const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
+    const app = await RoomApplication.findOne({ _id: req.params.id, ...scope });
     if (!app) return res.status(404).json({ success: false, message: 'Application not found' });
 
     const student = await Student.findById(app.student_id);

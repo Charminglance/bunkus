@@ -1,11 +1,14 @@
 // Rooms.jsx
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { roomAPI, hostelAPI, campusAPI } from '../api';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner, EmptyState } from '../components/common/UI';
-import { BedDouble, Plus, Filter } from 'lucide-react';
+import { BedDouble, Plus, Filter, Users, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function Rooms() {
+  const navigate = useNavigate();
+  const [selectedRoom, setSelectedRoom] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [hostels, setHostels] = useState([]);
   const [roomTypes, setRoomTypes] = useState([]);
@@ -96,7 +99,11 @@ export default function Rooms() {
       {loading ? <div className="flex justify-center py-16"><Spinner /></div> :
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {rooms.map(room => (
-            <div key={room._id} className="card hover:shadow-card-hover transition-shadow cursor-pointer">
+            <div
+              key={room._id}
+              onClick={() => setSelectedRoom(room)}
+              className={`card hover:shadow-card-hover transition-shadow cursor-pointer ${selectedRoom?._id === room._id ? 'ring-2 ring-primary-400' : ''}`}
+            >
               <div className="flex items-center justify-between mb-2">
                 <p className="font-bold text-gray-800 text-base">#{room.room_number}</p>
                 <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusColor[room.status] || 'bg-gray-100 text-gray-600'}`}>
@@ -113,10 +120,65 @@ export default function Rooms() {
                 ))}
               </div>
               <p className="text-xs text-gray-400 mt-1.5">{room.occupied}/{room.capacity} occupied</p>
+              {room.occupants?.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-gray-100 space-y-0.5">
+                  {room.occupants.slice(0, 2).map(o => (
+                    <p key={o._id} className="text-[11px] text-gray-600 truncate">👤 {o.name} <span className="text-gray-400">({o.reg_no})</span></p>
+                  ))}
+                  {room.occupants.length > 2 && (
+                    <p className="text-[11px] text-gray-400">+{room.occupants.length - 2} more</p>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
       }
+
+      {/* Room Detail Modal */}
+      <Modal open={!!selectedRoom} onClose={() => setSelectedRoom(null)} title={selectedRoom ? `Room #${selectedRoom.room_number}` : 'Room'} size="md">
+        {selectedRoom && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Hostel</p><p className="font-semibold">{selectedRoom.hostel_id?.name || '—'}</p></div>
+              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Block / Floor</p><p className="font-semibold">{selectedRoom.block_id?.name || '—'} · Floor {selectedRoom.floor_no}</p></div>
+              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Room Type</p><p className="font-semibold">{selectedRoom.room_type_id?.name || '—'}</p></div>
+              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Occupancy</p><p className="font-semibold">{selectedRoom.occupied}/{selectedRoom.capacity} · <span className="capitalize">{selectedRoom.status}</span></p></div>
+            </div>
+
+            <div>
+              <h4 className="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-1.5"><Users size={15} /> Occupants ({selectedRoom.occupants?.length || 0})</h4>
+              {!selectedRoom.occupants?.length ? (
+                <p className="text-sm text-gray-400 bg-gray-50 rounded-xl p-4 text-center">No students in this room</p>
+              ) : (
+                <div className="space-y-2">
+                  {selectedRoom.occupants.map(o => (
+                    <div key={o._id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl p-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                          {o.name?.charAt(0)?.toUpperCase() || '?'}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-800 truncate">{o.name || 'Unknown'}</p>
+                          <p className="text-xs text-gray-400">
+                            {o.reg_no}{o.bed_label ? ` · Bed ${o.bed_label}` : ''}{o.department ? ` · ${o.department}` : ''}{o.year ? ` · ${o.year}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => { setSelectedRoom(null); navigate(`/students/${o._id}`); }}
+                        className="btn-secondary py-1.5 px-3 text-xs flex-shrink-0"
+                      >
+                        Details <ArrowRight size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Add Room Modal */}
       <Modal open={showAdd} onClose={() => setShowAdd(false)} title="Add New Room" size="md">
@@ -135,7 +197,7 @@ export default function Rooms() {
               </select>
             </FormField>
             <FormField label="Floor">
-              <select className="input" value={form.floor_id} onChange={e => set('floor_id', e.target.value)}>
+              <select className="input" value={form.floor_id} onChange={e => { const f = floors.find(x => x._id === e.target.value); setForm(fm => ({ ...fm, floor_id: e.target.value, floor_no: f?.floor_no ?? 0 })); }}>
                 <option value="">Select Floor</option>
                 {floors.map(f => <option key={f._id} value={f._id}>Floor {f.floor_no}</option>)}
               </select>

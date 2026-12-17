@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 
 export default function Fees() {
   const { user, isRole } = useAuth();
+  const canManage = isRole('college_admin', 'super_admin');
   const [tab, setTab]         = useState('invoices');
   const [invoices, setInvoices] = useState([]);
   const [fines,    setFines]   = useState([]);
@@ -213,10 +214,10 @@ export default function Fees() {
         actions={isRole('warden','college_admin','super_admin')&&(
           <div className="flex gap-2 flex-wrap">
             <button onClick={()=>feesExtraAPI.exportInvoices()} className="btn-secondary text-xs"><Download size={14}/> Export</button>
-            <button onClick={()=>setShowLedger(true)} className="btn-secondary"><Landmark size={15}/> Ledgers</button>
+            {canManage && <button onClick={()=>setShowLedger(true)} className="btn-secondary"><Landmark size={15}/> Ledgers</button>}
             <button onClick={()=>setShowFine(true)} className="btn-secondary"><AlertCircle size={15}/> Fine</button>
             <button onClick={()=>setShowInvoice(true)} className="btn-secondary"><Receipt size={15}/> Invoice</button>
-            <button onClick={()=>setShowBulk(true)} className="btn-primary"><Users size={15}/> Bulk Generate</button>
+            {canManage && <button onClick={()=>setShowBulk(true)} className="btn-primary"><Users size={15}/> Bulk Generate</button>}
           </div>
         )} />
 

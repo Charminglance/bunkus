@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { feedbackAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Spinner, FormField } from '../components/common/UI';
+import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
 import { Star, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -29,7 +30,8 @@ function StarRating({ value, onChange, name }) {
 }
 
 export default function Feedback() {
-  const { isRole } = useAuth();
+  const { user, isRole, profileCompletion } = useAuth();
+  const blocked = isProfileBlocked(user, profileCompletion);
   const [form, setForm] = useState({
     month: new Date().getMonth()+1, year: new Date().getFullYear(),
     rating_mess:0, rating_cleanliness:0, rating_maintenance:0, rating_security:0, rating_overall:0,
@@ -55,6 +57,7 @@ export default function Feedback() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
     if (!form.rating_overall) return toast.error('Please rate overall satisfaction');
     setSaving(true);
     try {
@@ -80,6 +83,7 @@ export default function Feedback() {
           <h3 className="font-semibold text-gray-800 mb-1">Monthly Feedback Form</h3>
           <p className="text-xs text-gray-400 mb-5">Your feedback helps us improve. Ratings are used for quality audits.</p>
           <form onSubmit={handleSubmit} className="space-y-5">
+            <ProfileGateNotice action="feedback" />
             <div className="grid grid-cols-2 gap-3">
               <FormField label="Month">
                 <select className="input" value={form.month} onChange={e=>setForm(f=>({...f,month:parseInt(e.target.value)}))}>
@@ -114,7 +118,7 @@ export default function Feedback() {
               <input type="checkbox" checked={form.is_anonymous} onChange={e=>setForm(f=>({...f,is_anonymous:e.target.checked}))} className="rounded"/>
               <span className="text-sm text-gray-600">Submit anonymously</span>
             </label>
-            <button type="submit" disabled={saving} className="btn-primary w-full justify-center">
+            <button type="submit" disabled={saving || blocked} className="btn-primary w-full justify-center">
               {saving?<Spinner size="sm"/>:<Send size={15}/>} Submit Feedback for {MONTHS[form.month-1]} {form.year}
             </button>
           </form>
