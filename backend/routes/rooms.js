@@ -52,7 +52,10 @@ router.get('/', async (req, res) => {
       .populate('hostel_id', 'name')
       .sort({ room_number: 1 });
 
-    const withOccupants = await attachOccupants(rooms);
+    // Students only need room availability; do not expose other students' contact details.
+    const withOccupants = req.user.user_type === 'student'
+      ? rooms.map(r => ({ ...(r.toObject ? r.toObject() : r), occupants: [] }))
+      : await attachOccupants(rooms);
     res.json({ success: true, count: withOccupants.length, data: withOccupants });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -66,9 +69,12 @@ router.get('/:id', async (req, res) => {
     if (req.user.user_type !== 'super_admin' && req.college_id && room.college_id?.toString() !== req.college_id.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this room' });
     }
+    const isStudent = req.user.user_type === 'student';
     const [beds, withOccupants] = await Promise.all([
-      Bed.find({ room_id: req.params.id }),
-      attachOccupants(room),
+      isStudent ? [] : Bed.find({ room_id: req.params.id }),
+      isStudent
+        ? Promise.resolve([{ ...(room.toObject ? room.toObject() : room), occupants: [] }])
+        : attachOccupants(room),
     ]);
     res.json({ success: true, data: { ...withOccupants[0], beds } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -127,7 +133,7 @@ router.delete('/:id', authorize('super_admin', 'college_admin'), async (req, res
 });
 
 // GET beds of a room
-router.get('/:id/beds', async (req, res) => {
+router.get('/:id/beds', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
     const beds = await Bed.find({ room_id: req.params.id });
     res.json({ success: true, data: beds });
@@ -135,7 +141,7 @@ router.get('/:id/beds', async (req, res) => {
 });
 
 // GET room availability summary
-router.get('/summary/availability', async (req, res) => {
+router.get('/summary/availability', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
     const filter = req.college_id ? { college_id: req.college_id } : {};
     if (req.query.hostel_id) filter.hostel_id = req.query.hostel_id;

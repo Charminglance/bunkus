@@ -232,3 +232,67 @@ test('complaint AI fields are stored in the database', async () => {
   assert.deepEqual(saved.ai_tags, ['emergency_keyword']);
   assert.equal(saved.ai_note, 'AI note');
 });
+
+test('student is blocked from staff-only APIs', async () => {
+  const token = tokenFor(ctx.userComplete);
+  const endpoints = [
+    '/api/dashboard',
+    '/api/colleges',
+    '/api/students/export',
+    '/api/students/import-template',
+    '/api/reports/room-occupancy',
+    '/api/aiflags',
+    '/api/monthly-bill/template',
+    '/api/visitors',
+    '/api/visitors/export',
+    '/api/fees/ledgers',
+    '/api/fees/summary',
+    '/api/fees/invoices/export',
+    `/api/rooms/${ctx.room._id}/beds`,
+    '/api/rooms/summary/availability',
+    '/api/attendance/sheet?start_date=2026-01-01&end_date=2026-01-02',
+    '/api/attendance/export?start_date=2026-01-01&end_date=2026-01-02',
+    '/api/attendance/live-count',
+    '/api/mess/attendance/stats',
+    '/api/mess/count',
+    '/api/mess/no-shows',
+    '/api/mess/opt-out-trend',
+  ];
+  for (const url of endpoints) {
+    const res = await request(app).get(url).set('Authorization', `Bearer ${token}`);
+    assert.equal(res.status, 403, `${url} should be 403 for student, got ${res.status}`);
+  }
+});
+
+test('student room list hides other occupants', async () => {
+  const res = await request(app)
+    .get('/api/rooms')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(res.status, 200);
+  const room = res.body.data.find(r => r.room_number === '101');
+  assert.ok(room);
+  assert.deepEqual(room.occupants, []);
+});
+
+test('student can only view their own QR code', async () => {
+  const other = await request(app)
+    .get(`/api/students/${ctx.studentIncomplete._id}/qr`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(other.status, 403);
+
+  const own = await request(app)
+    .get(`/api/students/${ctx.studentComplete._id}/qr`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(own.status, 200);
+});
+
+test('student cannot pay another student invoice', async () => {
+  const invoice = await Invoice.create({
+    college_id: ctx.collegeA._id, student_id: ctx.studentIncomplete._id,
+    description: 'Hostel fee', amount: 1000, status: 'unpaid',
+  });
+  const res = await request(app)
+    .post(`/api/fees/invoices/${invoice._id}/create-order`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(res.status, 403);
+});

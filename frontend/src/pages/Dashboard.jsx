@@ -164,7 +164,7 @@ function StudentDashboard() {
           </p>
           <p className="text-xs text-gray-500 mt-0.5">Fees Due</p>
         </div>
-        <div className="card text-center bg-purple-50 cursor-pointer" onClick={() => navigate('/leave')}>
+        <div className="card text-center bg-purple-50 cursor-pointer" onClick={() => navigate('/my-leave')}>
           <p className="text-lg font-bold text-primary-700">{pendingLeaves}</p>
           <p className="text-xs text-gray-500 mt-0.5">Pending Leaves</p>
         </div>

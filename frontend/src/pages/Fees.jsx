@@ -34,8 +34,13 @@ export default function Fees() {
 
   const fetchAll = () => {
     setLoading(true);
-    const proms = [feesAPI.invoices(), feesAPI.fines(), feesAPI.ledgers()];
-    if (isRole('warden','college_admin','super_admin')) proms.push(feesAPI.summary());
+    const canStaff = isRole('warden','college_admin','super_admin');
+    const proms = [
+      feesAPI.invoices(),
+      feesAPI.fines(),
+      canStaff ? feesAPI.ledgers() : Promise.resolve({ data: { data: [] } }),
+    ];
+    if (canStaff) proms.push(feesAPI.summary());
     Promise.all(proms).then(([inv, fin, led, sum]) => {
       setInvoices(inv.data.data);
       setFines(fin.data.data);

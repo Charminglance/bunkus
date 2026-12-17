@@ -49,6 +49,29 @@ const Guard = ({ children, roles }) => {
   return children;
 };
 
+const LEAVE_STAFF = ['super_admin', 'college_admin', 'warden', 'security_guard'];
+const OUTING_STAFF = ['super_admin', 'college_admin', 'warden', 'security_guard', 'staff'];
+
+// Staff leave page. Students are sent to their own leave page.
+const LeaveRoute = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.user_type === 'student') return <Navigate to="/my-leave" replace />;
+  if (!LEAVE_STAFF.includes(user.user_type)) return <Navigate to="/dashboard" replace />;
+  return <Leave />;
+};
+
+// Staff outings page. Students are sent to their own outings page.
+const OutingsRoute = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <PageLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.user_type === 'student') return <Navigate to="/my-outings" replace />;
+  if (!OUTING_STAFF.includes(user.user_type)) return <Navigate to="/dashboard" replace />;
+  return <Outings />;
+};
+
 const AppRoutes = () => {
   const { user } = useAuth();
   return (
@@ -72,20 +95,22 @@ const AppRoutes = () => {
           {/* Old notification links */}
           <Route path="rooms/applications"    element={<Navigate to="/room-requests" replace />} />
           <Route path="rooms/change-requests" element={<Navigate to="/room-requests?tab=changes" replace />} />
-          <Route path="attendance"      element={<Attendance />} />
-          <Route path="leave"           element={<Leave />} />
-          <Route path="outings"         element={<Outings />} />
-          <Route path="mess"            element={<Mess />} />
+          <Route path="attendance"      element={<Guard roles={['super_admin','college_admin','warden','student','security_guard']}><Attendance /></Guard>} />
+          <Route path="leave"           element={<LeaveRoute />} />
+          <Route path="my-leave"        element={<Guard roles={['student']}><Leave /></Guard>} />
+          <Route path="outings"         element={<OutingsRoute />} />
+          <Route path="my-outings"      element={<Guard roles={['student']}><Outings /></Guard>} />
+          <Route path="mess"            element={<Guard roles={['super_admin','college_admin','warden','mess_admin','student']}><Mess /></Guard>} />
           <Route path="mess/admin"      element={<Guard roles={['super_admin','college_admin','warden','mess_admin']}><MessAdmin /></Guard>} />
-          <Route path="fees"            element={<Fees />} />
-          <Route path="complaints"      element={<Complaints />} />
+          <Route path="fees"            element={<Guard roles={['super_admin','college_admin','warden','student']}><Fees /></Guard>} />
+          <Route path="complaints"      element={<Guard roles={['super_admin','college_admin','warden','student','mess_admin','staff']}><Complaints /></Guard>} />
           <Route path="visitors"        element={<Guard roles={['super_admin','college_admin','warden','security_guard']}><Visitors /></Guard>} />
           <Route path="qr-scanner"      element={<Guard roles={['security_guard','warden','college_admin','super_admin','student']}><QRScanner /></Guard>} />
           <Route path="reports"         element={<Guard roles={['super_admin','college_admin','warden']}><Reports /></Guard>} />
           <Route path="ai-flags"        element={<Guard roles={['super_admin','college_admin','warden']}><AIFlags /></Guard>} />
           <Route path="monthly-bill"    element={<Guard roles={['super_admin','college_admin','warden']}><MonthlyBill /></Guard>} />
           <Route path="announcements"   element={<Announcements />} />
-          <Route path="feedback"        element={<Feedback />} />
+          <Route path="feedback"        element={<Guard roles={['super_admin','college_admin','warden','student']}><Feedback /></Guard>} />
           <Route path="colleges"        element={<Guard roles={['super_admin']}><Colleges /></Guard>} />
           <Route path="staff"           element={<Guard roles={['staff']}><StaffPortal /></Guard>} />
           <Route path="profile"         element={<Profile />} />

@@ -10,7 +10,7 @@ const { protect, authorize, tenantGuard } = require('../middleware/auth');
 router.use(protect, tenantGuard);
 
 // ─── Ledgers ─────────────────────────────────────────────────────────────────
-router.get('/ledgers', async (req, res) => {
+router.get('/ledgers', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
     const filter = req.college_id ? { college_id: req.college_id } : {};
     const ledgers = await AccountsLedger.find(filter);
@@ -70,6 +70,14 @@ router.post('/invoices/:id/create-order', async (req, res) => {
   try {
     const invoice = await Invoice.findById(req.params.id);
     if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    if (req.user.user_type === 'student') {
+      const own = await Student.findOne({ user_id: req.user._id }).select('_id');
+      if (!own || invoice.student_id?.toString() !== own._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
+      }
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && invoice.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
+    }
 
     const amountToPay = (invoice.amount - invoice.paid_amount) * 100; // paise
     const order = await razorpay.orders.create({
@@ -100,6 +108,15 @@ router.post('/invoices/:id/verify-payment', async (req, res) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
     const invoice = await Invoice.findById(req.params.id);
+    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    if (req.user.user_type === 'student') {
+      const own = await Student.findOne({ user_id: req.user._id }).select('_id');
+      if (!own || invoice.student_id?.toString() !== own._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
+      }
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && invoice.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
+    }
 
     const body = razorpay_order_id + '|' + razorpay_payment_id;
     const expectedSignature = crypto

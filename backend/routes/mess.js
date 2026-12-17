@@ -206,7 +206,7 @@ router.post('/attendance', authorize('mess_admin', 'warden', 'college_admin', 's
 });
 
 // ── Mess attendance stats (today summary) ─────────────────────────────────────
-router.get('/attendance/stats', async (req, res) => {
+router.get('/attendance/stats', authorize('mess_admin', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
     const filter = req.college_id ? { college_id: req.college_id } : {};
     filter.date = req.query.date || new Date().toISOString().split('T')[0];

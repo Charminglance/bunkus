@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### 2026-12-17 — Role guards and student access fixes
+
+- Split Leave and Outings into staff and student routes. Staff use `/leave` and `/outings`; students use `/my-leave` and `/my-outings`. A student who opens `/leave` or `/outings` is sent to their own page. Staff who open the student pages are blocked.
+- Added role guards to every route in `App.jsx` that was missing one: Attendance, Mess, Fees, Complaints, Feedback, Leave, Outings. Each guard uses the same roles as the sidebar menu.
+- Updated the sidebar and student dashboard links to use `/my-leave` and `/my-outings` for students.
+- Backend: `/api/dashboard` is now staff-only. Students cannot read other students' room occupants, room beds, room availability summary, fee ledgers, mess attendance stats, or another student's QR code. Students cannot create a payment order for another student's invoice.
+- Added backend tests for staff-only API blocking, hidden room occupants, own-only QR, and invoice ownership.
+
 ### 2026-12-17 — Standard year dropdowns
 
 - Added `frontend/src/constants/options.js` with shared lists: `ACADEMIC_YEARS` (current year ± range, e.g. `2025-26`), `CURRENT_ACADEMIC_YEAR`, `STUDY_YEARS` (1st–5th Year), `CALENDAR_YEARS` and a helper that keeps old saved values selectable.

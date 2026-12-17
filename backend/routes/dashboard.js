@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protect, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard } = require('../middleware/auth');
 const { Student } = require('../models/Student');
 const { Room } = require('../models/Infrastructure');
 const { AttendanceLog, DailyAttendance, LeaveRequest } = require('../models/Attendance');
@@ -8,7 +8,8 @@ const { Invoice, Fine, Complaint, Visitor, AIFlag, MessAttendance } = require('.
 const { RoomAllocation } = require('../models/Allocation');
 const College = require('../models/College');
 
-router.use(protect, tenantGuard);
+// Staff dashboard only. Students use their own dashboard data.
+router.use(protect, tenantGuard, authorize('super_admin', 'college_admin', 'warden', 'mess_admin', 'staff', 'security_guard'));
 
 router.get('/', async (req, res) => {
   try {

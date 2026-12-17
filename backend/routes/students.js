@@ -363,8 +363,15 @@ router.post('/:id/allocate', authorize('super_admin', 'college_admin', 'warden')
 // ── Get student QR ───────────────────────────────────────────────────────────
 router.get('/:id/qr', async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id).select('qr_code reg_no');
+    const student = await Student.findById(req.params.id).select('qr_code reg_no user_id college_id');
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (req.user.user_type === 'student') {
+      if (student.user_id?.toString() !== req.user._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized to view this QR' });
+      }
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this QR' });
+    }
     // Regenerate if missing
     if (!student.qr_code) {
       const qr = await QRCode.toDataURL(JSON.stringify({ student_id: student._id, reg_no: student.reg_no }));
