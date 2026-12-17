@@ -6,6 +6,7 @@ import { ProfileGateNotice, isProfileBlocked } from '../components/common/Profil
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { BedDouble, ArrowLeft, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, withCurrent } from '../constants/options';
 
 export default function RoomApply() {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function RoomApply() {
   const [currentRoom, setCurrentRoom] = useState(null);
   const [form, setForm] = useState({
     preferred_hostel_id: '', preferred_room_id: '',
-    academic_year: '', joining_date: '', special_needs: '', roommate_preference: '',
+    academic_year: CURRENT_ACADEMIC_YEAR, joining_date: '', special_needs: '', roommate_preference: '',
     reason: ''
   });
   const [saving,     setSaving]     = useState(false);
@@ -194,7 +195,10 @@ export default function RoomApply() {
           )}
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Academic Year">
-              <input className="input" value={form.academic_year} onChange={e => set('academic_year', e.target.value)} placeholder="2024-25" />
+              <select className="input" value={form.academic_year} onChange={e => set('academic_year', e.target.value)}>
+                <option value="">Select Academic Year</option>
+                {withCurrent(ACADEMIC_YEARS, form.academic_year).map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
             </FormField>
             <FormField label="Expected Joining Date">
               <input className="input" type="date" value={form.joining_date} onChange={e => set('joining_date', e.target.value)} />

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 2026-12-17 — Standard year dropdowns
+
+- Added `frontend/src/constants/options.js` with shared lists: `ACADEMIC_YEARS` (current year ± range, e.g. `2025-26`), `CURRENT_ACADEMIC_YEAR`, `STUDY_YEARS` (1st–5th Year), `CALENDAR_YEARS` and a helper that keeps old saved values selectable.
+- `RoomApply.jsx` and `StudentDetail.jsx`: Academic Year is now a dropdown (defaults to the current academic year) instead of free text.
+- `Profile.jsx` and `StudentDetail.jsx` edit form: student Year is now a dropdown instead of free text.
+- `Attendance.jsx` (My Attendance), `Feedback.jsx` (submit and view) and `MonthlyBill.jsx` (generate, upload, report): year is now a dropdown instead of a number input with up/down arrows.
+
 ### 2026-12-17 — Frontend build on GitHub runner
 
 - The 1 GB Azure VM killed the Vite build (out of memory). `deploy.yml` now builds the frontend on the GitHub runner and copies `frontend/dist` to `/var/www/hostelos/frontend/dist` with `appleboy/scp-action`. The server step only pulls, installs backend packages and restarts `hostel-backend`.

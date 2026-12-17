@@ -5,6 +5,7 @@ import { authAPI, studentAPI } from '../api';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { User2, Lock, Save, CheckCircle, Circle, Plus, Upload, FileText, Users, PhoneCall } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { STUDY_YEARS, withCurrent } from '../constants/options';
 
 const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -159,7 +160,10 @@ function StudentProfileSections() {
               <input className="input" required value={form.department} onChange={e => set('department', e.target.value)} placeholder="e.g. Computer Science" />
             </FormField>
             <FormField label="Year" required>
-              <input className="input" required value={form.year} onChange={e => set('year', e.target.value)} placeholder="e.g. 2nd Year" />
+              <select className="input" required value={form.year} onChange={e => set('year', e.target.value)}>
+                <option value="">Select Year</option>
+                {withCurrent(STUDY_YEARS, form.year).map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
             </FormField>
             <FormField label="Blood Group" required>
               <select className="input" required value={form.blood_group} onChange={e => set('blood_group', e.target.value)}>

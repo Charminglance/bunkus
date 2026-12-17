@@ -5,6 +5,7 @@ import { Modal, StatusBadge, FormField, Spinner } from '../components/common/UI'
 import { ArrowLeft, BedDouble, QrCode, FileText, LogOut, Plus, Trash2, Upload, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, STUDY_YEARS, withCurrent } from '../constants/options';
 
 const TABS = ['Profile','Room','Parents','Emergency','Medical','Disciplinary','Documents','QR Code'];
 const BLOOD_GROUPS = ['A+','A-','B+','B-','AB+','AB-','O+','O-','unknown'];
@@ -31,7 +32,7 @@ export default function StudentDetail() {
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [profileEditForm, setProfileEditForm] = useState({});
 
-  const [allocForm, setAllocForm]       = useState({ hostel_id:'', room_id:'', bed_id:'', academic_year:'' });
+  const [allocForm, setAllocForm]       = useState({ hostel_id:'', room_id:'', bed_id:'', academic_year: CURRENT_ACADEMIC_YEAR });
   const [checkoutForm, setCheckoutForm] = useState({ reason:'graduated', remarks:'', override_reason:'' });
   const [parentForm, setParentForm]     = useState({ name:'', relation:'father', phone:'', email:'' });
   const [emergForm, setEmergForm]       = useState({ name:'', relation:'', phone:'' });
@@ -265,7 +266,12 @@ export default function StudentDetail() {
           <FormField label="Hostel" required><select className="input" value={allocForm.hostel_id} onChange={e=>setAllocForm(f=>({...f,hostel_id:e.target.value,room_id:'',bed_id:''}))}><option value="">Select</option>{hostels.map(h=><option key={h._id} value={h._id}>{h.name}</option>)}</select></FormField>
           <FormField label="Room" required><select className="input" value={allocForm.room_id} onChange={e=>setAllocForm(f=>({...f,room_id:e.target.value,bed_id:''}))}><option value="">Select</option>{rooms.map(r=><option key={r._id} value={r._id}>Room {r.room_number} ({r.capacity-r.occupied} free)</option>)}</select></FormField>
           <FormField label="Bed"><select className="input" value={allocForm.bed_id} onChange={e=>setAllocForm(f=>({...f,bed_id:e.target.value}))}><option value="">Select Bed</option>{beds.map(b=><option key={b._id} value={b._id}>Bed {b.bed_label}</option>)}</select></FormField>
-          <FormField label="Academic Year"><input className="input" value={allocForm.academic_year} onChange={e=>setAllocForm(f=>({...f,academic_year:e.target.value}))} placeholder="2024-25"/></FormField>
+          <FormField label="Academic Year">
+            <select className="input" value={allocForm.academic_year} onChange={e=>setAllocForm(f=>({...f,academic_year:e.target.value}))}>
+              <option value="">Select Academic Year</option>
+              {withCurrent(ACADEMIC_YEARS, allocForm.academic_year).map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </FormField>
           <div className="flex justify-end gap-3"><button onClick={()=>setShowAllocate(false)} className="btn-secondary">Cancel</button><button onClick={handleAllocate} disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:<BedDouble size={15}/>} Allocate</button></div>
         </div>
       </Modal>
@@ -348,7 +354,12 @@ export default function StudentDetail() {
             <FormField label="Blood Group"><select className="input" value={profileEditForm.blood_group||''} onChange={e=>setProfileEditForm(f=>({...f,blood_group:e.target.value}))}><option value="">—</option>{['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=><option key={b} value={b}>{b}</option>)}</select></FormField>
             <FormField label="Course"><input className="input" value={profileEditForm.course||''} onChange={e=>setProfileEditForm(f=>({...f,course:e.target.value}))}/></FormField>
             <FormField label="Department"><input className="input" value={profileEditForm.department||''} onChange={e=>setProfileEditForm(f=>({...f,department:e.target.value}))}/></FormField>
-            <FormField label="Year"><input className="input" value={profileEditForm.year||''} onChange={e=>setProfileEditForm(f=>({...f,year:e.target.value}))}/></FormField>
+            <FormField label="Year">
+              <select className="input" value={profileEditForm.year||''} onChange={e=>setProfileEditForm(f=>({...f,year:e.target.value}))}>
+                <option value="">Select Year</option>
+                {withCurrent(STUDY_YEARS, profileEditForm.year).map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </FormField>
             <FormField label="City"><input className="input" value={profileEditForm.city||''} onChange={e=>setProfileEditForm(f=>({...f,city:e.target.value}))}/></FormField>
             <FormField label="State"><input className="input" value={profileEditForm.state||''} onChange={e=>setProfileEditForm(f=>({...f,state:e.target.value}))}/></FormField>
             <FormField label="Pincode"><input className="input" value={profileEditForm.pincode||''} onChange={e=>setProfileEditForm(f=>({...f,pincode:e.target.value}))}/></FormField>

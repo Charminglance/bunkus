@@ -5,6 +5,7 @@ import { PageHeader, Spinner, FormField, StatusBadge } from '../components/commo
 import { CalendarCheck, QrCode, RefreshCw, Download, Upload, CheckCircle, XCircle, Clock, ClipboardList, BarChart2, Scan } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import { CALENDAR_YEARS } from '../constants/options';
 
 // ── STATUS pill colors ─────────────────────────────────────────────────────────
 const STATUS_COLOR = { present:'bg-green-100 text-green-700', absent:'bg-red-100 text-red-700', on_leave:'bg-blue-100 text-blue-700', outing:'bg-yellow-100 text-yellow-700', not_marked:'bg-gray-100 text-gray-500' };
@@ -477,7 +478,9 @@ function MyAttendanceTab() {
         <select className="input max-w-[120px]" value={month} onChange={e=>setMonth(parseInt(e.target.value))}>
           {MONTHS.map((m,i)=><option key={i} value={i+1}>{m}</option>)}
         </select>
-        <input type="number" className="input max-w-[90px]" value={year} min={2020} max={2030} onChange={e=>setYear(parseInt(e.target.value))} />
+        <select className="input max-w-[120px]" value={year} onChange={e=>setYear(parseInt(e.target.value))}>
+          {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+        </select>
       </div>
 
       {loading ? <div className="flex justify-center py-10"><Spinner /></div> : summary && (

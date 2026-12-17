@@ -5,6 +5,7 @@ import { PageHeader, Spinner, FormField } from '../components/common/UI';
 import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
 import { Star, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { CALENDAR_YEARS } from '../constants/options';
 
 const CATEGORIES = [
   { key:'rating_mess',        label:'🍽️ Mess / Food Quality',   comment:'comments_mess' },
@@ -91,7 +92,9 @@ export default function Feedback() {
                 </select>
               </FormField>
               <FormField label="Year">
-                <input className="input" type="number" value={form.year} onChange={e=>setForm(f=>({...f,year:parseInt(e.target.value)}))}/>
+                <select className="input" value={form.year} onChange={e=>setForm(f=>({...f,year:parseInt(e.target.value)}))}>
+                  {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
               </FormField>
             </div>
 
@@ -152,7 +155,9 @@ export default function Feedback() {
             <select className="input max-w-[140px]" value={form.month} onChange={e=>setForm(f=>({...f,month:parseInt(e.target.value)}))}>
               {MONTHS.map((m,i)=><option key={i} value={i+1}>{m}</option>)}
             </select>
-            <input className="input max-w-[100px]" type="number" value={form.year} onChange={e=>setForm(f=>({...f,year:parseInt(e.target.value)}))}/>
+            <select className="input max-w-[110px]" value={form.year} onChange={e=>setForm(f=>({...f,year:parseInt(e.target.value)}))}>
+              {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+            </select>
           </div>
           {averages&&averages.count>0&&(
             <div className="card">

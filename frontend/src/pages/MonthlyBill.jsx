@@ -5,6 +5,7 @@ import { PageHeader, Spinner, FormField, Modal, StatusBadge } from '../component
 import { Receipt, Upload, Download, Settings, FileSpreadsheet, Zap, Check, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import { CALENDAR_YEARS } from '../constants/options';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -114,7 +115,9 @@ function GenerateBills({ hostels }) {
           </select>
         </FormField>
         <FormField label="Year">
-          <input className="input" type="number" value={year} onChange={e=>setYear(parseInt(e.target.value))} min={2020} max={2030}/>
+          <select className="input" value={year} onChange={e=>setYear(parseInt(e.target.value))}>
+            {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
         </FormField>
         <FormField label="Hostel (optional — all if blank)">
           <select className="input" value={hostelId} onChange={e=>setHostelId(e.target.value)}>
@@ -187,7 +190,9 @@ function UploadBill() {
           </select>
         </FormField>
         <FormField label="Year">
-          <input className="input" type="number" value={year} onChange={e=>setYear(parseInt(e.target.value))}/>
+          <select className="input" value={year} onChange={e=>setYear(parseInt(e.target.value))}>
+            {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
         </FormField>
       </div>
 
@@ -254,7 +259,9 @@ function BillReport({ hostels }) {
           </select>
         </div>
         <div><label className="label">Year</label>
-          <input className="input max-w-[90px]" type="number" value={year} onChange={e=>setYear(parseInt(e.target.value))}/>
+          <select className="input max-w-[110px]" value={year} onChange={e=>setYear(parseInt(e.target.value))}>
+            {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
         </div>
         <div><label className="label">Hostel</label>
           <select className="input" value={hostelId} onChange={e=>setHostelId(e.target.value)}>
