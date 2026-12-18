@@ -5,6 +5,11 @@ const api = axios.create({ baseURL: '/api', timeout: 30000 });
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Super admin college filter. The backend accepts this only from super_admin.
+  const collegeId = localStorage.getItem('superAdminCollegeId');
+  if (collegeId && !config.params?.college_id) {
+    config.params = { ...config.params, college_id: collegeId };
+  }
   return config;
 });
 
@@ -31,7 +36,7 @@ export const collegeAPI = {
   createUser: (id, d) => api.post(`/colleges/${id}/users`, d),
 };
 export const hostelAPI = {
-  list: () => api.get('/hostels'),
+  list: (p) => api.get('/hostels', { params: p }),
   create: (d) => api.post('/hostels', d),
   get: (id) => api.get(`/hostels/${id}`),
   update: (id, d) => api.put(`/hostels/${id}`, d),
@@ -39,7 +44,7 @@ export const hostelAPI = {
   createBlock: (hid, d) => api.post(`/hostels/${hid}/blocks`, d),
   getFloors: (bid) => api.get(`/hostels/blocks/${bid}/floors`),
   createFloor: (bid, d) => api.post(`/hostels/blocks/${bid}/floors`, d),
-  getRoomTypes: () => api.get('/hostels/room-types/all'),
+  getRoomTypes: (p) => api.get('/hostels/room-types/all', { params: p }),
   createRoomType: (d) => api.post('/hostels/room-types/all', d),
 };
 export const roomAPI = {
@@ -105,7 +110,7 @@ export const messAPI = {
   trend: () => api.get('/mess/opt-out-trend'),
 };
 export const feesAPI = {
-  ledgers: () => api.get('/fees/ledgers'),
+  ledgers: (p) => api.get('/fees/ledgers', { params: p }),
   createLedger: (d) => api.post('/fees/ledgers', d),
   invoices: (p) => api.get('/fees/invoices', { params: p }),
   createInvoice: (d) => api.post('/fees/invoices', d),

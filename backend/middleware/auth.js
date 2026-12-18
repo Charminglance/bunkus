@@ -32,8 +32,13 @@ exports.authorize = (...roles) => (req, res, next) => {
 
 // Ensure same college (multi-tenant isolation)
 exports.tenantGuard = (req, res, next) => {
-  // Super admin can access everything
-  if (req.user.user_type === 'super_admin') return next();
+  // Super admin can access everything. A chosen college in the query or body
+  // scopes super admin requests to that college.
+  if (req.user.user_type === 'super_admin') {
+    const chosen = req.query.college_id || req.body?.college_id;
+    if (chosen) req.college_id = chosen;
+    return next();
+  }
 
   // Attach college_id from user to all queries
   req.college_id = req.user.college_id;

@@ -7,7 +7,7 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
 export default function Fees() {
-  const { user, isRole } = useAuth();
+  const { user, isRole, selectedCollegeId } = useAuth();
   const canManage = isRole('college_admin', 'super_admin');
   const [tab, setTab]         = useState('invoices');
   const [invoices, setInvoices] = useState([]);
@@ -35,10 +35,11 @@ export default function Fees() {
   const fetchAll = () => {
     setLoading(true);
     const canStaff = isRole('warden','college_admin','super_admin');
+    const scope = selectedCollegeId ? { college_id: selectedCollegeId } : {};
     const proms = [
-      feesAPI.invoices(),
-      feesAPI.fines(),
-      canStaff ? feesAPI.ledgers() : Promise.resolve({ data: { data: [] } }),
+      feesAPI.invoices(scope),
+      feesAPI.fines(scope),
+      canStaff ? feesAPI.ledgers(scope) : Promise.resolve({ data: { data: [] } }),
     ];
     if (canStaff) proms.push(feesAPI.summary());
     Promise.all(proms).then(([inv, fin, led, sum]) => {
@@ -49,13 +50,14 @@ export default function Fees() {
     }).finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => { fetchAll(); }, [selectedCollegeId]);
   useEffect(() => {
     if (isRole('warden','college_admin','super_admin')) {
-      studentAPI.list({ limit:500 }).then(r => setStudents(r.data.data));
-      hostelAPI.list().then(r => setHostels(r.data.data));
+      const scope = selectedCollegeId ? { college_id: selectedCollegeId } : {};
+      studentAPI.list({ limit:500, ...scope }).then(r => setStudents(r.data.data));
+      hostelAPI.list(scope).then(r => setHostels(r.data.data));
     }
-  }, []);
+  }, [selectedCollegeId]);
 
   const handlePayRazorpay = async (invoice) => {
     setPaying(invoice._id);
@@ -121,6 +123,7 @@ export default function Fees() {
     setSaving(true);
     try {
       const params = { limit:1000 };
+      if (selectedCollegeId) params.college_id = selectedCollegeId;
       if (bulkForm.scope === 'hostel' && bulkForm.hostel_id) params.hostel_id = bulkForm.hostel_id;
       const res = await studentAPI.list(params);
       const student_ids = res.data.data.map(s => s._id);
@@ -218,7 +221,7 @@ export default function Fees() {
       <PageHeader title="Fees & Finance" subtitle="Invoices · Fines · Payments · Receipts"
         actions={isRole('warden','college_admin','super_admin')&&(
           <div className="flex gap-2 flex-wrap">
-            <button onClick={()=>feesExtraAPI.exportInvoices()} className="btn-secondary text-xs"><Download size={14}/> Export</button>
+            <button onClick={()=>feesExtraAPI.exportInvoices(selectedCollegeId?{college_id:selectedCollegeId}:{})} className="btn-secondary text-xs"><Download size={14}/> Export</button>
             {canManage && <button onClick={()=>setShowLedger(true)} className="btn-secondary"><Landmark size={15}/> Ledgers</button>}
             <button onClick={()=>setShowFine(true)} className="btn-secondary"><AlertCircle size={15}/> Fine</button>
             <button onClick={()=>setShowInvoice(true)} className="btn-secondary"><Receipt size={15}/> Invoice</button>

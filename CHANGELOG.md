@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### 2026-12-18 — Super admin college selector
+
+- Added a college selector in the top bar for super admin. It has an "All Colleges" option and a list of all colleges. The chosen college is saved in `localStorage` under `superAdminCollegeId` and is cleared on logout or when a non-super-admin logs in.
+- `frontend/src/context/AuthContext.jsx`: exposes `selectedCollegeId` and `chooseCollege`.
+- `frontend/src/api/index.js`: the request interceptor adds `college_id` as a query param to every API call when a college is chosen. `hostelAPI.list`, `hostelAPI.getRoomTypes` and `feesAPI.ledgers` now accept params.
+- `backend/middleware/auth.js`: `tenantGuard` sets `req.college_id` from the chosen `college_id` in query or body for super admin. With no choice, super admin still sees all data.
+- `frontend/src/components/common/Layout.jsx`: top-bar selector for super admin only; loads colleges with `collegeAPI.list()`.
+- `frontend/src/pages/Students.jsx`: list, hostels, export, add-student college prefill and bulk import scope to the chosen college.
+- `frontend/src/pages/Fees.jsx`: invoices, fines, ledgers, summary, students, hostels, bulk invoice and export scope to the chosen college.
+- `frontend/src/pages/Rooms.jsx`: rooms, hostels and room types scope to the chosen college.
+- `frontend/src/pages/Announcements.jsx`: list scopes to the chosen college.
+- Backend tests 14/14 pass; frontend build passes. UI not viewed in a browser.
+
 ### 2026-12-18 — Standard dropdowns for free-text fields
 
 - Added shared option lists in `frontend/src/constants/options.js`: `BLOOD_GROUPS`, `COURSES`, `DEPARTMENTS`, `STATES`, `PARENT_RELATIONS`, `EMERGENCY_RELATIONS`, `VISITOR_RELATIONS`, `DISCIPLINARY_ACTIONS`.
@@ -128,6 +141,7 @@
 ## Current Status
 
 **Working (verified on 2026-12-18 after the latest change)**
+- Super admin college selector added to the top bar. Chosen college scopes Students, Fees, Rooms and Announcements. Build and backend tests pass. UI not viewed in a browser.
 - Local servers started: backend on `http://127.0.0.1:5000` (`/api/health` OK, db connected), frontend on `http://127.0.0.1:5173`.
 - Opened main pages as student, warden and super admin. Checked: exports (students, fees, visitors, outings, monthly bill template all 200), document links (`/uploads/...` 200), QR tabs (StudentDetail QR Code tab and Attendance Gate QR tab), room create (warden and super admin, test rooms deleted after), leave pass (student View Pass QR + download, warden Pass button).
 - Fixed warden/college admin 403 on student detail (`GET /api/students/:id`) and hid admin-only Template/Bulk Import buttons for warden.

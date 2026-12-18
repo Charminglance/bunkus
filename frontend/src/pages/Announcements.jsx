@@ -17,7 +17,7 @@ const TYPE_META = {
 };
 
 export default function Announcements() {
-  const { user, isRole } = useAuth();
+  const { user, isRole, selectedCollegeId } = useAuth();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading]  = useState(true);
   const [showAdd, setShowAdd]  = useState(false);
@@ -30,12 +30,15 @@ export default function Announcements() {
 
   const fetch = () => {
     setLoading(true);
-    announcementAPI.list(typeFilter ? { type:typeFilter } : {})
+    const params = {};
+    if (typeFilter) params.type = typeFilter;
+    if (selectedCollegeId) params.college_id = selectedCollegeId;
+    announcementAPI.list(params)
       .then(r => setAnnouncements(r.data.data))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetch(); }, [typeFilter]);
+  useEffect(() => { fetch(); }, [typeFilter, selectedCollegeId]);
 
   const handleSave = async (e) => {
     e.preventDefault();

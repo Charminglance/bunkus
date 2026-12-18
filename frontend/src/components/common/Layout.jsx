@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -11,6 +11,7 @@ import {
   Star, MapPin
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { collegeAPI } from '../../api';
 
 const NAV = [
   { to:'/dashboard',     icon:LayoutDashboard,    label:'Dashboard',      roles:['all'] },
@@ -48,11 +49,18 @@ const ROLE_META = {
 };
 
 export default function Layout() {
-  const { user, logout, profileCompletion }     = useAuth();
+  const { user, logout, profileCompletion, selectedCollegeId, chooseCollege } = useAuth();
   const { unreadCount, openPanel }              = useNotifications();
   const navigate                                = useNavigate();
   const [sidebarOpen, setSidebarOpen]           = useState(false);
   const [userMenuOpen, setUserMenuOpen]         = useState(false);
+  const [colleges, setColleges]                 = useState([]);
+  const isSuperAdmin                            = user?.user_type === 'super_admin';
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    collegeAPI.list().then(r => setColleges(r.data.data || [])).catch(() => {});
+  }, [isSuperAdmin]);
 
   const visibleNav = NAV.filter(n => n.roles.includes('all') || n.roles.includes(user?.user_type));
   const roleMeta   = ROLE_META[user?.user_type] || {};
@@ -147,6 +155,22 @@ export default function Layout() {
           <div className="flex-1" />
 
           <div className="flex items-center gap-2">
+            {/* Super admin college selector */}
+            {isSuperAdmin && (
+              <div className="flex items-center gap-2 mr-1">
+                <Building2 size={15} className="text-gray-400 hidden sm:block" />
+                <select
+                  aria-label="Select college"
+                  className="input py-1.5 text-sm max-w-[200px]"
+                  value={selectedCollegeId}
+                  onChange={e => chooseCollege(e.target.value)}
+                  title="Show data for one college"
+                >
+                  <option value="">All Colleges</option>
+                  {colleges.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+                </select>
+              </div>
+            )}
             {/* Notification bell */}
             <button
               onClick={openPanel}

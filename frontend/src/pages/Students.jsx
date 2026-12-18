@@ -9,7 +9,7 @@ import { STUDY_YEARS as YEARS, BLOOD_GROUPS, COURSES, DEPARTMENTS, STATES, withC
 
 export default function Students() {
   const navigate = useNavigate();
-  const { isRole } = useAuth();
+  const { isRole, selectedCollegeId } = useAuth();
   const isSuperAdmin = isRole('super_admin');
   const canImport = isRole('super_admin', 'college_admin');
   const [colleges, setColleges] = useState([]);
@@ -40,15 +40,24 @@ export default function Students() {
     const params = { page, limit:15 };
     if (search)      params.search    = search;
     if (hostelFilter) params.hostel_id = hostelFilter;
+    if (selectedCollegeId) params.college_id = selectedCollegeId;
     studentAPI.list(params)
       .then(r => { setStudents(r.data.data); setPages(r.data.pages || 1); })
       .catch(() => toast.error('Failed to load students'))
       .finally(() => setLoading(false));
-  }, [page, search, hostelFilter]);
+  }, [page, search, hostelFilter, selectedCollegeId]);
 
   useEffect(() => { fetchStudents(); }, [fetchStudents]);
-  useEffect(() => { hostelAPI.list().then(r=>setHostels(r.data.data)); }, []);
+  useEffect(() => { hostelAPI.list(selectedCollegeId ? { college_id: selectedCollegeId } : undefined).then(r=>setHostels(r.data.data)); }, [selectedCollegeId]);
   useEffect(() => { if (isSuperAdmin) collegeAPI.list().then(r => setColleges(r.data.data)).catch(() => {}); }, [isSuperAdmin]);
+
+  // When super admin picks a college, prefill the college in the Add Student form.
+  useEffect(() => {
+    if (isSuperAdmin && selectedCollegeId) setForm(f => ({ ...f, college_id: selectedCollegeId }));
+  }, [isSuperAdmin, selectedCollegeId]);
+
+  // Reset the hostel filter when the chosen college changes.
+  useEffect(() => { setHostelFilter(''); setPage(1); }, [selectedCollegeId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -110,7 +119,7 @@ export default function Students() {
               <FileSpreadsheet size={14}/> Template
             </button>
           )}
-          <button onClick={()=>studentExtraAPI.exportStudents(hostelFilter?{hostel_id:hostelFilter}:{})} className="btn-secondary text-xs">
+          <button onClick={()=>studentExtraAPI.exportStudents({ ...(hostelFilter?{hostel_id:hostelFilter}:{}), ...(selectedCollegeId?{college_id:selectedCollegeId}:{}) })} className="btn-secondary text-xs">
             <Download size={14}/> Export
           </button>
           {canImport && (
@@ -238,7 +247,7 @@ export default function Students() {
 
           {isSuperAdmin && (
             <FormField label="College" required>
-              <select className="input" required value={importCollegeId} onChange={e=>setImportCollegeId(e.target.value)}>
+              <select className="input" required value={importCollegeId || selectedCollegeId} onChange={e=>setImportCollegeId(e.target.value)}>
                 <option value="">Select College</option>
                 {colleges.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
               </select>

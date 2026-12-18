@@ -2,12 +2,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { roomAPI, hostelAPI, campusAPI } from '../api';
+import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner, EmptyState } from '../components/common/UI';
 import { BedDouble, Plus, Filter, Users, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function Rooms() {
   const navigate = useNavigate();
+  const { selectedCollegeId } = useAuth();
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [rooms, setRooms] = useState([]);
   const [hostels, setHostels] = useState([]);
@@ -26,16 +28,21 @@ export default function Rooms() {
     const params = {};
     if (hostelFilter) params.hostel_id = hostelFilter;
     if (statusFilter) params.status = statusFilter;
+    if (selectedCollegeId) params.college_id = selectedCollegeId;
     roomAPI.list(params)
       .then(r => setRooms(r.data.data))
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { fetchRooms(); }, [hostelFilter, statusFilter]);
+  useEffect(() => { fetchRooms(); }, [hostelFilter, statusFilter, selectedCollegeId]);
   useEffect(() => {
-    hostelAPI.list().then(r => setHostels(r.data.data));
-    hostelAPI.getRoomTypes().then(r => setRoomTypes(r.data.data));
-  }, []);
+    const scope = selectedCollegeId ? { college_id: selectedCollegeId } : undefined;
+    hostelAPI.list(scope).then(r => setHostels(r.data.data));
+    hostelAPI.getRoomTypes(scope).then(r => setRoomTypes(r.data.data));
+  }, [selectedCollegeId]);
+
+  // Reset the hostel filter when the chosen college changes.
+  useEffect(() => { setHostelFilter(''); }, [selectedCollegeId]);
   useEffect(() => {
     if (form.hostel_id) hostelAPI.getBlocks(form.hostel_id).then(r => setBlocks(r.data.data));
   }, [form.hostel_id]);
