@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <div className="min-h-screen bg-mesh flex items-center justify-center p-6">
       <div className="text-center max-w-md">
-        <div className="w-20 h-20 bg-purple-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
+        <div className="w-20 h-20 bg-slate-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
           <AlertTriangle size={36} className="text-primary-500" />
         </div>
         <h1 className="font-display text-6xl font-bold text-primary-600 mb-2">404</h1>

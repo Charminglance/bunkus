@@ -164,17 +164,18 @@ router.post('/generate', authorize('college_admin','super_admin','warden'), asyn
 
 // ── Upload Excel with admission_no + attendance to bulk generate ───────────────
 // Excel format: admission_no | attendance_days | HEF (optional) | HGCH (optional) | HRR (optional)
-router.post('/upload-excel', authorize('college_admin','super_admin','warden'), upload.single('file'), async (req, res) => {
+router.post('/upload-excel', authorize('college_admin','super_admin','warden'), upload.spreadsheet.single('file'), async (req, res) => {
   try {
     const { month, year } = req.body;
     if (!month || !year) return res.status(400).json({ success:false, message:'month and year required' });
     if (!req.file) return res.status(400).json({ success:false, message:'Excel file required' });
 
     const college_id = req.college_id;
+    if (!college_id) return res.status(400).json({ success:false, message:'Select a college before importing attendance' });
     const tpl = await MonthlyBillTemplate.findOne({ college_id });
     if (!tpl) return res.status(400).json({ success:false, message:'Configure bill template first' });
 
-    const wb    = XLSX.readFile(req.file.path);
+    const wb    = XLSX.read(req.file.buffer);
     const ws    = wb.Sheets[wb.SheetNames[0]];
     const rows  = XLSX.utils.sheet_to_json(ws, { defval: '' });
 

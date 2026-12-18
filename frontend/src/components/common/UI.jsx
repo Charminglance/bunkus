@@ -37,7 +37,7 @@ export function PageHeader({ title, subtitle, actions }) {
 // ── Stat Card ─────────────────────────────────────────────────────────────────
 export function StatCard({ label, value, icon: Icon, color = 'purple', sub, trend }) {
   const colors = {
-    purple: 'bg-purple-100 text-purple-600',
+    purple: 'bg-slate-100 text-slate-600',
     green: 'bg-green-100 text-green-600',
     rose: 'bg-rose-100 text-rose-600',
     blue: 'bg-blue-100 text-blue-600',
@@ -81,7 +81,7 @@ export function Table({ columns, data, loading, emptyText = 'No data found' }) {
           {data.length === 0 ? (
             <tr><td colSpan={columns.length} className="text-center py-12 text-sm text-gray-400">{emptyText}</td></tr>
           ) : data.map((row, i) => (
-            <tr key={row._id || i} className="hover:bg-purple-50/50 transition-colors">
+            <tr key={row._id || i} className="hover:bg-slate-50/50 transition-colors">
               {columns.map(col => (
                 <td key={col.key} className="table-cell">
                   {col.render ? col.render(row[col.key], row) : row[col.key]}
@@ -99,7 +99,7 @@ export function Table({ columns, data, loading, emptyText = 'No data found' }) {
 export function Spinner({ size = 'md' }) {
   const s = size === 'sm' ? 'w-5 h-5' : 'w-8 h-8';
   return (
-    <div className={`${s} rounded-full border-4 border-purple-200 border-t-primary-600 animate-spin`} />
+    <div className={`${s} rounded-full border-4 border-slate-200 border-t-primary-600 animate-spin`} />
   );
 }
 
@@ -143,7 +143,7 @@ export function StatusBadge({ status }) {
 export function EmptyState({ icon: Icon, title, subtitle, action }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-purple-100 flex items-center justify-center mb-4">
+      <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
         <Icon size={24} className="text-primary-500" />
       </div>
       <h3 className="text-base font-semibold text-gray-700 mb-1">{title}</h3>

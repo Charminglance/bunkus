@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { studentAPI, studentDetailAPI, hostelAPI, roomAPI } from '../api';
 import { Modal, StatusBadge, FormField, Spinner } from '../components/common/UI';
-import { ArrowLeft, BedDouble, QrCode, FileText, LogOut, Plus, Trash2, Upload, Edit } from 'lucide-react';
+import { ArrowLeft, BedDouble, QrCode, LogOut, Plus, Trash2, Upload, Edit } from 'lucide-react';
+import DocumentDownload from "../components/common/DocumentDownload";
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, STUDY_YEARS, BLOOD_GROUPS, COURSES, DEPARTMENTS, STATES, EMERGENCY_RELATIONS, DISCIPLINARY_ACTIONS, withCurrent } from '../constants/options';
@@ -127,7 +128,7 @@ export default function StudentDetail() {
       <div className="flex items-start gap-3 flex-wrap">
         <button onClick={()=>navigate(-1)} className="btn-secondary py-2 px-3"><ArrowLeft size={16}/></button>
         <div className="flex items-center gap-4 flex-1 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white text-xl font-bold flex-shrink-0">{user?.name?.charAt(0)}</div>
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-xl font-bold flex-shrink-0">{user?.name?.charAt(0)}</div>
           <div className="min-w-0">
             <h1 className="text-xl font-display font-bold text-gray-900 truncate">{user?.name}</h1>
             <div className="flex items-center gap-2 flex-wrap mt-0.5">
@@ -147,9 +148,9 @@ export default function StudentDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto bg-white rounded-2xl p-1.5 border border-purple-100 flex-nowrap">
+      <div className="flex gap-1 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {TABS.map(t=>(
-          <button key={t} onClick={()=>setTab(t)} className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-purple-50'}`}>{t}</button>
+          <button key={t} onClick={()=>setTab(t)} className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>{t}</button>
         ))}
       </div>
 
@@ -171,7 +172,7 @@ export default function StudentDetail() {
 
         {/* Room */}
         {tab==='Room'&&(
-          allocation?<div className="grid grid-cols-2 sm:grid-cols-3 gap-4">{[['Hostel',allocation.hostel_id?.name],['Room',allocation.room_id?.room_number],['Bed',allocation.bed_id?.bed_label||'—'],['Year',allocation.academic_year],['Allocated',format(new Date(allocation.createdAt),'dd MMM yyyy')],['Active',allocation.active?'Yes':'No']].map(([l,v])=><div key={l} className="bg-purple-50 rounded-xl p-4"><p className="text-xs text-gray-400 mb-1">{l}</p><p className="text-sm font-semibold">{v||'—'}</p></div>)}</div>
+          allocation?<div className="grid grid-cols-2 sm:grid-cols-3 gap-4">{[['Hostel',allocation.hostel_id?.name],['Room',allocation.room_id?.room_number],['Bed',allocation.bed_id?.bed_label||'—'],['Year',allocation.academic_year],['Allocated',format(new Date(allocation.createdAt),'dd MMM yyyy')],['Active',allocation.active?'Yes':'No']].map(([l,v])=><div key={l} className="bg-slate-50 rounded-xl p-4"><p className="text-xs text-gray-400 mb-1">{l}</p><p className="text-sm font-semibold">{v||'—'}</p></div>)}</div>
           :<div className="text-center py-12"><BedDouble size={36} className="mx-auto text-gray-200 mb-3"/><p className="text-gray-400 mb-4">No room allocated</p><button onClick={()=>setShowAllocate(true)} className="btn-primary mx-auto"><Plus size={15}/> Allocate Room</button></div>
         )}
 
@@ -181,7 +182,7 @@ export default function StudentDetail() {
             <div className="flex justify-end"><button onClick={()=>setShowAddParent(true)} className="btn-secondary text-xs"><Plus size={13}/> Add Parent</button></div>
             {parents.length===0&&<p className="text-gray-400 text-center py-8">No parents added</p>}
             {parents.map(p=>(
-              <div key={p._id} className="bg-purple-50 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div key={p._id} className="bg-slate-50 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[['Name',p.name],['Relation',p.relation],['Phone',p.phone],['Email',p.email||'—']].map(([l,v])=><div key={l}><p className="text-xs text-gray-400">{l}</p><p className="text-sm font-semibold capitalize">{v}</p></div>)}
               </div>
             ))}
@@ -236,10 +237,7 @@ export default function StudentDetail() {
             {docs.length===0&&<p className="text-gray-400 text-center py-8">No documents uploaded</p>}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {docs.map(d=>(
-                <a key={d._id} href="#" onClick={async (e) => { e.preventDefault(); try { const res = await studentDetailAPI.downloadDoc(d._id); const url = URL.createObjectURL(res.data); const a = document.createElement('a'); a.href = url; a.download = d.original_name || 'document'; a.click(); URL.revokeObjectURL(url); } catch { toast.error('Failed to download document'); } }} className="flex items-center gap-2.5 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors">
-                  <FileText size={18} className="text-primary-500 flex-shrink-0"/>
-                  <div className="min-w-0"><p className="text-xs font-semibold text-gray-700 capitalize">{d.doc_type?.replace('_',' ')}</p><p className="text-xs text-gray-400 truncate">{d.original_name}</p></div>
-                </a>
+                <DocumentDownload key={d._id} file={d} />
               ))}
             </div>
           </div>
@@ -250,7 +248,7 @@ export default function StudentDetail() {
           <div className="flex flex-col items-center py-8 gap-4">
             {student.qr_code?(
               <>
-                <div className="p-3 bg-white rounded-2xl shadow border-4 border-purple-100"><img src={student.qr_code} alt="QR" className="w-52 h-52"/></div>
+                <div className="p-3 bg-white rounded-2xl shadow border-4 border-slate-100"><img src={student.qr_code} alt="QR" className="w-52 h-52"/></div>
                 <div className="text-center"><p className="font-bold text-gray-800 text-lg">{student.reg_no}</p><p className="text-sm text-gray-500 mt-1">Student Identity QR</p><p className="text-xs text-gray-400 mt-0.5">Used for leave pass gate verification</p></div>
                 <a href={student.qr_code} download={`${student.reg_no}_qr.png`} className="btn-secondary"><QrCode size={15}/> Download QR</a>
               </>
@@ -346,7 +344,7 @@ export default function StudentDetail() {
         <form onSubmit={handleUploadDoc} className="space-y-4">
           <FormField label="Document Type"><select className="input" value={docForm.doc_type} onChange={e=>setDocForm(f=>({...f,doc_type:e.target.value}))}>{['aadhaar','photo','transfer_cert','medical_cert','address_proof','other'].map(t=><option key={t} value={t} className="capitalize">{t.replace('_',' ')}</option>)}</select></FormField>
           <FormField label="File" required>
-            <div className="border-2 border-dashed border-purple-200 rounded-xl p-4 text-center cursor-pointer hover:border-primary-400" onClick={()=>fileRef.current?.click()}>
+            <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center cursor-pointer hover:border-primary-400" onClick={()=>fileRef.current?.click()}>
               {docForm.file?<p className="text-sm font-semibold text-primary-600">{docForm.file.name}</p>:<p className="text-sm text-gray-400">Click to choose file</p>}
               <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" className="hidden" onChange={e=>setDocForm(f=>({...f,file:e.target.files[0]}))}/>
             </div>

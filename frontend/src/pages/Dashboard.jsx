@@ -8,7 +8,7 @@ import { BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Brain, MessageSquareW
 import { format, formatDistanceToNow } from 'date-fns';
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const PIE_COLORS = ['#a21caf','#e11d48','#0ea5e9','#f59e0b'];
+const PIE_COLORS = ['#1d4ed8','#dc2626','#0ea5e9','#f59e0b'];
 
 // ─── Student Dashboard ────────────────────────────────────────────────────────
 function StudentDashboard() {
@@ -68,7 +68,7 @@ function StudentDashboard() {
 
       {/* Student identity card */}
       {profile && (
-        <div className="card bg-gradient-to-r from-primary-600 to-rose-500 text-white">
+        <div className="card bg-gradient-to-r from-primary-600 to-teal-600 text-white">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-2xl font-bold flex-shrink-0">
               {profile.user_id?.name?.charAt(0)}
@@ -164,7 +164,7 @@ function StudentDashboard() {
           </p>
           <p className="text-xs text-gray-500 mt-0.5">Fees Due</p>
         </div>
-        <div className="card text-center bg-purple-50 cursor-pointer" onClick={() => navigate('/my-leave')}>
+        <div className="card text-center bg-slate-50 cursor-pointer" onClick={() => navigate('/my-leave')}>
           <p className="text-lg font-bold text-primary-700">{pendingLeaves}</p>
           <p className="text-xs text-gray-500 mt-0.5">Pending Leaves</p>
         </div>
@@ -337,15 +337,15 @@ function AdminDashboard() {
               <AreaChart data={feeTrendData}>
                 <defs>
                   <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#a21caf" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#a21caf" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#1d4ed8" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#1d4ed8" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3e8ff" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9ca3af' }} />
                 <YAxis tickFormatter={v => `₹${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#9ca3af' }} />
                 <Tooltip formatter={v => [`₹${v.toLocaleString('en-IN')}`, 'Collected']} />
-                <Area type="monotone" dataKey="amount" stroke="#a21caf" strokeWidth={2.5} fill="url(#fg)" />
+                <Area type="monotone" dataKey="amount" stroke="#1d4ed8" strokeWidth={2.5} fill="url(#fg)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

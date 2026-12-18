@@ -62,10 +62,10 @@ export default function StaffPortal() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-purple-100 w-fit">
+      <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
         {[{ id: 'incoming', label: '⏳ Incoming' }, { id: 'history', label: '📋 Today\'s History' }].map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-5 py-2 rounded-xl text-sm font-medium transition-all ${tab === t.id ? 'bg-primary-600 text-white shadow' : 'text-gray-600 hover:bg-purple-50'}`}>
+            className={`px-5 py-2 rounded-xl text-sm font-medium transition-all ${tab === t.id ? 'bg-primary-600 text-white shadow' : 'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
           </button>
         ))}

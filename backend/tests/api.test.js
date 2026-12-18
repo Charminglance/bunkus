@@ -33,6 +33,7 @@ before(async () => {
 
   const wardenA = await User.create({ college_id: collegeA._id, name: 'Warden A', email: 'warden-a@test.com', password: 'Password@1', user_type: 'warden' });
   const wardenB = await User.create({ college_id: collegeB._id, name: 'Warden B', email: 'warden-b@test.com', password: 'Password@1', user_type: 'warden' });
+  ctx.unscopedWarden = await User.create({ name: 'Unassigned Warden', email: 'unassigned@test.com', password: 'Password@1', user_type: 'warden' });
 
   // Complete student in college A
   const userComplete = await User.create({ college_id: collegeA._id, name: 'Complete Student', email: 'complete@test.com', phone: '9000000001', password: 'Password@1', user_type: 'student' });
@@ -296,7 +297,7 @@ test('student can only view their own QR code', async () => {
 });
 
 test('student documents are not publicly served and download access is enforced', async () => {
-  const publicOld = await request(app).get('/uploads/aadhaar.pdf');
+  const publicOld = await request(app).get('/' + ctx.existingDoc.file_path.replace(/\\/g, '/'));
   assert.equal(publicOld.status, 404);
 
   const anon = await request(app).get(`/api/students/documents/${ctx.existingDoc._id}/download`);
@@ -316,12 +317,49 @@ test('student documents are not publicly served and download access is enforced'
     .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
     .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
   assert.equal(owner.status, 200);
+  assert.equal(owner.headers['cache-control'], 'private, no-store');
   assert.equal(owner.headers['content-disposition'].includes('aadhaar.pdf'), true);
 
   const ownWarden = await request(app)
     .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
     .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
   assert.equal(ownWarden.status, 200);
+});
+
+test('unassigned staff cannot download or upload student documents', async () => {
+  const authorization = `Bearer ${tokenFor(ctx.unscopedWarden)}`;
+  const download = await request(app)
+    .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
+    .set('Authorization', authorization);
+  assert.equal(download.status, 403);
+
+  const upload = await request(app)
+    .post(`/api/students/${ctx.studentComplete._id}/documents`)
+    .set('Authorization', authorization)
+    .attach('file', Buffer.from('unassigned staff document'), 'unassigned.pdf')
+    .field('doc_type', 'aadhaar');
+  assert.equal(upload.status, 403);
+});
+
+test('complaint photos are available from the dedicated public directory', async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=', 'base64');
+  const response = await request(app).post('/api/complaints')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
+    .field('title', 'Leaking tap')
+    .field('description', 'The tap in the common room is leaking.')
+    .field('category', 'plumbing')
+    .attach('images', png, 'tap.png');
+  assert.equal(response.status, 201);
+  const [photo] = response.body.data.images;
+  try {
+    assert.ok(photo.startsWith(`uploads/complaints/${ctx.collegeA._id}/`));
+    const served = await request(app).get('/' + photo);
+    assert.equal(served.status, 200);
+    assert.match(served.headers['content-type'], /^image\/png/);
+    assert.deepEqual(served.body, png);
+  } finally {
+    fs.rmSync(path.resolve(__dirname, '..', photo), { force: true });
+  }
 });
 
 test('newly uploaded student document is downloadable by owner and authorized staff only', async () => {

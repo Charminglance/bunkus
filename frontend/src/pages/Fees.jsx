@@ -84,7 +84,7 @@ export default function Fees() {
           } catch { toast.error('Payment verification failed'); }
         },
         prefill: { name: user?.name, email: user?.email },
-        theme: { color: '#a21caf' }
+        theme: { color: '#1d4ed8' }
       }).open();
     } catch { toast.error('Failed to initiate payment'); }
     finally { setPaying(null); }
@@ -235,14 +235,14 @@ export default function Fees() {
           <div className="card text-center bg-green-50"><p className="text-xl font-bold text-green-700">₹{allPaid.toLocaleString('en-IN')}</p><p className="text-xs text-green-600">Collected</p></div>
           <div className="card text-center bg-red-50"><p className="text-xl font-bold text-red-700">₹{allUnpaid.toLocaleString('en-IN')}</p><p className="text-xs text-red-600">Outstanding</p></div>
           <div className="card text-center bg-yellow-50"><p className="text-xl font-bold text-yellow-700">₹{totalFines.toLocaleString('en-IN')}</p><p className="text-xs text-yellow-600">Unpaid Fines</p></div>
-          <div className="card text-center bg-purple-50"><p className="text-xl font-bold text-primary-700">{invoices.length}</p><p className="text-xs text-primary-600">Total Invoices</p></div>
+          <div className="card text-center bg-slate-50"><p className="text-xl font-bold text-primary-700">{invoices.length}</p><p className="text-xs text-primary-600">Total Invoices</p></div>
         </div>
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-white rounded-2xl p-1.5 border border-purple-100 w-fit">
+      <div className="flex gap-1 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
         {['invoices','fines'].map(t=>(
-          <button key={t} onClick={()=>setTab(t)} className={`px-5 py-2 rounded-xl text-sm font-medium transition-all capitalize ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-purple-50'}`}>{t}</button>
+          <button key={t} onClick={()=>setTab(t)} className={`px-5 py-2 rounded-xl text-sm font-medium transition-all capitalize ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>{t}</button>
         ))}
       </div>
 
@@ -324,7 +324,7 @@ export default function Fees() {
       <Modal open={!!showCash} onClose={()=>setShowCash(null)} title="Record Manual Payment" size="sm">
         {showCash&&(
           <div className="space-y-4">
-            <div className="bg-purple-50 rounded-xl p-3 text-sm">
+            <div className="bg-slate-50 rounded-xl p-3 text-sm">
               <p className="font-semibold">{showCash.student_id?.user_id?.name}</p>
               <p className="text-gray-500">{showCash.description}</p>
               <p className="text-lg font-bold text-primary-600 mt-1">Balance: ₹{(showCash.amount-showCash.paid_amount).toLocaleString('en-IN')}</p>

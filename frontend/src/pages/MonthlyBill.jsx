@@ -174,7 +174,7 @@ function UploadBill() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-purple-800">
+      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-800">
         <p className="font-semibold mb-1">Upload Monthly Bill Excel</p>
         <p>Upload an Excel file with admission numbers and attendance. Bills matching your bill PDF (like the MES LH format) are generated and students notified.</p>
       </div>
@@ -196,7 +196,7 @@ function UploadBill() {
         </FormField>
       </div>
 
-      <div className="border-2 border-dashed border-purple-200 rounded-xl p-8 text-center cursor-pointer hover:border-primary-400 transition-colors" onClick={()=>fileRef.current?.click()}>
+      <div className="border-2 border-dashed border-slate-200 rounded-xl p-8 text-center cursor-pointer hover:border-primary-400 transition-colors" onClick={()=>fileRef.current?.click()}>
         <Upload size={28} className="mx-auto text-gray-300 mb-2"/>
         {file ? <p className="text-sm font-semibold text-primary-600">{file.name}</p> : <p className="text-sm text-gray-400">Click to choose Excel file (.xlsx)</p>}
         <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={e=>{ setFile(e.target.files[0]); setResult(null); }}/>
@@ -280,7 +280,7 @@ function BillReport({ hostels }) {
       {report?.summary && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            ['Students', report.summary.total_students, 'bg-purple-50 text-primary-700'],
+            ['Students', report.summary.total_students, 'bg-slate-50 text-primary-700'],
             ['Total Amount', `₹${report.summary.total_amount?.toLocaleString('en-IN')}`, 'bg-green-50 text-green-700'],
             ['Paid', report.summary.paid_count, 'bg-green-50 text-green-700'],
             ['Unpaid', report.summary.unpaid_count, 'bg-red-50 text-red-700'],
@@ -363,10 +363,10 @@ export default function MonthlyBill() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Monthly Hostel Bill" subtitle="HEF · HCE · HEC · HMCH · HGCH · HTC · HRR · HSW · HELC" />
 
-      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-purple-100 flex-nowrap">
+      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {tabs.map(t=>(
           <button key={t.id} onClick={()=>setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-purple-50'}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
           </button>
         ))}

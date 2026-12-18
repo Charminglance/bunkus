@@ -73,10 +73,10 @@ export default function Feedback() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Hostel Feedback" subtitle="Rate your hostel experience monthly"/>
 
-      <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-purple-100 w-fit">
-        {isRole('student')&&<button onClick={()=>setTab('submit')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='submit'?'bg-primary-600 text-white':'text-gray-600 hover:bg-purple-50'}`}>Submit Feedback</button>}
-        {isRole('student')&&<button onClick={()=>setTab('my')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='my'?'bg-primary-600 text-white':'text-gray-600 hover:bg-purple-50'}`}>My Feedback</button>}
-        {isRole('warden','college_admin','super_admin')&&<button onClick={()=>setTab('view')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='view'?'bg-primary-600 text-white':'text-gray-600 hover:bg-purple-50'}`}>View Feedback</button>}
+      <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
+        {isRole('student')&&<button onClick={()=>setTab('submit')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='submit'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>Submit Feedback</button>}
+        {isRole('student')&&<button onClick={()=>setTab('my')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='my'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>My Feedback</button>}
+        {isRole('warden','college_admin','super_admin')&&<button onClick={()=>setTab('view')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='view'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>View Feedback</button>}
       </div>
 
       {tab==='submit'&&(

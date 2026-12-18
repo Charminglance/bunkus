@@ -7,7 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
-const COLORS = ['#a21caf','#e11d48','#0ea5e9','#f59e0b','#22c55e','#8b5cf6','#ec4899'];
+const COLORS = ['#1d4ed8','#dc2626','#0ea5e9','#f59e0b','#22c55e','#0f766e','#0e7490'];
 
 export default function Reports() {
   const [occupancy,  setOccupancy]  = useState(null);
@@ -103,11 +103,11 @@ export default function Reports() {
           <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><Users size={15} className="text-primary-500"/> Students by Department</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={dept} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3e8ff"/>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
               <XAxis type="number" tick={{ fontSize:11 }}/>
               <YAxis dataKey="_id" type="category" tick={{ fontSize:10 }} width={130}/>
               <Tooltip/>
-              <Bar dataKey="count" fill="#a21caf" radius={[0,4,4,0]}/>
+              <Bar dataKey="count" fill="#1d4ed8" radius={[0,4,4,0]}/>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -118,7 +118,7 @@ export default function Reports() {
           {feeMethodData.length===0?<p className="text-gray-400 text-center py-10 text-sm">No fee data for period</p>:(
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={feeMethodData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3e8ff"/>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
                 <XAxis dataKey="method" tick={{ fontSize:11 }}/>
                 <YAxis tickFormatter={v=>`₹${(v/1000).toFixed(0)}k`} tick={{ fontSize:11 }}/>
                 <Tooltip formatter={v=>[`₹${v.toLocaleString('en-IN')}`, 'Amount']}/>
@@ -159,13 +159,13 @@ export default function Reports() {
             <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><MessageSquareWarning size={15} className="text-rose-500"/> Complaints by Category</h3>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={complaints.byCategory.map(c=>({ category:c._id, count:c.count, urgent:c.urgent }))}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3e8ff"/>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
                 <XAxis dataKey="category" tick={{ fontSize:10 }}/>
                 <YAxis tick={{ fontSize:11 }}/>
                 <Tooltip/>
                 <Legend/>
-                <Bar dataKey="count" name="Total" fill="#a21caf" radius={[3,3,0,0]}/>
-                <Bar dataKey="urgent" name="Urgent" fill="#e11d48" radius={[3,3,0,0]}/>
+                <Bar dataKey="count" name="Total" fill="#1d4ed8" radius={[3,3,0,0]}/>
+                <Bar dataKey="urgent" name="Urgent" fill="#dc2626" radius={[3,3,0,0]}/>
               </BarChart>
             </ResponsiveContainer>
             {complaints.avgResolutionHours>0&&<p className="text-xs text-center text-gray-400 mt-2">Avg resolution time: <strong>{complaints.avgResolutionHours}h</strong></p>}

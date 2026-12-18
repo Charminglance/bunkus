@@ -3,10 +3,25 @@ name: Deploy to Azure VM
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -16,13 +31,60 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Run backend API tests
+        working-directory: backend
+        env:
+          MONGO_URI_TEST: mongodb://127.0.0.1:27017/hostel_mgmt_test
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
       # Build on the GitHub runner (more memory). The 1 GB Azure VM runs out
       # of memory during the Vite build.
       - name: Build frontend
         working-directory: frontend
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
+
+      - name: Save frontend build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hostel-frontend
+          path: frontend/dist
+          if-no-files-found: error
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    concurrency:
+      group: hostel-azure-production
+      cancel-in-progress: false
+    steps:
+      - name: Download verified frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: hostel-frontend
+          path: frontend/dist
+
+      - name: Deploy backend via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.AZURE_HOST }}
+          username: ${{ secrets.AZURE_USERNAME }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          script: |
+            set -e
+            cd /var/www/hostelos
+            git fetch origin main
+            git merge --ff-only ${{ github.sha }}
+            test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+            cd backend
+            npm ci --omit=dev --no-audit --no-fund
+            pm2 restart hostel-backend --update-env || pm2 start server.js --name hostel-backend
+            curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 2 http://127.0.0.1/api/health
 
       - name: Upload frontend build to server
         uses: appleboy/scp-action@master
@@ -34,17 +96,3 @@ jobs:
           target: "/var/www/hostelos/frontend/dist"
           strip_components: 2
           overwrite: true
-
-      - name: Deploy backend via SSH
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.AZURE_HOST }}
-          username: ${{ secrets.AZURE_USERNAME }}
-          key: ${{ secrets.AZURE_SSH_KEY }}
-          script: |
-            set -e
-            cd /var/www/hostelos
-            git pull origin main
-            cd backend
-            npm install --no-audit --no-fund
-            pm2 restart hostel-backend --update-env || pm2 start server.js --name hostel-backend

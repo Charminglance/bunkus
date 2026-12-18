@@ -205,7 +205,7 @@ export default function RoomRequests() {
               <button
                 onClick={handleRunAISmartAllocation}
                 disabled={runningAI}
-                className="flex items-center space-x-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm hover:opacity-90 disabled:opacity-50"
+                className="flex items-center space-x-2 bg-gradient-to-r from-slate-600 to-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm hover:opacity-90 disabled:opacity-50"
               >
                 <BedDouble size={16} />
                 <span>{runningAI ? 'Running AI Allocation...' : '🤖 AI Smart Allocation'}</span>

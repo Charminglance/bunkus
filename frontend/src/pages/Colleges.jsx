@@ -175,7 +175,7 @@ export default function Colleges() {
           {filtered.map(col => (
             <div key={col._id} className="card hover:shadow-card-hover transition-shadow border border-gray-100">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-rose-500 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-teal-600 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
                   {col.name?.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -247,10 +247,10 @@ export default function Colleges() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-purple-100 flex-nowrap">
+      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {TABS.map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-purple-50'}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>
             {t}
           </button>
         ))}
@@ -279,7 +279,7 @@ export default function Colleges() {
               ))}
             </div>
             <div className="grid grid-cols-3 gap-3">
-              <div className="card text-center bg-purple-50"><p className="text-2xl font-bold text-primary-700">{campuses.length}</p><p className="text-xs text-gray-500">Campuses</p></div>
+              <div className="card text-center bg-slate-50"><p className="text-2xl font-bold text-primary-700">{campuses.length}</p><p className="text-xs text-gray-500">Campuses</p></div>
               <div className="card text-center bg-blue-50"><p className="text-2xl font-bold text-blue-700">{hostels.length}</p><p className="text-xs text-gray-500">Hostels</p></div>
               <div className="card text-center bg-green-50"><p className="text-2xl font-bold text-green-700">{users.filter(u=>u.is_active).length}</p><p className="text-xs text-gray-500">Staff</p></div>
             </div>
@@ -341,7 +341,7 @@ export default function Colleges() {
               </tr></thead>
               <tbody>
                 {users.map(u => (
-                  <tr key={u._id} className="border-t border-gray-100 hover:bg-purple-50/30">
+                  <tr key={u._id} className="border-t border-gray-100 hover:bg-slate-50/30">
                     <td className="table-cell font-medium">{u.name}</td>
                     <td className="table-cell text-sm text-gray-500">{u.email}</td>
                     <td className="table-cell"><span className="badge badge-blue capitalize">{u.user_type?.replace('_',' ')}</span></td>

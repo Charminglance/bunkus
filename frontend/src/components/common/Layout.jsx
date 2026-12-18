@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Users, BedDouble, CalendarCheck, PlaneTakeoff,
   UtensilsCrossed, Wallet, MessageSquareWarning, UserCheck2,
   BarChart3, Brain, Building2, QrCode, User2, LogOut, Menu, X,
-  Bell, ChevronDown, Shield, ChefHat, FileText, Megaphone,
+  Bell, ChevronDown, ChefHat, FileText, Megaphone,
   Star, MapPin
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -41,7 +41,7 @@ const NAV = [
 const ROLE_META = {
   super_admin:    { label:'Super Admin',    color:'bg-violet-100 text-violet-700', dot:'bg-violet-500' },
   college_admin:  { label:'College Admin',  color:'bg-blue-100 text-blue-700',    dot:'bg-blue-500' },
-  warden:         { label:'Warden',         color:'bg-pink-100 text-pink-700',    dot:'bg-pink-500' },
+  warden:         { label:'Warden',         color:'bg-teal-100 text-teal-700',    dot:'bg-teal-500' },
   mess_admin:     { label:'Mess Admin',     color:'bg-amber-100 text-amber-700',  dot:'bg-amber-500' },
   staff:          { label:'Staff',          color:'bg-teal-100 text-teal-700',    dot:'bg-teal-500' },
   student:        { label:'Student',        color:'bg-green-100 text-green-700',  dot:'bg-green-500' },
@@ -70,19 +70,14 @@ export default function Layout() {
   const SidebarInner = () => (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-purple-100 flex-shrink-0">
-        <div className="w-9 h-9 bg-gradient-to-br from-primary-600 to-rose-500 rounded-xl flex items-center justify-center shadow-md flex-shrink-0">
-          <Shield size={18} className="text-white" />
-        </div>
-        <div>
-          <p className="font-display text-base font-bold text-gray-800 leading-tight">HostelOS</p>
-          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Management System</p>
-        </div>
+      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-slate-100 flex-shrink-0">
+        <img src="/hostelos-mark.png" alt="" width="36" height="36" className="shrink-0" />
+        <p className="text-base font-bold tracking-tight text-slate-900">HostelOS</p>
       </div>
 
       {/* College badge */}
       {user?.college_id && (
-        <div className="mx-3 mt-3 px-3 py-2 bg-gradient-to-r from-purple-50 to-rose-50 rounded-xl border border-purple-100 flex-shrink-0">
+        <div className="mx-3 mt-3 px-3 py-2 bg-gradient-to-r from-slate-50 to-teal-50 rounded-xl border border-slate-100 flex-shrink-0">
           <p className="text-[10px] text-gray-400 uppercase tracking-wider">Institution</p>
           <p className="text-xs font-semibold text-primary-700 truncate">{user.college_id?.name || 'Hostel'}</p>
         </div>
@@ -105,12 +100,12 @@ export default function Layout() {
       </nav>
 
       {/* User footer */}
-      <div className="border-t border-purple-100 p-3 flex-shrink-0">
+      <div className="border-t border-slate-100 p-3 flex-shrink-0">
         <div
-          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-purple-50 transition-colors cursor-pointer"
+          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
           onClick={() => { navigate('/profile'); setSidebarOpen(false); }}
         >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
             {user?.name?.charAt(0)?.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
@@ -128,7 +123,7 @@ export default function Layout() {
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50/80">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-56 bg-white border-r border-purple-100 flex-shrink-0 shadow-sm">
+      <aside className="hidden lg:flex flex-col w-56 bg-white border-r border-slate-100 flex-shrink-0 shadow-sm">
         <SidebarInner />
       </aside>
 
@@ -148,7 +143,7 @@ export default function Layout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Topbar */}
-        <header className="bg-white border-b border-purple-100 px-4 sm:px-6 flex items-center justify-between flex-shrink-0" style={{ height: '52px' }}>
+        <header className="bg-white border-b border-slate-100 px-4 sm:px-6 flex items-center justify-between flex-shrink-0" style={{ height: '52px' }}>
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-gray-500 hover:text-gray-700 mr-2">
             <Menu size={22} />
           </button>
@@ -174,7 +169,7 @@ export default function Layout() {
             {/* Notification bell */}
             <button
               onClick={openPanel}
-              className="relative w-9 h-9 bg-purple-50 hover:bg-purple-100 rounded-xl flex items-center justify-center text-gray-500 hover:text-primary-600 transition-colors"
+              className="relative w-9 h-9 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center text-gray-500 hover:text-primary-600 transition-colors"
             >
               <Bell size={17} />
               {unreadCount > 0 && (
@@ -188,9 +183,9 @@ export default function Layout() {
             <div className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-purple-50 transition-colors"
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-50 transition-colors"
               >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white text-xs font-bold">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-xs font-bold">
                   {user?.name?.charAt(0)?.toUpperCase()}
                 </div>
                 <span className="hidden sm:block text-sm font-medium text-gray-700 max-w-[110px] truncate">{user?.name}</span>
@@ -201,7 +196,7 @@ export default function Layout() {
                 <div className="absolute right-0 top-10 w-44 bg-white border border-gray-100 rounded-2xl shadow-xl z-50 py-2 animate-slide-in">
                   <button
                     onClick={() => { navigate('/profile'); setUserMenuOpen(false); }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-purple-50 hover:text-primary-700"
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-slate-50 hover:text-primary-700"
                   >
                     <User2 size={14} /> Profile
                   </button>

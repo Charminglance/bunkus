@@ -53,7 +53,7 @@ router.post('/', requireCompleteProfile, upload.complaint.array('images', 3), as
     const student = await Student.findById(student_id);
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
-    const images   = req.files ? req.files.map(f => f.path.replace(/\\/g, '/')) : [];
+    const images   = (req.files || []).map(upload.relativePath);
     const priority = AUTO_PRIORITY[req.body.category] || 'medium';
 
     const complaint = await Complaint.create({

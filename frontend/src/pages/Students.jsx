@@ -95,7 +95,7 @@ export default function Students() {
   const columns = [
     { key:'user_id', label:'Student', render:(u,row)=>(
       <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
           {u?.name?.charAt(0)?.toUpperCase()}
         </div>
         <div><p className="text-sm font-semibold">{u?.name}</p><p className="text-xs text-gray-400">{row.reg_no}</p></div>
@@ -256,7 +256,7 @@ export default function Students() {
 
           <div>
             <label className="label">Upload Filled Excel File</label>
-            <div className="border-2 border-dashed border-purple-200 rounded-xl p-6 text-center cursor-pointer hover:border-primary-400 transition-colors"
+            <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center cursor-pointer hover:border-primary-400 transition-colors"
               onClick={()=>fileRef.current?.click()}>
               <Upload size={24} className="mx-auto text-gray-300 mb-2"/>
               {importFile

@@ -4,6 +4,7 @@ const QRCode = require('qrcode');
 const XLSX = require('xlsx');
 const path = require('path');
 const fs = require('fs');
+const { isValidObjectId } = require('mongoose');
 const { Student, Parent, EmergencyContact, StudentDocument, StudentMedical, DisciplinaryRecord } = require('../models/Student');
 const { RoomAllocation, RoomRequest, HostelHistory } = require('../models/Allocation');
 const { Room, Bed } = require('../models/Infrastructure');
@@ -114,37 +115,52 @@ const SELF_EDITABLE_FIELDS = ['course', 'department', 'year', 'blood_group', 'do
 
 const loadOwnStudent = async (req) => Student.findOne({ user_id: req.user._id });
 
+const canAccessDocument = (req, student) => {
+  if (req.user.user_type === 'student') return student.user_id?.equals(req.user._id);
+  if (req.user.user_type === 'super_admin') return true;
+  return ['college_admin', 'warden'].includes(req.user.user_type)
+    && Boolean(req.college_id && student.college_id?.equals(req.college_id));
+};
+
+const uploadsDir = path.resolve(__dirname, '..', 'uploads');
+
 router.get('/documents/:docId/download', async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.docId)) {
+      return res.status(404).json({ success: false, message: 'Document not found' });
+    }
     const doc = await StudentDocument.findById(req.params.docId);
     if (!doc) return res.status(404).json({ success: false, message: 'Document not found' });
 
     const student = await Student.findById(doc.student_id);
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
-    if (req.user.user_type === 'student') {
-      if (student.user_id.toString() !== req.user._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized to download this document' });
-      }
-    } else if (req.user.user_type === 'super_admin') {
-      // Super admin can access all colleges.
-    } else if (!['college_admin', 'warden'].includes(req.user.user_type)) {
-      return res.status(403).json({ success: false, message: 'Not authorized to download this document' });
-    } else if (req.college_id && doc.college_id?.toString() !== req.college_id.toString()) {
+    if (!canAccessDocument(req, student)
+        || (req.user.user_type !== 'super_admin' && !doc.college_id?.equals(student.college_id))) {
       return res.status(403).json({ success: false, message: 'Not authorized to download this document' });
     }
 
-    const uploadsDir = path.resolve(__dirname, '..', 'uploads');
-    const absolutePath = path.resolve(__dirname, '..', doc.file_path);
+    const absolutePath = path.resolve(__dirname, '..', doc.file_path.replace(/\\/g, '/'));
     if (!absolutePath.startsWith(uploadsDir + path.sep)) {
       return res.status(400).json({ success: false, message: 'Invalid document path' });
     }
-    if (!fs.existsSync(absolutePath)) {
+    const realUploadsDir = await fs.promises.realpath(uploadsDir);
+    const realFile = await fs.promises.realpath(absolutePath);
+    if (!realFile.startsWith(realUploadsDir + path.sep)) {
+      return res.status(400).json({ success: false, message: 'Invalid document path' });
+    }
+    if (!(await fs.promises.stat(realFile)).isFile()) {
       return res.status(404).json({ success: false, message: 'Document file not found' });
     }
 
-    res.download(absolutePath, doc.original_name || path.basename(absolutePath));
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+    res.set('Cache-Control', 'private, no-store');
+    res.download(realFile, doc.original_name || path.basename(absolutePath));
+  } catch (err) {
+    if (['ENOENT', 'ENOTDIR'].includes(err.code)) {
+      return res.status(404).json({ success: false, message: 'Document file not found' });
+    }
+    res.status(500).json({ success: false, message: 'Unable to download document' });
+  }
 });
 
 router.get('/me/profile', async (req, res) => {
@@ -227,7 +243,7 @@ router.post('/me/documents', upload.single('file'), async (req, res) => {
     if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });
     const doc = await StudentDocument.create({
       student_id: student._id, college_id: student.college_id,
-      doc_type: req.body.doc_type || 'aadhaar', file_path: req.file.path, original_name: req.file.originalname,
+      doc_type: req.body.doc_type || 'aadhaar', file_path: upload.relativePath(req.file), original_name: req.file.originalname,
     });
     res.status(201).json({ success: true, data: doc });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -418,25 +434,25 @@ router.get('/:id/qr', async (req, res) => {
 });
 
 // ── Upload document (staff, or the student for their own record) ────────────
-router.post('/:id/documents', upload.single('file'), async (req, res) => {
+router.post('/:id/documents', async (req, res, next) => {
   try {
     const student = await Student.findById(req.params.id);
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
-    if (req.user.user_type === 'student') {
-      if (student.user_id.toString() !== req.user._id.toString()) {
-        return res.status(403).json({ success: false, message: 'Not authorized' });
-      }
-    } else if (!['super_admin', 'college_admin', 'warden'].includes(req.user.user_type)) {
-      return res.status(403).json({ success: false, message: 'Not authorized' });
-    } else if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
+    if (!canAccessDocument(req, student)) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
+    res.locals.documentStudent = student;
+    next();
+  } catch (err) { next(err); }
+}, upload.single('file'), async (req, res) => {
+  try {
+    const student = res.locals.documentStudent;
     if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });
     const doc = await StudentDocument.create({
       student_id: req.params.id,
       college_id: student.college_id,
       doc_type: req.body.doc_type,
-      file_path: req.file.path,
+      file_path: upload.relativePath(req.file),
       original_name: req.file.originalname
     });
     res.status(201).json({ success: true, data: doc });
@@ -482,12 +498,16 @@ router.post('/:id/disciplinary', authorize('super_admin', 'college_admin', 'ward
 // ── Bulk import students via Excel ───────────────────────────────────────────
 router.post('/bulk-import', authorize('super_admin', 'college_admin'), upload.single('file'), async (req, res) => {
   try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });
     const workbook = XLSX.readFile(req.file.path);
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(sheet);
 
     const results = { success: 0, failed: 0, errors: [] };
-    const effectiveCollegeId = req.body.college_id || req.college_id;
+    const effectiveCollegeId = req.college_id;
+    if (!isValidObjectId(effectiveCollegeId)) {
+      return res.status(400).json({ success: false, message: 'Select a college before importing students' });
+    }
 
     for (const row of rows) {
       try {
@@ -497,7 +517,7 @@ router.post('/bulk-import', authorize('super_admin', 'college_admin'), upload.si
           password: row.reg_no, user_type: 'student'
         });
         const qr_code = await QRCode.toDataURL(JSON.stringify({ student_id: user._id, reg_no: row.reg_no }));
-        await Student.create({ user_id: user._id, college_id: effectiveCollegeId, ...row, qr_code });
+        await Student.create({ ...row, user_id: user._id, college_id: effectiveCollegeId, qr_code });
         results.success++;
       } catch (e) {
         results.failed++;

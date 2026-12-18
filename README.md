@@ -146,7 +146,7 @@ npm run build
 
 ## Deployment
 
-Pushes to `main` trigger the GitHub Actions workflow. The workflow builds the frontend, copies it to the server, pulls backend changes, installs backend packages, and restarts the PM2 process.
+GitHub Actions runs the backend API suite against an isolated MongoDB service and builds the frontend for pull requests and pushes to `main`. After both checks pass on `main`, it updates the Azure backend, checks API health, and uploads the verified frontend build.
 
 Live details:
 
@@ -154,7 +154,21 @@ Live details:
 - API health: http://172.198.141.214/api/health
 - Server folder: `/var/www/hostelos`
 - Backend process: `hostel-backend`
-- Nginx serves `frontend/dist` and proxies `/api` and `/uploads`
+- Nginx serves `frontend/dist`, proxies `/api`, and exposes only complaint photos under `/uploads/complaints/`.
+
+Keep these upload locations in the active Nginx site:
+
+```nginx
+location /uploads/complaints/ {
+    alias /var/www/hostelos/backend/uploads/complaints/;
+}
+
+location /uploads/ {
+    return 404;
+}
+```
+
+Validate and apply changes with `sudo nginx -t && sudo systemctl reload nginx`.
 
 After a push, wait about one to two minutes and check the health endpoint. If the deploy fails, check the GitHub Actions run or server logs with `pm2 logs hostel-backend`.
 
@@ -165,7 +179,7 @@ After a push, wait about one to two minutes and check the health endpoint. If th
 - College data is scoped by `college_id`.
 - Students can only access their own records.
 - Secrets stay in environment files and are not stored in Git.
-- Uploaded files are served through Nginx.
+- Student documents use an authenticated download endpoint and disable download caching. Complaint photo links are public.
 
 ## Contributing
 

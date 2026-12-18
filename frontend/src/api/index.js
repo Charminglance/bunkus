@@ -14,7 +14,11 @@ api.interceptors.request.use(config => {
 });
 
 api.interceptors.response.use(res => res, err => {
-  if (err.response?.status === 401) { localStorage.clear(); window.location.href = '/login'; }
+  if (err.response?.status === 401 && err.config?.url !== '/auth/login') {
+    localStorage.removeItem('token');
+    localStorage.removeItem('superAdminCollegeId');
+    if (window.location.pathname !== '/login') window.location.assign('/login');
+  }
   return Promise.reject(err);
 });
 
@@ -220,7 +224,6 @@ export const studentDetailAPI = {
   updateMedical: (id, d) => api.put(`/students/${id}/medical`, d),
   addDisciplinary:(id, d) => api.post(`/students/${id}/disciplinary`, d),
   uploadDoc:     (id, fd) => api.post(`/students/${id}/documents`, fd, { headers:{ 'Content-Type':'multipart/form-data' } }),
-  downloadDoc:   (docId) => api.get(`/students/documents/${docId}/download`, { responseType: 'blob' }),
 };
 
 export const leaveExtraAPI = {

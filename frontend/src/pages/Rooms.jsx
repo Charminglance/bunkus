@@ -78,7 +78,7 @@ export default function Rooms() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: 'Total Beds', value: total, color: 'bg-purple-100 text-purple-700' },
+          { label: 'Total Beds', value: total, color: 'bg-slate-100 text-slate-700' },
           { label: 'Occupied', value: occupied, color: 'bg-rose-100 text-rose-700' },
           { label: 'Vacant', value: total - occupied, color: 'bg-green-100 text-green-700' },
           { label: 'Occupancy', value: `${total ? ((occupied / total) * 100).toFixed(0) : 0}%`, color: 'bg-blue-100 text-blue-700' },
@@ -147,10 +147,10 @@ export default function Rooms() {
         {selectedRoom && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Hostel</p><p className="font-semibold">{selectedRoom.hostel_id?.name || '—'}</p></div>
-              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Block / Floor</p><p className="font-semibold">{selectedRoom.block_id?.name || '—'} · Floor {selectedRoom.floor_no}</p></div>
-              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Room Type</p><p className="font-semibold">{selectedRoom.room_type_id?.name || '—'}</p></div>
-              <div className="bg-purple-50 rounded-xl p-3"><p className="text-xs text-gray-400">Occupancy</p><p className="font-semibold">{selectedRoom.occupied}/{selectedRoom.capacity} · <span className="capitalize">{selectedRoom.status}</span></p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Hostel</p><p className="font-semibold">{selectedRoom.hostel_id?.name || '—'}</p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Block / Floor</p><p className="font-semibold">{selectedRoom.block_id?.name || '—'} · Floor {selectedRoom.floor_no}</p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Room Type</p><p className="font-semibold">{selectedRoom.room_type_id?.name || '—'}</p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Occupancy</p><p className="font-semibold">{selectedRoom.occupied}/{selectedRoom.capacity} · <span className="capitalize">{selectedRoom.status}</span></p></div>
             </div>
 
             <div>
@@ -162,7 +162,7 @@ export default function Rooms() {
                   {selectedRoom.occupants.map(o => (
                     <div key={o._id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl p-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                           {o.name?.charAt(0)?.toUpperCase() || '?'}
                         </div>
                         <div className="min-w-0">

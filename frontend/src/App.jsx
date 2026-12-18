@@ -130,7 +130,7 @@ export default function App() {
           <AppRoutes />
           <Toaster position="top-right" toastOptions={{
             style: { fontFamily: 'Outfit,sans-serif', fontSize: '14px', borderRadius: '12px' },
-            success: { iconTheme: { primary: '#a21caf', secondary: '#fff' } },
+            success: { iconTheme: { primary: '#1d4ed8', secondary: '#fff' } },
             error: { duration: 5000 },
           }} />
         </BrowserRouter>

@@ -19,7 +19,7 @@ const TYPE_COLOR = {
   leave_rejected: 'bg-red-50 border-red-200',
   leave_late_return: 'bg-orange-50 border-orange-200',
   outing_overdue: 'bg-orange-50 border-orange-200',
-  ai_flag: 'bg-purple-50 border-purple-200',
+  ai_flag: 'bg-slate-50 border-slate-200',
   fine_imposed: 'bg-red-50 border-red-200',
   complaint_raised: 'bg-yellow-50 border-yellow-200',
 };
@@ -41,9 +41,9 @@ export default function NotificationPanel() {
       <div className="fixed inset-0 z-40 bg-black/20" onClick={closePanel} />
 
       {/* Panel */}
-      <div className="fixed right-0 top-0 h-full w-full sm:w-96 bg-white shadow-2xl z-50 flex flex-col animate-slide-in border-l border-purple-100">
+      <div className="fixed right-0 top-0 h-full w-full sm:w-96 bg-white shadow-2xl z-50 flex flex-col animate-slide-in border-l border-slate-100">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0 bg-gradient-to-r from-purple-50 to-rose-50">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0 bg-gradient-to-r from-slate-50 to-teal-50">
           <div className="flex items-center gap-2.5">
             <Bell size={18} className="text-primary-600" />
             <h2 className="font-semibold text-gray-800">Notifications</h2>
@@ -53,7 +53,7 @@ export default function NotificationPanel() {
           </div>
           <div className="flex items-center gap-2">
             {unreadCount > 0 && (
-              <button onClick={markAll} className="text-xs text-primary-600 hover:text-primary-800 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-purple-100 transition-colors">
+              <button onClick={markAll} className="text-xs text-primary-600 hover:text-primary-800 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors">
                 <CheckCheck size={13} /> Mark all read
               </button>
             )}
@@ -67,7 +67,7 @@ export default function NotificationPanel() {
         <div className="flex-1 overflow-y-auto">
           {loading && (
             <div className="flex justify-center py-10">
-              <div className="w-6 h-6 rounded-full border-3 border-purple-200 border-t-primary-600 animate-spin" />
+              <div className="w-6 h-6 rounded-full border-3 border-slate-200 border-t-primary-600 animate-spin" />
             </div>
           )}
 
@@ -82,7 +82,7 @@ export default function NotificationPanel() {
           <div className="divide-y divide-gray-50">
             {notifications.map(n => (
               <div key={n._id}
-                className={`flex gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors border-l-4 ${!n.read ? 'bg-purple-50/40 border-l-primary-400' : 'border-l-transparent'} ${TYPE_COLOR[n.type] || ''}`}
+                className={`flex gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors border-l-4 ${!n.read ? 'bg-slate-50/40 border-l-primary-400' : 'border-l-transparent'} ${TYPE_COLOR[n.type] || ''}`}
                 onClick={() => handleClick(n)}>
                 <span className="text-xl flex-shrink-0 mt-0.5">{TYPE_ICON[n.type] || '📬'}</span>
                 <div className="flex-1 min-w-0">

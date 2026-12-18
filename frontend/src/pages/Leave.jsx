@@ -11,7 +11,7 @@ function ReviewForm({ leave, onReview }) {
   const [rejReason, setRejReason] = useState('');
   return (
     <div className="space-y-4">
-      <div className="bg-purple-50 rounded-xl p-4 space-y-1.5 text-sm">
+      <div className="bg-slate-50 rounded-xl p-4 space-y-1.5 text-sm">
         <p className="font-semibold">{leave.student_id?.user_id?.name} ({leave.student_id?.reg_no})</p>
         <p className="capitalize"><strong>Type:</strong> {leave.leave_type?.replace('_',' ')}</p>
         <p><strong>Reason:</strong> {leave.reason}</p>

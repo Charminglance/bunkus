@@ -94,9 +94,9 @@ function GateQRTab({ hostels }) {
           <div className="relative inline-flex justify-center">
             <svg className="absolute top-2 right-2 w-7 h-7 -rotate-90" viewBox="0 0 28 28">
               <circle cx="14" cy="14" r="11" stroke="#e9d5ff" strokeWidth="3" fill="none"/>
-              <circle cx="14" cy="14" r="11" stroke="#a21caf" strokeWidth="3" fill="none" strokeDasharray={`${2*Math.PI*11}`} strokeDashoffset={`${2*Math.PI*11*(1-pct/100)}`} strokeLinecap="round"/>
+              <circle cx="14" cy="14" r="11" stroke="#1d4ed8" strokeWidth="3" fill="none" strokeDasharray={`${2*Math.PI*11}`} strokeDashoffset={`${2*Math.PI*11*(1-pct/100)}`} strokeLinecap="round"/>
             </svg>
-            <img src={qrData.qr_image} alt="Gate QR" className="w-64 h-64 rounded-2xl shadow-lg border-4 border-purple-100" />
+            <img src={qrData.qr_image} alt="Gate QR" className="w-64 h-64 rounded-2xl shadow-lg border-4 border-slate-100" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -342,7 +342,7 @@ function SheetTab({ hostels }) {
             </thead>
             <tbody>
               {sheet.map(row => (
-                <tr key={row.student._id} className="border-t border-gray-100 hover:bg-purple-50/30">
+                <tr key={row.student._id} className="border-t border-gray-100 hover:bg-slate-50/30">
                   <td className="table-cell sticky left-0 bg-white font-mono">{row.student.reg_no}</td>
                   <td className="table-cell sticky left-16 bg-white font-medium">{row.student.name}</td>
                   <td className="table-cell text-gray-500">{row.student.department}</td>
@@ -421,7 +421,7 @@ function GateLogsTab({ hostels }) {
               <tbody>
                 {logs.length === 0 && <tr><td colSpan={5} className="table-cell text-center text-gray-400 py-10">No gate logs for this filter</td></tr>}
                 {logs.map(log => (
-                  <tr key={log._id} className="border-t border-gray-100 hover:bg-purple-50/30">
+                  <tr key={log._id} className="border-t border-gray-100 hover:bg-slate-50/30">
                     <td className="table-cell">
                       <p className="text-sm font-medium">{log.student_id?.user_id?.name}</p>
                       <p className="text-xs text-gray-400">{log.student_id?.reg_no}</p>
@@ -554,10 +554,10 @@ export default function Attendance() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Attendance" subtitle="Gate QR · Roll Call · Sheets · Export" />
 
-      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-purple-100 flex-nowrap">
+      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {tabs.map(t=>(
           <button key={t.id} onClick={()=>setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-purple-50'}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
           </button>
         ))}

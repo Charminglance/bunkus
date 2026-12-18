@@ -211,7 +211,7 @@ export default function Outings() {
       <Modal open={!!showReview} onClose={()=>setShowReview(null)} title="Review Outing Request" size="sm">
         {showReview && (
           <div className="space-y-4">
-            <div className="bg-purple-50 rounded-xl p-4 space-y-1.5 text-sm">
+            <div className="bg-slate-50 rounded-xl p-4 space-y-1.5 text-sm">
               <p className="font-semibold">{showReview.student_id?.user_id?.name} ({showReview.student_id?.reg_no})</p>
               <p><strong>Destination:</strong> {showReview.destination}</p>
               <p><strong>Purpose:</strong> {showReview.purpose}</p>

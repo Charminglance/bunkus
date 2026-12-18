@@ -24,9 +24,11 @@ export default function Complaints() {
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [showUpdate, setShowUpdate] = useState(null);
+  const [showDetails, setShowDetails] = useState(null);
   const [showRate, setShowRate] = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [form, setForm] = useState({ category: 'maintenance', title: '', description: '' });
+  const [photos, setPhotos] = useState([]);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -34,6 +36,7 @@ export default function Complaints() {
     setLoading(true);
     complaintAPI.list(statusFilter ? { status: statusFilter } : {})
       .then(r => setComplaints(r.data.data))
+      .catch(() => toast.error('Could not load complaints'))
       .finally(() => setLoading(false));
     if (isRole('warden', 'college_admin', 'super_admin', 'mess_admin')) {
       complaintAPI.stats().then(r => setStats(r.data.data)).catch(() => {});
@@ -49,12 +52,14 @@ export default function Complaints() {
     setErrorMsg('');
     const fd = new FormData();
     Object.entries(form).forEach(([k, v]) => fd.append(k, v));
+    photos.forEach(photo => fd.append('images', photo));
     // No priority field — auto-assigned by backend
     try {
       await complaintAPI.create(fd);
       toast.success('Complaint raised successfully!');
       setShowAdd(false);
       setForm({ category: 'maintenance', title: '', description: '' });
+      setPhotos([]);
       fetch();
     } catch (err) {
       // Bug 1 fix: show clear error message
@@ -95,6 +100,7 @@ export default function Complaints() {
     { key: 'createdAt', label: 'Raised', render: v => <span className="text-xs text-gray-500">{format(new Date(v), 'dd MMM, HH:mm')}</span> },
     { key: '_id', label: '', render: (id, row) => (
       <div className="flex gap-1.5">
+        <button onClick={() => setShowDetails(row)} className="btn-secondary py-1.5 text-xs">View</button>
         {isRole('warden', 'college_admin', 'super_admin', 'mess_admin', 'staff') && row.status !== 'closed' && (
           <button onClick={() => setShowUpdate(row)} className="btn-secondary py-1.5 text-xs">Update</button>
         )}
@@ -143,7 +149,7 @@ export default function Complaints() {
       </div>
 
       {/* Raise Complaint Modal */}
-      <Modal open={showAdd} onClose={() => { setShowAdd(false); setErrorMsg(''); }} title="Raise a Complaint" size="md">
+      <Modal open={showAdd} onClose={() => { setShowAdd(false); setErrorMsg(''); setPhotos([]); }} title="Raise a Complaint" size="md">
         <form onSubmit={handleAdd} className="space-y-4">
           <ProfileGateNotice action="complaints" />
           {errorMsg && (
@@ -167,18 +173,54 @@ export default function Complaints() {
           <FormField label="Description" required>
             <textarea className="input" rows={4} required value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Describe the issue in detail, including room/block/location..." />
           </FormField>
+          <div>
+            <label htmlFor="complaint-photos" className="label">Photos (optional)</label>
+            <input id="complaint-photos" type="file" multiple accept="image/jpeg,image/png,image/gif"
+              aria-describedby="complaint-photo-help" className="input"
+              onChange={e => {
+                const selected = Array.from(e.target.files);
+                if (selected.length > 3) {
+                  toast.error('Choose up to three photos');
+                  e.target.value = '';
+                  setPhotos([]);
+                  return;
+                }
+                setPhotos(selected);
+              }} />
+            <p id="complaint-photo-help" className="mt-1 text-xs text-slate-600">
+              Up to three JPG, PNG, or GIF files. Anyone with a photo link can open it.
+            </p>
+          </div>
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => { setShowAdd(false); setErrorMsg(''); }} className="btn-secondary">Cancel</button>
+            <button type="button" onClick={() => { setShowAdd(false); setErrorMsg(''); setPhotos([]); }} className="btn-secondary">Cancel</button>
             <button type="submit" disabled={saving || blocked} className="btn-primary">{saving ? <Spinner size="sm" /> : <MessageSquareWarning size={15} />} Submit</button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={!!showDetails} onClose={() => setShowDetails(null)} title={showDetails?.title || 'Complaint'} size="md">
+        {showDetails && (
+          <div className="space-y-4">
+            <p className="whitespace-pre-wrap break-words text-sm text-slate-700">{showDetails.description}</p>
+            {showDetails.resolution_note && <p className="text-sm text-slate-600">{showDetails.resolution_note}</p>}
+            <div className="grid grid-cols-3 gap-2">
+              {(showDetails.images || [])
+                .filter(photo => /^uploads\/complaints\/(?:[a-f\d]{24}|general)\/[\w-]+\.(?:jpe?g|png|gif)$/i.test(photo))
+                .map((photo, index) => (
+                  <a key={photo} href={`/${photo}`} target="_blank" rel="noreferrer">
+                    <img src={`/${photo}`} alt={`Complaint photo ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
+                  </a>
+                ))}
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* Update Modal */}
       <Modal open={!!showUpdate} onClose={() => setShowUpdate(null)} title="Update Complaint" size="sm">
         {showUpdate && (
           <div className="space-y-4">
-            <div className="bg-purple-50 rounded-xl p-4 text-sm">
+            <div className="bg-slate-50 rounded-xl p-4 text-sm">
               <p className="font-semibold">{showUpdate.title}</p>
               <p className="text-gray-500 text-xs mt-1">{showUpdate.description}</p>
               <p className="text-xs text-gray-400 mt-1">Raised by {showUpdate.student_id?.user_id?.name}</p>
@@ -200,7 +242,7 @@ export default function Complaints() {
             <div className="flex justify-center gap-3">
               {[1,2,3,4,5].map(n => (
                 <button key={n} onClick={() => handleRate(n)}
-                  className="w-12 h-12 rounded-xl bg-purple-50 hover:bg-primary-600 hover:text-white text-gray-700 text-xl font-bold transition-all">
+                  className="w-12 h-12 rounded-xl bg-slate-50 hover:bg-primary-600 hover:text-white text-gray-700 text-xl font-bold transition-all">
                   {'⭐'.repeat(n).slice(0,1)}{n}
                 </button>
               ))}

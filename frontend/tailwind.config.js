@@ -5,17 +5,14 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#fdf4ff', 100: '#fae8ff', 200: '#f5d0fe',
-          300: '#f0abfc', 400: '#e879f9', 500: '#d946ef',
-          600: '#c026d3', 700: '#a21caf', 800: '#86198f', 900: '#701a75'
-        },
-        rose: {
-          50: '#fff1f2', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c'
+          50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe',
+          300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6',
+          600: '#1d4ed8', 700: '#1e40af', 800: '#1e3a8a', 900: '#172554'
         }
       },
       fontFamily: {
-        sans: ['Outfit', 'system-ui', 'sans-serif'],
-        display: ['"DM Serif Display"', 'Georgia', 'serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
         card: '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08)',

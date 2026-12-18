@@ -12,7 +12,7 @@ const TYPE_META = {
   mess:        { icon:'🍽️', color:'bg-amber-50 border-amber-200',  badge:'bg-amber-100 text-amber-700' },
   maintenance: { icon:'🔧', color:'bg-gray-50 border-gray-200',   badge:'bg-gray-100 text-gray-700' },
   holiday:     { icon:'🎉', color:'bg-green-50 border-green-200', badge:'bg-green-100 text-green-700' },
-  event:       { icon:'📅', color:'bg-purple-50 border-purple-200',badge:'bg-purple-100 text-purple-700' },
+  event:       { icon:'📅', color:'bg-slate-50 border-slate-200',badge:'bg-slate-100 text-slate-700' },
   fees:        { icon:'💳', color:'bg-rose-50 border-rose-200',   badge:'bg-rose-100 text-rose-700' },
 };
 
@@ -120,7 +120,7 @@ export default function Announcements() {
                   </div>
                   {isRole('warden','college_admin','super_admin','mess_admin') && (
                     <div className="flex gap-1.5 flex-shrink-0">
-                      <button onClick={()=>openEdit(ann)} className="text-gray-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-purple-50 transition-colors"><Edit size={14}/></button>
+                      <button onClick={()=>openEdit(ann)} className="text-gray-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-slate-50 transition-colors"><Edit size={14}/></button>
                       <button onClick={()=>handleDelete(ann._id)} className="text-gray-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition-colors"><Trash2 size={14}/></button>
                     </div>
                   )}

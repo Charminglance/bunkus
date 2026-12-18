@@ -85,7 +85,7 @@ export default function AIFlags() {
 
       {/* Smart Suggestions */}
       {suggestions.length > 0 && (
-        <div className="card bg-gradient-to-r from-purple-50 to-rose-50 border border-purple-200">
+        <div className="card bg-gradient-to-r from-slate-50 to-teal-50 border border-slate-200">
           <h3 className="text-sm font-semibold text-primary-700 mb-3 flex items-center gap-2">
             <Lightbulb size={16}/> AI Smart Suggestions
           </h3>

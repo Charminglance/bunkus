@@ -87,8 +87,8 @@ function DisplayQRView({ hostels }) {
               <p className="text-xs text-gray-400">Auto-refreshes</p>
             </div>
           </div>
-          <img src={qrData.qr_image} alt="Gate QR" className="w-64 h-64 rounded-2xl shadow-lg border-4 border-purple-100 mx-auto"/>
-          <p className="text-xs text-gray-400 bg-purple-50 rounded-xl px-3 py-2">📱 Students open their app → QR Scanner → scan this screen</p>
+          <img src={qrData.qr_image} alt="Gate QR" className="w-64 h-64 rounded-2xl shadow-lg border-4 border-slate-100 mx-auto"/>
+          <p className="text-xs text-gray-400 bg-slate-50 rounded-xl px-3 py-2">📱 Students open their app → QR Scanner → scan this screen</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-green-50 rounded-xl p-3 text-center">
               <p className="text-xl font-bold text-green-700">{liveCount.in}</p>
@@ -288,10 +288,10 @@ export default function QRScanner() {
   return (
     <div className="animate-fade-in space-y-5">
       <PageHeader title="QR System" subtitle="Reversed anti-cheat attendance — guard displays, students scan"/>
-      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-purple-100 flex-nowrap">
+      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {tabs.map(t=>(
           <button key={t.id} onClick={()=>setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-purple-50'}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
           </button>
         ))}

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### HostelOS brand, document privacy and deployment checks
+
+- Added a navy and teal theme and a HostelOS mark for sign-in, navigation, and the browser tab. Removed demo credential controls from the sign-in page.
+- Closed the document access gap for unassigned staff, moved staff upload authorization ahead of file writes, and replaced document links with authenticated download buttons.
+- Added complaint details and optional public photos. Restricted the public upload path in Azure Nginx to complaint photos.
+- Restored monthly billing workbook uploads and added backend API tests to the Azure deployment workflow.
+
 ### 2026-12-18 — README update
 
 - Replaced the short README with a complete project guide. It now covers the app purpose, features, roles, tech stack, folder layout, setup, environment variables, tests, deployment, security, and contribution steps.

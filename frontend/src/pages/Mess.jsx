@@ -100,7 +100,7 @@ function StudentMessView() {
                 const menuText = dayMenu?.[meal]?.menu_text;
 
                 return (
-                  <div key={meal} className={`rounded-xl p-3 border transition-all ${optedOut ? 'bg-gray-50 border-gray-200 opacity-60' : 'bg-white border-purple-100'}`}>
+                  <div key={meal} className={`rounded-xl p-3 border transition-all ${optedOut ? 'bg-gray-50 border-gray-200 opacity-60' : 'bg-white border-slate-100'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-1.5">
                         <span className="text-lg">{MEAL_ICONS[meal]}</span>
@@ -186,7 +186,7 @@ function MenuEditor() {
             </thead>
             <tbody>
               {days.map(date => (
-                <tr key={date} className={`border-t border-gray-100 ${date === new Date().toISOString().split('T')[0] ? 'bg-purple-50' : ''}`}>
+                <tr key={date} className={`border-t border-gray-100 ${date === new Date().toISOString().split('T')[0] ? 'bg-slate-50' : ''}`}>
                   <td className="table-cell">
                     <p className="text-xs font-bold text-gray-700">{format(new Date(date), 'EEE')}</p>
                     <p className="text-xs text-gray-400">{format(new Date(date), 'dd MMM')}</p>
@@ -224,10 +224,10 @@ export default function Mess() {
       <PageHeader title="Mess Management" subtitle={isRole('student') ? 'Your weekly menu & opt-outs' : 'Weekly menu editor'} />
 
       {tabs.length > 1 && (
-        <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-purple-100 w-fit">
+        <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`px-5 py-2 rounded-xl text-sm font-medium transition-all ${tab === t.id ? 'bg-primary-600 text-white shadow' : 'text-gray-600 hover:bg-purple-50'}`}>
+              className={`px-5 py-2 rounded-xl text-sm font-medium transition-all ${tab === t.id ? 'bg-primary-600 text-white shadow' : 'text-gray-600 hover:bg-slate-50'}`}>
               {t.label}
             </button>
           ))}

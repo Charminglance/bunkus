@@ -155,13 +155,13 @@ export default function MessAdmin() {
           <h3 className="text-sm font-semibold text-gray-700 mb-4">Today's Meal Breakdown</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f3e8ff" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis dataKey="meal" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Bar dataKey="Opted In" fill="#c4b5fd" radius={[3,3,0,0]} />
-              <Bar dataKey="Attended" fill="#a21caf" radius={[3,3,0,0]} />
-              <Bar dataKey="No Shows" fill="#f43f5e" radius={[3,3,0,0]} />
+              <Bar dataKey="Opted In" fill="#93c5fd" radius={[3,3,0,0]} />
+              <Bar dataKey="Attended" fill="#1d4ed8" radius={[3,3,0,0]} />
+              <Bar dataKey="No Shows" fill="#dc2626" radius={[3,3,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -183,7 +183,7 @@ export default function MessAdmin() {
 
           {qrData && (
             <div className="text-center space-y-2">
-              <img src={qrData.qr_image} alt="Mess QR" className="w-44 h-44 mx-auto rounded-xl border-4 border-purple-100 shadow" />
+              <img src={qrData.qr_image} alt="Mess QR" className="w-44 h-44 mx-auto rounded-xl border-4 border-slate-100 shadow" />
               <div className={`text-sm font-bold font-mono ${countdown < 30 ? 'text-red-500 animate-pulse' : 'text-gray-600'}`}>
                 Expires: {String(minutes).padStart(2,'0')}:{String(seconds).padStart(2,'0')}
               </div>

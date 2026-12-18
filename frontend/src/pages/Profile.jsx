@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { authAPI, studentAPI } from '../api';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { User2, Lock, Save, CheckCircle, Circle, Plus, Upload, FileText, Users, PhoneCall } from 'lucide-react';
+import DocumentDownload from "../components/common/DocumentDownload";
 import toast from 'react-hot-toast';
 import { STUDY_YEARS, BLOOD_GROUPS, COURSES, DEPARTMENTS, STATES, EMERGENCY_RELATIONS, withCurrent } from '../constants/options';
 
@@ -206,7 +207,7 @@ function StudentProfileSections() {
       <div className="card space-y-4">
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><Users size={15} /> Parent / Guardian</h3>
         {(profile.parents || []).map(p => (
-          <div key={p._id} className="bg-purple-50 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+          <div key={p._id} className="bg-slate-50 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
             <div><p className="text-xs text-gray-400">Name</p><p className="font-semibold">{p.name}</p></div>
             <div><p className="text-xs text-gray-400">Relation</p><p className="font-semibold capitalize">{p.relation}</p></div>
             <div><p className="text-xs text-gray-400">Phone</p><p className="font-semibold">{p.phone}</p></div>
@@ -263,10 +264,7 @@ function StudentProfileSections() {
       <div className="card space-y-4">
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><FileText size={15} /> ID Document</h3>
         {(profile.docs || []).map(d => (
-          <a key={d._id} href="#" onClick={async (e) => { e.preventDefault(); try { const res = await studentAPI.downloadDoc(d._id); const url = URL.createObjectURL(res.data); const a = document.createElement('a'); a.href = url; a.download = d.original_name || 'document'; a.click(); URL.revokeObjectURL(url); } catch { toast.error('Failed to download document'); } }} className="flex items-center gap-2.5 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors">
-            <FileText size={16} className="text-primary-500" />
-            <div className="min-w-0"><p className="text-xs font-semibold text-gray-700 capitalize">{d.doc_type?.replace('_', ' ')}</p><p className="text-xs text-gray-400 truncate">{d.original_name}</p></div>
-          </a>
+          <DocumentDownload key={d._id} file={d} />
         ))}
         {(profile.docs || []).length === 0 && (
           <form onSubmit={uploadDoc} className="space-y-3 bg-gray-50 rounded-xl p-4">
@@ -280,7 +278,7 @@ function StudentProfileSections() {
                 </select>
               </FormField>
               <FormField label="File" required>
-                <div className="border-2 border-dashed border-purple-200 rounded-xl p-2.5 text-center cursor-pointer hover:border-primary-400" onClick={() => fileRef.current?.click()}>
+                <div className="border-2 border-dashed border-slate-200 rounded-xl p-2.5 text-center cursor-pointer hover:border-primary-400" onClick={() => fileRef.current?.click()}>
                   {docFile ? <p className="text-xs font-semibold text-primary-600">{docFile.name}</p> : <p className="text-xs text-gray-400">Click to choose file</p>}
                   <input ref={fileRef} type="file" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" className="hidden" onChange={e => setDocFile(e.target.files[0])} />
                 </div>
@@ -340,7 +338,7 @@ export default function Profile() {
       {/* Profile card */}
       <div className="card">
         <div className="flex items-center gap-4 mb-6 pb-5 border-b border-gray-100">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-400 to-rose-400 flex items-center justify-center text-white text-2xl font-bold">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-2xl font-bold">
             {user?.name?.charAt(0)?.toUpperCase()}
           </div>
           <div>

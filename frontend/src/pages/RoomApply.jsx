@@ -134,7 +134,7 @@ export default function RoomApply() {
             {hostels.map(h => (
               <button key={h._id}
                 onClick={() => { set('preferred_hostel_id', h._id); set('preferred_room_id', ''); setStep(2); }}
-                className={`p-4 rounded-xl border-2 text-left transition-all hover:border-primary-400 ${form.preferred_hostel_id === h._id ? 'border-primary-500 bg-purple-50' : 'border-gray-200'}`}>
+                className={`p-4 rounded-xl border-2 text-left transition-all hover:border-primary-400 ${form.preferred_hostel_id === h._id ? 'border-primary-500 bg-slate-50' : 'border-gray-200'}`}>
                 <p className="font-semibold text-gray-800">{h.name}</p>
                 <p className="text-xs text-gray-500 capitalize mt-0.5">{h.gender} hostel · Capacity: {h.total_capacity}</p>
               </button>
@@ -163,7 +163,7 @@ export default function RoomApply() {
               {rooms.map(room => (
                 <button key={room._id}
                   onClick={() => set('preferred_room_id', room._id)}
-                  className={`p-3 rounded-xl border-2 text-center transition-all text-xs hover:border-primary-400 ${form.preferred_room_id === room._id ? 'border-primary-500 bg-purple-50' : 'border-gray-200'}`}>
+                  className={`p-3 rounded-xl border-2 text-center transition-all text-xs hover:border-primary-400 ${form.preferred_room_id === room._id ? 'border-primary-500 bg-slate-50' : 'border-gray-200'}`}>
                   <p className="font-bold text-gray-800 text-sm">#{room.room_number}</p>
                   <p className="text-gray-500 mt-0.5">{room.room_type_id?.name}</p>
                   <p className="text-green-600 font-semibold mt-0.5">{room.capacity - room.occupied} free</p>
@@ -212,7 +212,7 @@ export default function RoomApply() {
           </FormField>
 
           {/* Summary */}
-          <div className="bg-purple-50 rounded-xl p-4 space-y-1 text-sm border border-purple-100">
+          <div className="bg-slate-50 rounded-xl p-4 space-y-1 text-sm border border-slate-100">
             <p className="font-semibold text-gray-800 mb-2">{isChange ? 'Change Request Summary' : 'Application Summary'}</p>
             <p><strong>Hostel:</strong> {selectedHostel?.name}</p>
             {selectedRoom
