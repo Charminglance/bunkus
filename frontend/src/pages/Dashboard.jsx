@@ -50,6 +50,36 @@ function DashboardShortcut({ to, label, value, icon: Icon, tone }) {
 }
 
 // ─── Student Dashboard ────────────────────────────────────────────────────────
+const roomApplicationMessages = {
+  pending: 'Your application is waiting for the warden to review it.',
+  waitlisted: 'You’ll be notified when the warden updates your application.',
+  approved: 'The warden approved your application. Your room assignment will appear here.',
+  rejected: 'You can apply again for an available room.',
+  allocated: 'Contact the warden for your room assignment details.',
+};
+
+function RoomApplicationStatus({ application }) {
+  const preference = [
+    application.preferred_hostel_id?.name,
+    application.preferred_room_id?.room_number && `Room ${application.preferred_room_id.room_number}`,
+  ].filter(Boolean).join(' · ');
+
+  return (
+    <div className="rounded-xl border border-indigo-100 bg-indigo-50/80 p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h4 className="text-sm font-semibold text-slate-900">Room application</h4>
+        <StatusBadge status={application.status} />
+      </div>
+      {preference && <p className="mt-2 text-sm font-medium text-slate-800">{preference}</p>}
+      <p className="mt-1 text-sm text-slate-700">
+        {application.status === 'rejected' && application.rejection_reason
+          ? application.rejection_reason
+          : roomApplicationMessages[application.status]}
+      </p>
+    </div>
+  );
+}
+
 function StudentDashboard() {
   const navigate = useNavigate();
   const { canProceed } = useProfileGate();
@@ -57,7 +87,7 @@ function StudentDashboard() {
   const [invoices, setInvoices] = useState([]);
   const [leaves,   setLeaves]   = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  const [myApp,  setMyApp]   = useState(null);
+  const [myApp, setMyApp] = useState();
   const [rooms,  setRooms]   = useState([]);
   const [hostels, setHostels] = useState([]);
   const [selectedHostel, setSelectedHostel] = useState('');
@@ -71,14 +101,14 @@ function StudentDashboard() {
       leaveAPI.list(),
       announcementAPI.list({ limit: 4 }),
       hostelAPI.list(),
-      roomRequestAPI.listApps({ limit: 1 }).catch(() => ({ data: { data: [] } })),
+      roomRequestAPI.listApps({ limit: 1 }).then(res => res.data.data[0] ?? null).catch(() => undefined),
     ]).then(([me, inv, lv, ann, h, apps]) => {
       setProfile(me.data.data);
       setInvoices(inv.data.data.filter(i => i.status !== 'paid'));
       setLeaves(lv.data.data);
       setAnnouncements(ann.data.data.slice(0, 4));
       setHostels(h.data.data);
-      if (apps.data.data.length) setMyApp(apps.data.data[0]);
+      setMyApp(apps);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -93,6 +123,7 @@ function StudentDashboard() {
 
   const totalDue   = invoices.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - (invoice.paid_amount ?? 0)), 0);
   const hasRoom    = profile?.room_id;
+  const canApply = myApp === null || myApp?.status === 'rejected';
   const pendingLeaves = leaves.filter(l => l.status === 'pending').length;
 
   return (
@@ -137,6 +168,12 @@ function StudentDashboard() {
           )}
         </div>
 
+        {!hasRoom && myApp && <RoomApplicationStatus application={myApp} />}
+        {!hasRoom && myApp === undefined && (
+          <p role="status" className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+            We couldn’t load your room application status. Refresh the page to try again.
+          </p>
+        )}
         {hasRoom ? (
           <div className="grid gap-4 rounded-xl border border-indigo-100 bg-indigo-50/80 p-4 sm:grid-cols-[1fr_1fr] sm:items-center">
             <div>
@@ -151,13 +188,15 @@ function StudentDashboard() {
               </div>
             </div>
           </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
-              <BedDouble size={28} className="mx-auto text-gray-300 mb-2" />
-              <p className="text-sm text-gray-500">No room allocated yet</p>
-              <p className="text-xs text-gray-400">Browse available rooms below and apply</p>
-            </div>
+        ) : canApply && (
+          <div className={myApp ? 'mt-3 space-y-3' : 'space-y-3'}>
+            {!myApp && (
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
+                <BedDouble size={28} className="mx-auto text-gray-300 mb-2" />
+                <p className="text-sm text-gray-500">No room allocated yet</p>
+                <p className="text-xs text-gray-400">Browse available rooms below and apply</p>
+              </div>
+            )}
 
             {/* Room browser */}
             <select aria-label="Browse rooms by hostel" className="input" value={selectedHostel} onChange={e => setSelectedHostel(e.target.value)}>

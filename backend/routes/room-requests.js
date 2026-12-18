@@ -214,16 +214,20 @@ router.get('/applications', async (req, res) => {
     const filter = { college_id: req.college_id };
     if (req.query.status) filter.status = req.query.status;
     if (req.user.user_type === 'student') {
-      const s = await Student.findOne({ user_id: req.user._id });
-      if (s) filter.student_id = s._id;
+      if (!req.college_id) return res.json({ success: true, data: [] });
+      const student = await Student.findOne({ user_id: req.user._id, college_id: req.college_id });
+      if (!student) return res.json({ success: true, data: [] });
+      filter.student_id = student._id;
     }
-    const apps = await RoomApplication.find(filter)
+    const query = RoomApplication.find(filter)
       .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name phone' }, select: 'reg_no user_id' })
       .populate('preferred_hostel_id', 'name')
       .populate('preferred_room_type_id', 'name default_fee')
       .populate('preferred_room_id', 'room_number')
       .populate('reviewed_by', 'name')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 });
+    if (req.query.limit === '1') query.limit(1);
+    const apps = await query;
     res.json({ success: true, data: apps });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

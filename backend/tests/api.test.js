@@ -418,7 +418,13 @@ test('newly uploaded student document is downloadable by owner and authorized st
   }
 });
 
-test('room application submission uses the signed-in student profile', async () => {
+test('room application submission and status use the signed-in student profile', async () => {
+  await RoomApplication.create({
+    student_id: ctx.studentComplete._id,
+    college_id: ctx.collegeA._id,
+    status: 'rejected',
+    createdAt: new Date('2025-01-01'),
+  });
   const res = await request(app)
     .post('/api/room-requests/applications')
     .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
@@ -427,6 +433,22 @@ test('room application submission uses the signed-in student profile', async () 
   assert.equal(res.body.data.student_id, String(ctx.studentComplete._id));
   assert.equal(res.body.data.college_id, String(ctx.collegeA._id));
   assert.equal(res.body.data.preferred_room_id, String(ctx.room._id));
+
+  const latest = await request(app)
+    .get('/api/room-requests/applications?limit=1')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(latest.status, 200);
+  assert.equal(latest.body.data.length, 1);
+  assert.equal(latest.body.data[0]._id, res.body.data._id);
+  assert.equal(latest.body.data[0].status, 'pending');
+  assert.equal(latest.body.data[0].preferred_room_id.room_number, '101');
+
+  const unlinkedUser = await User.create({ college_id: ctx.collegeA._id, name: 'Unlinked student', email: 'unlinked@test.com', password: 'Password@1', user_type: 'student' });
+  const unlinkedList = await request(app)
+    .get('/api/room-requests/applications')
+    .set('Authorization', `Bearer ${tokenFor(unlinkedUser)}`);
+  assert.equal(unlinkedList.status, 200);
+  assert.deepEqual(unlinkedList.body.data, []);
 });
 
 test('room application submission rejects missing and out-of-college student records', async () => {
