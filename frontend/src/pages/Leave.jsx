@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { leaveAPI, attendanceAPI, leaveExtraAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner } from '../components/common/UI';
-import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
+import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileGate';
 import { PlaneTakeoff, Plus, Check, X, QrCode, Scan } from 'lucide-react';
 import { format, differenceInHours } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -46,8 +46,7 @@ function PassVerifier({ onResult }) {
 }
 
 export default function Leave() {
-  const { user, isRole, profileCompletion } = useAuth();
-  const blocked = isProfileBlocked(user, profileCompletion);
+  const { user, isRole } = useAuth();
   const [leaves,setLeaves]   = useState([]);
   const [loading,setLoading] = useState(true);
   const [statusFilter,setStatusFilter] = useState('');
@@ -57,17 +56,19 @@ export default function Leave() {
   const [showScan,setShowScan]     = useState(false);
   const [scanResult,setScanResult] = useState(null);
   const [saving,setSaving] = useState(false);
+  const { blocked, canProceed, handleProfileError } = useProfileGate(() => setShowApply(false));
   const [form,setForm] = useState({ leave_type:'home', reason:'', destination:'', contact_at_destination:'', start_datetime:'', end_datetime:'' });
 
   const fetch = () => { setLoading(true); leaveAPI.list(statusFilter?{status:statusFilter}:{}).then(r=>setLeaves(r.data.data)).finally(()=>setLoading(false)); };
   useEffect(()=>{ fetch(); },[statusFilter]);
 
   const handleApply = async e => {
-    e.preventDefault(); if(blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
+    e.preventDefault();
+    if (!canProceed()) return;
     if(!form.start_datetime||!form.end_datetime) return toast.error('Select dates');
     setSaving(true);
     try { await leaveAPI.apply(form); toast.success('Leave submitted'); setShowApply(false); setForm({leave_type:'home',reason:'',destination:'',contact_at_destination:'',start_datetime:'',end_datetime:''}); fetch(); }
-    catch(err){ toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
+    catch(err){ if (!handleProfileError(err)) toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
   const handleReview = async (status,rejection_reason) => {
@@ -105,7 +106,7 @@ export default function Leave() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Leave Management" subtitle={isRole('student')?'Apply & track your leaves':`${p} pending · ${a} approved`}
         actions={<div className="flex gap-2">
-          {isRole('student')&&<button onClick={()=>setShowApply(true)} className="btn-primary"><Plus size={16}/> Apply Leave</button>}
+          {isRole('student')&&<button onClick={() => { if (canProceed()) setShowApply(true); }} className="btn-primary"><Plus size={16}/> Apply Leave</button>}
           {isRole('security_guard','warden','college_admin','super_admin')&&<button onClick={()=>{setShowScan(true);setScanResult(null);}} className="btn-secondary"><Scan size={15}/> Verify Pass</button>}
         </div>} />
 
@@ -157,7 +158,7 @@ export default function Leave() {
 
       {/* Apply */}
       <Modal open={showApply} onClose={()=>setShowApply(false)} title="Apply for Leave" size="md">
-        <form onSubmit={handleApply} className="space-y-4">
+        <form onSubmit={handleApply} noValidate={blocked} className="space-y-4">
           <ProfileGateNotice action="leave requests" />
           <FormField label="Leave Type" required>
             <select className="input" required value={form.leave_type} onChange={e=>set('leave_type',e.target.value)}>
@@ -179,7 +180,7 @@ export default function Leave() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={()=>setShowApply(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving || blocked} className="btn-primary">{saving?<Spinner size="sm"/>:<PlaneTakeoff size={15}/>} Submit</button>
+            <button type="submit" disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:<PlaneTakeoff size={15}/>} Submit</button>
           </div>
         </form>
       </Modal>

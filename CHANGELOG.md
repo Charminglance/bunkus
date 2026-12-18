@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Student profile requirement
+
+- Blocked requests and feedback bring students to the profile progress banner, which explains the 100% requirement and links to their profile.
+
 ### Website copy
 
 - Simplified labels, instructions, notifications and receipts. Removed decorative emojis and replaced em dashes with plain language or clearer missing-value labels.

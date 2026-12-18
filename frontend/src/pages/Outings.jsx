@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { outingAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner } from '../components/common/UI';
-import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
+import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileGate';
 import { MapPin, Plus, Check, X, Navigation, Clock, CheckCircle, LogIn, LogOut } from 'lucide-react';
 import { format, differenceInMinutes } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -23,8 +23,7 @@ const STATUS_COLOR = {
 };
 
 export default function Outings() {
-  const { user, isRole, profileCompletion } = useAuth();
-  const blocked = isProfileBlocked(user, profileCompletion);
+  const { user, isRole } = useAuth();
   const [outings, setOutings]   = useState([]);
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading]   = useState(true);
@@ -33,6 +32,7 @@ export default function Outings() {
   const [statusFilter, setStatusFilter] = useState('');
   const [dateFilter, setDateFilter]     = useState(new Date().toISOString().split('T')[0]);
   const [saving, setSaving]   = useState(false);
+  const { blocked, canProceed, handleProfileError } = useProfileGate(() => setShowAdd(false));
   const [form, setForm] = useState({
     purpose:'', destination:'', destination_type:'library',
     expected_out:'', expected_return:'', assigned_staff_id:''
@@ -55,7 +55,7 @@ export default function Outings() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
+    if (!canProceed()) return;
     setSaving(true);
     try {
       await outingAPI.create(form);
@@ -63,7 +63,7 @@ export default function Outings() {
       setShowAdd(false);
       setForm({ purpose:'', destination:'', destination_type:'library', expected_out:'', expected_return:'', assigned_staff_id:'' });
       fetchAll();
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    } catch (err) { if (!handleProfileError(err)) toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
 
@@ -134,7 +134,7 @@ export default function Outings() {
   return (
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Outings" subtitle={`${pendingCount} pending · ${outCount} currently out`}
-        actions={isRole('student') && <button onClick={()=>setShowAdd(true)} className="btn-primary"><Plus size={16}/> Request Outing</button>} />
+        actions={isRole('student') && <button onClick={() => { if (canProceed()) setShowAdd(true); }} className="btn-primary"><Plus size={16}/> Request Outing</button>} />
 
       {/* Summary for staff */}
       {!isRole('student') && (
@@ -168,7 +168,7 @@ export default function Outings() {
 
       {/* Student: Request Outing */}
       <Modal open={showAdd} onClose={()=>setShowAdd(false)} title="Request Outing" size="md">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate={blocked} className="space-y-4">
           <ProfileGateNotice action="outing requests" />
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-700">
             Wait for approval from the warden or security before leaving. Staff at your destination will record your arrival.
@@ -202,7 +202,7 @@ export default function Outings() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={()=>setShowAdd(false)} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving || blocked} className="btn-primary">{saving?<Spinner size="sm"/>:<MapPin size={15}/>} Submit Request</button>
+            <button type="submit" disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:<MapPin size={15}/>} Submit Request</button>
           </div>
         </form>
       </Modal>

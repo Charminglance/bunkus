@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { dashboardAPI, announcementAPI, roomRequestAPI, feesAPI, leaveAPI, hostelAPI, roomAPI, studentAPI } from '../api';
 import { Spinner, StatusBadge } from '../components/common/UI';
+import { useProfileGate } from '../components/common/ProfileGate';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Brain, MessageSquareWarning, Users, CalendarCheck, UserCheck2, TrendingUp, RefreshCw, Building2 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -13,6 +14,7 @@ const PIE_COLORS = ['#1d4ed8','#dc2626','#0ea5e9','#f59e0b'];
 // ─── Student Dashboard ────────────────────────────────────────────────────────
 function StudentDashboard() {
   const navigate = useNavigate();
+  const { canProceed } = useProfileGate();
   const [profile, setProfile] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [leaves,   setLeaves]   = useState([]);
@@ -96,7 +98,7 @@ function StudentDashboard() {
             <BedDouble size={15} className="text-primary-500" /> My Room
           </h3>
           {hasRoom && (
-            <button onClick={() => navigate('/rooms/change')} className="text-xs text-primary-600 hover:underline">
+            <button onClick={() => { if (canProceed()) navigate('/rooms/change'); }} className="text-xs text-primary-600 hover:underline">
               Request a room change
             </button>
           )}
@@ -149,7 +151,7 @@ function StudentDashboard() {
               </>
             )}
 
-            <button onClick={() => navigate('/rooms/apply')} className="btn-primary w-full justify-center">
+            <button onClick={() => { if (canProceed()) navigate('/rooms/apply'); }} className="btn-primary w-full justify-center">
               <Plus size={14} /> Apply for a Room
             </button>
           </div>

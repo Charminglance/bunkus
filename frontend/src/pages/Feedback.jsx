@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { feedbackAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Spinner, FormField } from '../components/common/UI';
-import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
+import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileGate';
 import { Star, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CALENDAR_YEARS } from '../constants/options';
@@ -31,8 +31,7 @@ function StarRating({ value, onChange, name }) {
 }
 
 export default function Feedback() {
-  const { user, isRole, profileCompletion } = useAuth();
-  const blocked = isProfileBlocked(user, profileCompletion);
+  const { user, isRole } = useAuth();
   const [form, setForm] = useState({
     month: new Date().getMonth()+1, year: new Date().getFullYear(),
     rating_mess:0, rating_cleanliness:0, rating_maintenance:0, rating_security:0, rating_overall:0,
@@ -43,6 +42,7 @@ export default function Feedback() {
   const [allFeedbacks, setAllFeedbacks] = useState([]);
   const [averages, setAverages] = useState(null);
   const [saving, setSaving]   = useState(false);
+  const { blocked, canProceed, handleProfileError } = useProfileGate();
   const [tab, setTab]         = useState(isRole('student') ? 'submit' : 'view');
 
   const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -58,14 +58,14 @@ export default function Feedback() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
+    if (!canProceed()) return;
     if (!form.rating_overall) return toast.error('Please rate overall satisfaction');
     setSaving(true);
     try {
       await feedbackAPI.submit(form);
       toast.success('Feedback submitted');
       feedbackAPI.my().then(r=>setMyFeedbacks(r.data.data));
-    } catch(err) { toast.error(err.response?.data?.message||'Failed'); }
+    } catch(err) { if (!handleProfileError(err)) toast.error(err.response?.data?.message||'Failed'); }
     finally { setSaving(false); }
   };
 
@@ -74,7 +74,7 @@ export default function Feedback() {
       <PageHeader title="Hostel Feedback" subtitle="Rate your hostel experience monthly"/>
 
       <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
-        {isRole('student')&&<button onClick={()=>setTab('submit')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='submit'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>Submit Feedback</button>}
+        {isRole('student')&&<button onClick={() => { if (canProceed()) setTab('submit'); }} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='submit'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>Submit Feedback</button>}
         {isRole('student')&&<button onClick={()=>setTab('my')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='my'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>My Feedback</button>}
         {isRole('warden','college_admin','super_admin')&&<button onClick={()=>setTab('view')} className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${tab==='view'?'bg-primary-600 text-white':'text-gray-600 hover:bg-slate-50'}`}>View Feedback</button>}
       </div>
@@ -83,7 +83,7 @@ export default function Feedback() {
         <div className="card max-w-2xl">
           <h3 className="font-semibold text-gray-800 mb-1">Monthly Feedback Form</h3>
           <p className="text-xs text-gray-400 mb-5">Your feedback helps us improve. Ratings are used for quality audits.</p>
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} noValidate={blocked} className="space-y-5">
             <ProfileGateNotice action="feedback" />
             <div className="grid grid-cols-2 gap-3">
               <FormField label="Month">
@@ -121,7 +121,7 @@ export default function Feedback() {
               <input type="checkbox" checked={form.is_anonymous} onChange={e=>setForm(f=>({...f,is_anonymous:e.target.checked}))} className="rounded"/>
               <span className="text-sm text-gray-600">Submit anonymously</span>
             </label>
-            <button type="submit" disabled={saving || blocked} className="btn-primary w-full justify-center">
+            <button type="submit" disabled={saving} className="btn-primary w-full justify-center">
               {saving?<Spinner size="sm"/>:<Send size={15}/>} Submit Feedback for {MONTHS[form.month-1]} {form.year}
             </button>
           </form>

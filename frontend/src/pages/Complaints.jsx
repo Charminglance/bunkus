@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { complaintAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner, StatCard } from '../components/common/UI';
-import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
+import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileGate';
 import { MessageSquareWarning, Plus, CheckCircle, Clock, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -17,8 +17,7 @@ const AUTO_PRIORITY = {
 const PRIORITY_COLORS = { urgent: 'bg-red-100 text-red-700', high: 'bg-orange-100 text-orange-700', medium: 'bg-yellow-100 text-yellow-700', low: 'bg-gray-100 text-gray-600' };
 
 export default function Complaints() {
-  const { user, isRole, profileCompletion } = useAuth();
-  const blocked = isProfileBlocked(user, profileCompletion);
+  const { user, isRole } = useAuth();
   const [complaints, setComplaints] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +29,7 @@ export default function Complaints() {
   const [form, setForm] = useState({ category: 'maintenance', title: '', description: '' });
   const [photos, setPhotos] = useState([]);
   const [saving, setSaving] = useState(false);
+  const { blocked, canProceed, handleProfileError } = useProfileGate(() => setShowAdd(false));
   const [errorMsg, setErrorMsg] = useState('');
 
   const fetch = () => {
@@ -47,7 +47,7 @@ export default function Complaints() {
 
   const handleAdd = async (e) => {
     e.preventDefault();
-    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
+    if (!canProceed()) return;
     setSaving(true);
     setErrorMsg('');
     const fd = new FormData();
@@ -62,6 +62,7 @@ export default function Complaints() {
       setPhotos([]);
       fetch();
     } catch (err) {
+      if (handleProfileError(err)) return;
       // Bug 1 fix: show clear error message
       const msg = err.response?.data?.message || 'Failed to raise complaint';
       setErrorMsg(msg);
@@ -118,7 +119,7 @@ export default function Complaints() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Complaints" subtitle={`${openCount} open · ${resolvedCount} resolved`}
         actions={isRole('student') && (
-          <button onClick={() => setShowAdd(true)} className="btn-primary"><Plus size={16} /> Raise Complaint</button>
+          <button onClick={() => { if (canProceed()) setShowAdd(true); }} className="btn-primary"><Plus size={16} /> Raise Complaint</button>
         )} />
 
       {/* Stats for staff */}
@@ -150,7 +151,7 @@ export default function Complaints() {
 
       {/* Raise Complaint Modal */}
       <Modal open={showAdd} onClose={() => { setShowAdd(false); setErrorMsg(''); setPhotos([]); }} title="Raise a Complaint" size="md">
-        <form onSubmit={handleAdd} className="space-y-4">
+        <form onSubmit={handleAdd} noValidate={blocked} className="space-y-4">
           <ProfileGateNotice action="complaints" />
           {errorMsg && (
             <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">{errorMsg}</div>
@@ -193,7 +194,7 @@ export default function Complaints() {
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={() => { setShowAdd(false); setErrorMsg(''); setPhotos([]); }} className="btn-secondary">Cancel</button>
-            <button type="submit" disabled={saving || blocked} className="btn-primary">{saving ? <Spinner size="sm" /> : <MessageSquareWarning size={15} />} Submit</button>
+            <button type="submit" disabled={saving} className="btn-primary">{saving ? <Spinner size="sm" /> : <MessageSquareWarning size={15} />} Submit</button>
           </div>
         </form>
       </Modal>

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import NotificationPanel from './NotificationPanel';
@@ -52,10 +52,32 @@ export default function Layout() {
   const { user, logout, profileCompletion, selectedCollegeId, chooseCollege } = useAuth();
   const { unreadCount, openPanel }              = useNotifications();
   const navigate                                = useNavigate();
+  const location = useLocation();
+  const contentRef = useRef(null);
+  const profileNoticeRef = useRef(null);
+  const [profileAttempt, setProfileAttempt] = useState(null);
   const [sidebarOpen, setSidebarOpen]           = useState(false);
   const [userMenuOpen, setUserMenuOpen]         = useState(false);
   const [colleges, setColleges]                 = useState([]);
   const isSuperAdmin                            = user?.user_type === 'super_admin';
+  const activeAttempt = profileAttempt?.locationKey === location.key ? profileAttempt : null;
+  const completion = activeAttempt?.completion ?? profileCompletion;
+
+  const showProfileRequirement = (requiredCompletion) => {
+    setProfileAttempt({ locationKey: location.key, completion: requiredCompletion });
+  };
+
+  useEffect(() => {
+    setProfileAttempt(null);
+  }, [location.key]);
+
+  useEffect(() => {
+    if (!activeAttempt || !profileNoticeRef.current) return;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    contentRef.current?.scrollTo({ top: 0, behavior });
+    profileNoticeRef.current.focus({ preventScroll: true });
+    profileNoticeRef.current.scrollIntoView({ block: 'nearest', behavior });
+  }, [activeAttempt]);
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -214,27 +236,36 @@ export default function Layout() {
         </header>
 
         {/* Student profile completion bar */}
-        {user?.user_type === 'student' && profileCompletion && profileCompletion.percentage < 100 && (
-          <button
-            onClick={() => navigate('/profile')}
-            className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2 flex items-center gap-3 text-left flex-shrink-0 hover:bg-amber-100 transition-colors"
-            title="Complete your profile"
+        {user?.user_type === 'student' && completion && completion.percentage < 100 && (
+          <section
+            ref={profileNoticeRef}
+            tabIndex={-1}
+            aria-labelledby="profile-requirement-title"
+            aria-describedby="profile-requirement-description"
+            className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 border-b shrink-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-600 ${activeAttempt ? 'bg-amber-100 border-amber-400' : 'bg-amber-50 border-amber-200'}`}
           >
-            <span className="text-xs font-semibold text-amber-800 whitespace-nowrap">
-              Profile {profileCompletion.percentage}% complete
-            </span>
-            <div className="flex-1 h-2 bg-amber-200 rounded-full overflow-hidden max-w-md">
-              <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${profileCompletion.percentage}%` }} />
+            <div className="flex-1 min-w-[10rem] text-amber-950">
+              <h2 id="profile-requirement-title" className="text-sm font-semibold">Complete your profile first</h2>
+              <p id="profile-requirement-description" className="text-xs">
+                {activeAttempt ? 'This action requires a 100% complete profile.' : 'A 100% complete profile is required to submit requests and feedback.'}
+              </p>
             </div>
-            <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">
-              {profileCompletion.missing?.length || 0} item{profileCompletion.missing?.length === 1 ? '' : 's'} left. Complete profile
-            </span>
-          </button>
+            <div className="order-last sm:order-none w-full sm:w-32">
+              <p className="text-xs font-semibold text-amber-900">{completion.percentage}% complete</p>
+              <div role="progressbar" aria-label="Profile completion" aria-valuenow={completion.percentage} aria-valuemin={0} aria-valuemax={100}
+                className="mt-1 h-2 overflow-hidden rounded-full bg-amber-200">
+                <div className="h-full rounded-full bg-amber-600 transition-all" style={{ width: `${completion.percentage}%` }} />
+              </div>
+            </div>
+            <button type="button" onClick={() => navigate('/profile')} className="btn-secondary px-3 py-2">
+              Complete profile
+            </button>
+          </section>
         )}
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <Outlet />
+        <main ref={contentRef} className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <Outlet context={{ completion, showProfileRequirement }} />
         </main>
       </div>
 

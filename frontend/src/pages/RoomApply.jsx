@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { roomRequestAPI, hostelAPI, roomAPI, studentAPI } from '../api';
-import { useAuth } from '../context/AuthContext';
-import { ProfileGateNotice, isProfileBlocked } from '../components/common/ProfileGate';
+import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileGate';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { BedDouble, ArrowLeft, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -12,8 +11,7 @@ export default function RoomApply() {
   const navigate = useNavigate();
   const location = useLocation();
   const isChange = location.pathname.includes('/change');
-  const { user, profileCompletion } = useAuth();
-  const blocked = isProfileBlocked(user, profileCompletion);
+  const { canProceed, handleProfileError } = useProfileGate();
   const [hostels, setHostels]     = useState([]);
   const [rooms,   setRooms]       = useState([]);
   const [step,    setStep]        = useState(isChange ? 3 : 1); // 1=hostel, 2=room, 3=details
@@ -44,7 +42,7 @@ export default function RoomApply() {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const handleSubmit = async () => {
-    if (blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
+    if (!canProceed()) return;
     if (isChange) {
       if (!form.reason.trim()) return toast.error('Enter a reason for the room change');
       setSaving(true);
@@ -56,7 +54,7 @@ export default function RoomApply() {
         });
         setSubmitted(true);
         toast.success('Room change request sent to the warden');
-      } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+      } catch (err) { if (!handleProfileError(err)) toast.error(err.response?.data?.message || 'Failed'); }
       finally { setSaving(false); }
       return;
     }
@@ -66,7 +64,7 @@ export default function RoomApply() {
       await roomRequestAPI.submitApp(form);
       setSubmitted(true);
       toast.success('Room application sent to the warden');
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+    } catch (err) { if (!handleProfileError(err)) toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
 
@@ -133,7 +131,7 @@ export default function RoomApply() {
           <div className="grid grid-cols-1 gap-3">
             {hostels.map(h => (
               <button key={h._id}
-                onClick={() => { set('preferred_hostel_id', h._id); set('preferred_room_id', ''); setStep(2); }}
+                onClick={() => { if (!canProceed()) return; set('preferred_hostel_id', h._id); set('preferred_room_id', ''); setStep(2); }}
                 className={`p-4 rounded-xl border-2 text-left transition-all hover:border-primary-400 ${form.preferred_hostel_id === h._id ? 'border-primary-500 bg-slate-50' : 'border-gray-200'}`}>
                 <p className="font-semibold text-gray-800">{h.name}</p>
                 <p className="text-xs text-gray-500 capitalize mt-0.5">{h.gender} hostel · Capacity: {h.total_capacity}</p>
@@ -177,7 +175,7 @@ export default function RoomApply() {
 
           <div className="flex gap-3 justify-between pt-2">
             <button onClick={() => setStep(1)} className="btn-secondary">← Back</button>
-            <button onClick={() => setStep(3)} className="btn-primary">
+            <button onClick={() => { if (canProceed()) setStep(3); }} className="btn-primary">
               {form.preferred_room_id ? `Continue with Room #${selectedRoom?.room_number}` : 'Continue without preference →'}
             </button>
           </div>
@@ -224,7 +222,7 @@ export default function RoomApply() {
 
           <div className="flex gap-3 justify-between pt-2">
             <button onClick={() => setStep(2)} className="btn-secondary">← Back</button>
-            <button onClick={handleSubmit} disabled={saving || blocked} className="btn-primary">
+            <button onClick={handleSubmit} disabled={saving} className="btn-primary">
               {saving ? <Spinner size="sm" /> : <BedDouble size={15} />} {isChange ? 'Submit Change Request' : 'Submit Application'}
             </button>
           </div>
