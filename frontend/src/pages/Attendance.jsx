@@ -552,12 +552,12 @@ export default function Attendance() {
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="Attendance" subtitle="Gate QR · Roll Call · Sheets · Export" />
+      <PageHeader title="Attendance" subtitle={isRole('student') ? 'Your attendance and gate records' : 'Record roll call and manage gate check-ins'} />
 
-      <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
+      <div role="group" aria-label="Attendance views" className="flex gap-1.5 overflow-x-auto rounded-xl border border-sky-100 bg-white p-1.5">
         {tabs.map(t=>(
-          <button key={t.id} onClick={()=>setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>
+          <button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>setTab(t.id)}
+            className="workspace-filter whitespace-nowrap">
             {t.label}
           </button>
         ))}

@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Workspaces and daily operations
+
+- Rebuilt the dashboard around room availability, attendance, outstanding work and recent activity. Grouped navigation and gave the main workspaces their own accents, headers and controls.
+- Updated rooms, notices, attendance, leave, finance and complaints with clearer task-specific layouts and filters. Connected form labels to native inputs and added compact table loading and empty states.
+- Kept the illustrated sign-in scene as a short arrival sequence with reduced-motion support. Removed the playback button.
+
 ### Sign-in illustration and dashboard header
 
 - Added an illustrated campus to sign-in with a walking student, drifting clouds and glowing windows. The scene can be paused and follows the device's reduced-motion preference.

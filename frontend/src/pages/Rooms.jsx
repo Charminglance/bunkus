@@ -69,75 +69,68 @@ export default function Rooms() {
   // Occupancy summary
   const total = rooms.reduce((a, r) => a + r.capacity, 0);
   const occupied = rooms.reduce((a, r) => a + r.occupied, 0);
+  const occupancy = total ? Math.min(100, Math.round(occupied / total * 100)) : 0;
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="Rooms & Beds" subtitle={`${rooms.length} rooms · ${occupied}/${total} occupied`}
+      <PageHeader title="Rooms & Beds" subtitle={`${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'} · ${occupied}/${total} occupied`}
         actions={<button onClick={() => setShowAdd(true)} className="btn-primary"><Plus size={16} /> Add Room</button>} />
 
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { label: 'Total Beds', value: total, color: 'bg-slate-100 text-slate-700' },
-          { label: 'Occupied', value: occupied, color: 'bg-rose-100 text-rose-700' },
-          { label: 'Vacant', value: total - occupied, color: 'bg-green-100 text-green-700' },
-          { label: 'Occupancy', value: `${total ? ((occupied / total) * 100).toFixed(0) : 0}%`, color: 'bg-blue-100 text-blue-700' },
-        ].map(s => (
-          <div key={s.label} className="card text-center">
-            <p className={`text-2xl font-bold ${s.color} rounded-xl px-3 py-1 inline-block mb-1`}>{s.value}</p>
-            <p className="text-xs text-gray-500">{s.label}</p>
+      <section className="card grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center" aria-label="Bed occupancy and room filters">
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-900">Bed occupancy</p>
+            <p className="text-xs tabular-nums text-slate-600">{occupied} occupied · {Math.max(0, total - occupied)} vacant</p>
           </div>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="card flex gap-3 flex-wrap">
-        <select className="input max-w-xs" value={hostelFilter} onChange={e => setHostelFilter(e.target.value)}>
-          <option value="">All Hostels</option>
-          {hostels.map(h => <option key={h._id} value={h._id}>{h.name}</option>)}
-        </select>
-        <select className="input max-w-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="">All Status</option>
-          {['available','full','maintenance','reserved'].map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
-      </div>
+          <div className="capacity-track mt-3" role="progressbar" aria-label="Bed occupancy" aria-valuenow={occupancy}>
+            <span style={{ width: `${occupancy}%` }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <select aria-label="Filter by hostel" className="input min-w-0" value={hostelFilter} onChange={e => setHostelFilter(e.target.value)}>
+            <option value="">All hostels</option>
+            {hostels.map(h => <option key={h._id} value={h._id}>{h.name}</option>)}
+          </select>
+          <select aria-label="Filter by room status" className="input min-w-0 capitalize" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="">All statuses</option>
+            {['available','full','maintenance','reserved'].map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      </section>
 
       {/* Room Grid */}
-      {loading ? <div className="flex justify-center py-16"><Spinner /></div> :
+      {loading ? <div className="flex justify-center py-10"><Spinner /></div> : rooms.length === 0
+        ? <p role="status" className="card text-sm text-slate-600">No rooms match these filters.</p> :
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {rooms.map(room => (
-            <div
+            <button type="button"
               key={room._id}
               onClick={() => setSelectedRoom(room)}
-              className={`card hover:shadow-card-hover transition-shadow cursor-pointer ${selectedRoom?._id === room._id ? 'ring-2 ring-primary-400' : ''}`}
+              className="room-tile"
             >
-              <div className="flex items-center justify-between mb-2">
-                <p className="font-bold text-gray-800 text-base">#{room.room_number}</p>
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusColor[room.status] || 'bg-gray-100 text-gray-600'}`}>
-                  {room.status}
-                </span>
-              </div>
-              <p className="text-xs text-gray-500">{room.hostel_id?.name}</p>
-              <p className="text-xs text-gray-400">{room.block_id?.name} · Floor {room.floor_no}</p>
-              <p className="text-xs text-gray-500 mt-1">{room.room_type_id?.name}</p>
-              {/* Bed dots */}
-              <div className="flex gap-1.5 mt-2.5">
-                {Array.from({ length: room.capacity }).map((_, i) => (
-                  <div key={i} className={`w-4 h-4 rounded-full border-2 ${i < room.occupied ? 'bg-rose-400 border-rose-300' : 'bg-green-100 border-green-300'}`} title={i < room.occupied ? 'Occupied' : 'Free'} />
-                ))}
-              </div>
-              <p className="text-xs text-gray-400 mt-1.5">{room.occupied}/{room.capacity} occupied</p>
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-base font-bold text-slate-900">#{room.room_number}</span>
+                <span className={`badge capitalize ${statusColor[room.status] || 'bg-slate-100 text-slate-700'}`}>{room.status}</span>
+              </span>
+              <span className="text-xs text-slate-600">{[room.hostel_id?.name, room.block_id?.name, `Floor ${room.floor_no}`].filter(Boolean).join(' · ')}</span>
+              {room.room_type_id?.name && <span className="text-xs text-slate-600">{room.room_type_id.name}</span>}
+              <span className="capacity-track mt-1" aria-hidden="true">
+                <span style={{ width: `${room.capacity ? Math.min(100, room.occupied / room.capacity * 100) : 0}%` }} />
+              </span>
+              <span className="flex items-center justify-between gap-1 text-xs font-medium text-slate-600">
+                {room.occupied} of {room.capacity} occupied <ArrowRight size={13} aria-hidden="true" />
+              </span>
               {room.occupants?.length > 0 && (
-                <div className="mt-2 pt-2 border-t border-gray-100 space-y-0.5">
+                <span className="block space-y-0.5 border-t border-slate-100 pt-2">
                   {room.occupants.slice(0, 2).map(o => (
-                    <p key={o._id} className="text-[11px] text-gray-600 truncate">{o.name} <span className="text-gray-400">({o.reg_no})</span></p>
+                    <span key={o._id} className="block break-words text-[11px] text-slate-600">{o.name} ({o.reg_no})</span>
                   ))}
                   {room.occupants.length > 2 && (
-                    <p className="text-[11px] text-gray-400">+{room.occupants.length - 2} more</p>
+                    <span className="block text-[11px] text-slate-600">+{room.occupants.length - 2} more</span>
                   )}
-                </div>
+                </span>
               )}
-            </div>
+            </button>
           ))}
         </div>
       }

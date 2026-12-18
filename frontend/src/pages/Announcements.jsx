@@ -82,10 +82,9 @@ export default function Announcements() {
         )} />
 
       {/* Type filter */}
-      <div className="flex gap-2 flex-wrap">
+      <div role="group" aria-label="Notice categories" className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
         {[['','All'],['urgent','Urgent'],['mess','Mess'],['maintenance','Maintenance'],['holiday','Holiday'],['fees','Fees'],['event','Event']].map(([v,l])=>(
-          <button key={v} onClick={()=>setTypeFilter(v)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${typeFilter===v?'bg-primary-600 text-white':'bg-white text-gray-600 border border-gray-200 hover:border-primary-300'}`}>
+          <button type="button" key={v} aria-pressed={typeFilter === v} onClick={()=>setTypeFilter(v)} className="workspace-filter">
             {l}
           </button>
         ))}
@@ -94,24 +93,24 @@ export default function Announcements() {
       {loading ? <div className="flex justify-center py-12"><Spinner /></div> : (
         <div className="space-y-3">
           {announcements.length === 0 && (
-            <div className="card text-center py-12">
-              <Megaphone size={36} className="mx-auto text-gray-200 mb-3"/>
-              <p className="text-gray-400">No announcements</p>
+            <div className="card flex items-center gap-3 text-sm text-slate-600" role="status">
+              <Megaphone size={20} className="shrink-0 text-blue-700" aria-hidden="true" />
+              <p>{typeFilter ? 'No notices in this category.' : 'No notices posted yet.'}</p>
             </div>
           )}
           {announcements.map(ann => {
             const meta = TYPE_META[ann.type] || TYPE_META.general;
             return (
-              <div key={ann._id} className={`card border-2 ${meta.color} ${ann.pinned?'ring-2 ring-primary-300':''}`}>
+              <article key={ann._id} className={`card ${ann.pinned || ann.type === 'urgent' ? meta.color : ''}`}>
                 <div className="flex items-start gap-3">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      {ann.pinned && <Pin size={13} className="text-primary-500 fill-primary-500"/>}
-                      <h3 className="font-semibold text-gray-900 text-sm">{ann.title}</h3>
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      {ann.pinned && <span className="badge-blue"><Pin size={12} aria-hidden="true" /> Pinned</span>}
                       <span className={`badge text-xs ${meta.badge} capitalize`}>{ann.type}</span>
                     </div>
-                    <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{ann.body}</p>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
+                    <h2 className="break-words text-lg font-semibold tracking-tight text-slate-950">{ann.title}</h2>
+                    <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">{ann.body}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                       {ann.posted_by?.name && <span>Posted by {ann.posted_by.name}</span>}
                       <span>{formatDistanceToNow(new Date(ann.createdAt), { addSuffix:true })}</span>
                       {ann.expires_at && <span>Expires: {format(new Date(ann.expires_at),'dd MMM yyyy')}</span>}
@@ -119,12 +118,12 @@ export default function Announcements() {
                   </div>
                   {isRole('warden','college_admin','super_admin','mess_admin') && (
                     <div className="flex gap-1.5 flex-shrink-0">
-                      <button onClick={()=>openEdit(ann)} className="text-gray-400 hover:text-primary-600 p-1.5 rounded-lg hover:bg-slate-50 transition-colors"><Edit size={14}/></button>
-                      <button onClick={()=>handleDelete(ann._id)} className="text-gray-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50 transition-colors"><Trash2 size={14}/></button>
+                      <button type="button" aria-label="Edit notice" onClick={()=>openEdit(ann)} className="toolbar-control"><Edit size={15} aria-hidden="true" /></button>
+                      <button type="button" aria-label="Delete notice" onClick={()=>handleDelete(ann._id)} className="toolbar-control"><Trash2 size={15} aria-hidden="true" /></button>
                     </div>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

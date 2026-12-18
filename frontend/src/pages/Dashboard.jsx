@@ -2,9 +2,11 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { dashboardAPI, announcementAPI, roomRequestAPI, feesAPI, leaveAPI, hostelAPI, roomAPI, studentAPI } from '../api';
-import { Spinner, StatCard, StatusBadge } from '../components/common/UI';
+import { Spinner, StatusBadge } from '../components/common/UI';
 import { useProfileGate } from '../components/common/ProfileGate';
-import { ArrowRight, BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Brain, MessageSquareWarning, Users, CalendarCheck, UserCheck2, RefreshCw, Building2 } from 'lucide-react';
+import StaffOverview from '../components/dashboard/StaffOverview';
+import './Dashboard.css';
+import { ArrowRight, BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Users, RefreshCw, Building2 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 
 const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'));
@@ -136,19 +138,17 @@ function StudentDashboard() {
         </div>
 
         {hasRoom ? (
-          <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {[
-                ['Hostel',  profile.hostel_id?.name || 'Unavailable'],
-                ['Room',    profile.room_id?.room_number ?? 'Not assigned'],
-                ['Bed',     profile.bed_id?.bed_label || 'Unavailable'],
-                ['Capacity', profile.room_id ? `${profile.room_id.capacity - profile.room_id.occupied}/${profile.room_id.capacity} free` : 'Unavailable'],
-              ].map(([l, v]) => (
-                <div key={l}>
-                  <p className="text-xs text-gray-400 uppercase tracking-wider">{l}</p>
-                  <p className="font-semibold text-gray-800 mt-0.5">{v}</p>
-                </div>
-              ))}
+          <div className="grid gap-4 rounded-xl border border-indigo-100 bg-indigo-50/80 p-4 sm:grid-cols-[1fr_1fr] sm:items-center">
+            <div>
+              <p className="text-xs font-medium text-indigo-800">{profile.hostel_id?.name || 'Hostel'}</p>
+              <p className="mt-1 text-xl font-bold tracking-tight text-slate-950">Room {profile.room_id.room_number ?? 'unavailable'}</p>
+              {profile.bed_id?.bed_label && <p className="mt-1 text-sm text-slate-700">Bed {profile.bed_id.bed_label}</p>}
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-700">{profile.room_id.occupied} of {profile.room_id.capacity} beds occupied</p>
+              <div className="capacity-track mt-2 bg-indigo-100" aria-hidden="true">
+                <span style={{ width: `${profile.room_id.capacity ? Math.min(100, profile.room_id.occupied / profile.room_id.capacity * 100) : 0}%` }} />
+              </div>
             </div>
           </div>
         ) : (
@@ -160,7 +160,7 @@ function StudentDashboard() {
             </div>
 
             {/* Room browser */}
-            <select className="input" value={selectedHostel} onChange={e => setSelectedHostel(e.target.value)}>
+            <select aria-label="Browse rooms by hostel" className="input" value={selectedHostel} onChange={e => setSelectedHostel(e.target.value)}>
               <option value="">Choose a hostel to browse rooms...</option>
               {hostels.map(h => <option key={h._id} value={h._id}>{h.name} ({h.gender})</option>)}
             </select>
@@ -270,7 +270,6 @@ function StudentDashboard() {
 // ─── Admin/Staff Dashboard ────────────────────────────────────────────────────
 function AdminDashboard() {
   const { user, isRole } = useAuth();
-  const navigate = useNavigate();
   const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -288,20 +287,6 @@ function AdminDashboard() {
   useEffect(() => { fetch(); }, []);
 
   const { stats = {}, recentLogs = [], pendingLeaveList = [], recentComplaints = [], feetrend = [] } = data || {};
-  const metrics = isRole('super_admin') ? [
-    { label: 'Colleges', value: data?.colleges, icon: Building2, color: 'teal' },
-    { label: 'Students', value: data?.students, icon: Users, color: 'blue' },
-    { label: 'Rooms', value: data?.rooms, icon: BedDouble, color: 'purple' },
-  ] : [
-    { label: 'Total students', value: stats.totalStudents, sub: (stats.activeAllocations ?? 0) + ' allocated', icon: Users, color: 'purple' },
-    { label: 'Available rooms', value: stats.availableRooms, sub: (stats.fullRooms ?? 0) + ' full', icon: BedDouble, color: 'teal' },
-    { label: 'Present today', value: stats.todayPresent, sub: (stats.todayAbsent ?? 0) + ' absent', icon: CalendarCheck, color: 'blue' },
-    { label: 'Pending leave', value: stats.pendingLeaves, sub: 'Needs review', icon: PlaneTakeoff, color: 'yellow' },
-    { label: 'Open complaints', value: stats.openComplaints, icon: MessageSquareWarning, color: 'rose' },
-    { label: 'Visitors today', value: stats.todayVisitors, icon: UserCheck2, color: 'teal' },
-    { label: 'Unpaid invoices', value: stats.unpaidInvoices, icon: Wallet, color: 'yellow' },
-    { label: 'Open review flags', value: stats.openFlags, icon: Brain, color: 'blue' },
-  ];
   const header = (
     <DashboardHeader name={user?.name}>
       <button type="button" onClick={fetch} disabled={loading} className="btn-secondary w-fit gap-2 px-3 py-2 disabled:opacity-70">
@@ -322,85 +307,19 @@ function AdminDashboard() {
     <div className="mx-auto max-w-7xl space-y-5">
       {header}
       {loadFailed && <p className="card text-sm text-slate-700" role="status">Could not refresh the dashboard. Showing the last loaded data.</p>}
-      <section aria-label="Dashboard metrics" className={'grid gap-3 ' + (isRole('super_admin') ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 md:grid-cols-4')}>
-        {metrics.map(metric => <StatCard key={metric.label} {...metric} />)}
-      </section>
-
+      {isRole('super_admin') ? (
+        <nav aria-label="Campus administration" className="grid grid-cols-3 gap-2 sm:gap-4">
+          <DashboardShortcut to="/colleges" label="Colleges" value={data.colleges ?? 'Unavailable'} icon={Building2} tone="bg-teal-100 text-teal-900" />
+          <DashboardShortcut to="/students" label="Students" value={data.students ?? 'Unavailable'} icon={Users} tone="bg-blue-100 text-blue-900" />
+          <DashboardShortcut to="/rooms" label="Rooms" value={data.rooms ?? 'Unavailable'} icon={BedDouble} tone="bg-indigo-100 text-indigo-900" />
+        </nav>
+      ) : (
+        <StaffOverview stats={stats} recentLogs={recentLogs} pendingLeaveList={pendingLeaveList} recentComplaints={recentComplaints} />
+      )}
       {!isRole('super_admin', 'mess_admin') && feetrend?.length > 0 && (
         <Suspense fallback={<div className="card grid min-h-[260px] place-items-center" role="status"><span className="sr-only">Loading charts</span><Spinner /></div>}>
-          <DashboardCharts feeTrend={feetrend} present={stats.todayPresent} absent={stats.todayAbsent} />
+          <DashboardCharts feeTrend={feetrend} />
         </Suspense>
-      )}
-
-      {/* Activity feeds */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="card">
-          <h3 className="text-sm font-semibold text-gray-700 mb-4">Recent Gate Activity</h3>
-          <div className="space-y-2">
-            {recentLogs.length === 0
-              ? <p className="text-sm text-gray-400 text-center py-6">No gate activity today</p>
-              : recentLogs.map(log => (
-                <div key={log._id} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl">
-                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${log.direction === 'in' ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-700'}`}>
-                    {log.direction === 'in' ? '↓' : '↑'}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold truncate">{log.student_id?.user_id?.name}</p>
-                    <p className="text-xs text-gray-400">{log.location || 'Main Gate'}</p>
-                  </div>
-                  <p className="text-xs font-mono text-gray-400">{format(new Date(log.timestamp), 'HH:mm')}</p>
-                </div>
-              ))
-            }
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-gray-700">Pending Leave Requests</h3>
-            {pendingLeaveList.length > 0 && (
-              <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">Review requests</button>
-            )}
-          </div>
-          <div className="space-y-2">
-            {pendingLeaveList.length === 0
-              ? <p className="text-sm text-gray-400 text-center py-6">No pending leaves</p>
-              : pendingLeaveList.map(leave => (
-                <div key={leave._id} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl">
-                  <div className="w-7 h-7 rounded-lg bg-orange-100 flex items-center justify-center flex-shrink-0">
-                    <PlaneTakeoff size={14} className="text-orange-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold truncate">{leave.student_id?.user_id?.name}</p>
-                    <p className="text-xs text-gray-400 capitalize">{leave.leave_type?.replace('_', ' ')} · {format(new Date(leave.start_datetime), 'dd MMM')}</p>
-                  </div>
-                  <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline flex-shrink-0">Review</button>
-                </div>
-              ))
-            }
-          </div>
-        </div>
-      </div>
-
-      {/* Recent complaints */}
-      {recentComplaints.length > 0 && (
-        <div className="card">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><MessageSquareWarning size={15} /> Recent Complaints</h3>
-            <button onClick={() => navigate('/complaints')} className="text-xs text-primary-600 hover:underline">View all</button>
-          </div>
-          <div className="space-y-2">
-            {recentComplaints.slice(0, 4).map(c => (
-              <div key={c._id} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold truncate">{c.title}</p>
-                  <p className="text-xs text-gray-400 capitalize">{c.category} · {c.priority}</p>
-                </div>
-                <StatusBadge status={c.status} />
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </div>
   );

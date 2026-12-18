@@ -104,25 +104,23 @@ export default function Leave() {
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="Leave Management" subtitle={isRole('student')?'Apply & track your leaves':`${p} pending · ${a} approved`}
+      <PageHeader title={isRole('student') ? 'My leave' : 'Leave requests'}
+        subtitle={statusFilter ? `${leaves.length} ${statusFilter} requests` : isRole('student') ? 'Track requests and access your gate pass' : `${p} pending · ${a} approved`}
         actions={<div className="flex gap-2">
           {isRole('student')&&<button onClick={() => { if (canProceed()) setShowApply(true); }} className="btn-primary"><Plus size={16}/> Apply Leave</button>}
           {isRole('security_guard','warden','college_admin','super_admin')&&<button onClick={()=>{setShowScan(true);setScanResult(null);}} className="btn-secondary"><Scan size={15}/> Verify Pass</button>}
         </div>} />
 
-      {!isRole('student')&&(
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[{l:'Pending',v:p,c:'bg-yellow-50 text-yellow-700'},{l:'Approved',v:a,c:'bg-green-50 text-green-700'},{l:'Departed',v:leaves.filter(l=>l.status==='departed').length,c:'bg-blue-50 text-blue-700'},{l:'Late Returns',v:late,c:'bg-red-50 text-red-700'}].map(s=>(
-            <div key={s.l} className={`card text-center ${s.c} rounded-2xl`}><p className="text-2xl font-bold">{s.v}</p><p className="text-xs font-medium mt-0.5">{s.l}</p></div>
+      <div className="card flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Leave status" className="flex flex-wrap gap-1">
+          {['', 'pending', 'approved', 'rejected', 'departed', 'returned'].map(status => (
+            <button type="button" key={status} aria-pressed={statusFilter === status}
+              className="workspace-filter capitalize" onClick={() => setStatusFilter(status)}>
+              {status || 'All requests'}
+            </button>
           ))}
         </div>
-      )}
-
-      <div className="card flex gap-3">
-        <select className="input max-w-xs" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
-          <option value="">All Status</option>
-          {['pending','approved','rejected','departed','returned'].map(s=><option key={s} value={s}>{s}</option>)}
-        </select>
+        {!isRole('student') && late > 0 && <span className="badge-red">{late} late {late === 1 ? 'return' : 'returns'}</span>}
       </div>
 
       {isRole('student') ? (

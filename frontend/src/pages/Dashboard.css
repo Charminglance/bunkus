@@ -1,0 +1,111 @@
+.residence-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 15rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: 1rem;
+  color: white;
+  background: radial-gradient(ellipse at 100% 0, #3e60c1, transparent 72%),
+    linear-gradient(135deg, #152656, #263b7b);
+}
+
+.residence-panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #c7d8ff21 0 1px, transparent 1px 2.75rem),
+    repeating-linear-gradient(0deg, #c7d8ff21 0 1px, transparent 1px 2.75rem);
+  mask-image: radial-gradient(ellipse 72% 90% at 100% 0, #000 5%, transparent 86%);
+  content: '';
+}
+
+.residence-track {
+  height: 0.45rem;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #dce5ff35;
+}
+
+.residence-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #8ecaff;
+  transform-origin: left;
+  animation: residence-fill 440ms var(--app-ease) both;
+}
+
+.operation-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.residence-link, .operation-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-underline-offset: 0.22em;
+}
+
+.residence-link { color: #e1eaff; }
+.operation-link { color: #28488f; }
+.residence-link:hover, .operation-link:hover { text-decoration: underline; }
+
+.residence-link:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.operation-link:focus-visible, .operation-row:focus-visible {
+  outline: 2px solid #3155ae;
+  outline-offset: 2px;
+}
+
+.operation-row {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.5rem;
+  border-radius: 0.5rem;
+  color: #26354f;
+  transition: background-color 160ms, color 160ms;
+}
+
+a.operation-row:hover { background: #edf2ff; color: #213f86; }
+.operation-arrow { transition: transform 160ms var(--app-ease); }
+
+.attendance-ring {
+  display: grid;
+  place-content: center;
+  width: clamp(4.5rem, 19vw, 6.5rem);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 50%;
+  text-align: center;
+  background: radial-gradient(closest-side, white 79%, transparent 80%),
+    conic-gradient(#3566c7 var(--attendance-angle), #b8cced 0);
+}
+
+.attendance-ring[data-marked='false'] {
+  background: radial-gradient(closest-side, white 79%, transparent 80%), #dce7fa;
+}
+
+@keyframes residence-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.operation-row:hover .operation-arrow { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .residence-fill { animation: none; }
+  .operation-arrow, .operation-row { transition: none; }
+}

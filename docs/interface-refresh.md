@@ -31,4 +31,10 @@ Browser checks used synthetic student and staff data. They covered the sign-in g
 
 ## Follow-up design
 
-Keep the dashboard heading on the page canvas and use the blue palette on sign-in, where it supports a single illustrated campus scene. The walking student, window lighting and clouds give the illustration a loop independent of the stationary form. A pause control and reduced-motion support keep the scene optional.
+Keep the blue palette on sign-in and animate the illustrated campus just once on arrival. The scene settles in under five seconds, and reduced-motion mode shows it still. [WCAG guidance on moving content](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html)
+
+### Operational workspaces
+
+- Give staff an overview they can act on. Keep room availability and attendance visible together, link pending work to its queue, and show one recent-activity area even when the day is quiet.
+- Group navigation by purpose and give each area its own accent within a common palette. Rooms use occupancy meters, notices use a reading layout, finance uses a ledger, and attendance and requests use task-specific controls. [Linear views](https://linear.app/docs/views) · [Geist tables](https://vercel.com/geist/table)
+- Make status, focus, loading and empty results visible at the point of interaction. Preserve table column alignment when there are records and show a compact message when there are none. [Carbon tables](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines) · [Carbon empty states](https://www.carbondesignsystem.com/building-blocks/core/patterns/empty-states)

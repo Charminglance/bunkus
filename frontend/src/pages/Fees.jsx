@@ -218,7 +218,7 @@ export default function Fees() {
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="Fees & Finance" subtitle="Invoices · Fines · Payments · Receipts"
+      <PageHeader title="Fees & Finance" subtitle={isRole('student') ? 'Review your fees, fines and receipts' : 'Track collections and outstanding balances'}
         actions={isRole('warden','college_admin','super_admin')&&(
           <div className="flex gap-2 flex-wrap">
             <button onClick={()=>feesExtraAPI.exportInvoices(selectedCollegeId?{college_id:selectedCollegeId}:{})} className="btn-secondary text-xs"><Download size={14}/> Export</button>
@@ -231,22 +231,30 @@ export default function Fees() {
 
       {/* Summary */}
       {isRole('warden','college_admin','super_admin')&&(
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="card text-center bg-green-50"><p className="text-xl font-bold text-green-700">₹{allPaid.toLocaleString('en-IN')}</p><p className="text-xs text-green-600">Collected</p></div>
-          <div className="card text-center bg-red-50"><p className="text-xl font-bold text-red-700">₹{allUnpaid.toLocaleString('en-IN')}</p><p className="text-xs text-red-600">Outstanding</p></div>
-          <div className="card text-center bg-yellow-50"><p className="text-xl font-bold text-yellow-700">₹{totalFines.toLocaleString('en-IN')}</p><p className="text-xs text-yellow-600">Unpaid Fines</p></div>
-          <div className="card text-center bg-slate-50"><p className="text-xl font-bold text-primary-700">{invoices.length}</p><p className="text-xs text-primary-600">Total Invoices</p></div>
-        </div>
+        <dl className="card grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            ['Collected', `₹${allPaid.toLocaleString('en-IN')}`, 'text-emerald-800'],
+            ['Outstanding', `₹${allUnpaid.toLocaleString('en-IN')}`, allUnpaid > 0 ? 'text-amber-800' : 'text-slate-900'],
+            ['Unpaid fines', `₹${totalFines.toLocaleString('en-IN')}`, totalFines > 0 ? 'text-rose-800' : 'text-slate-900'],
+            ['Invoices', invoices.length, 'text-slate-900'],
+          ].map(([label, value, tone]) => (
+            <div key={label} className="min-w-0 border-l border-slate-200 pl-3">
+              <dt className="text-xs font-medium text-slate-600">{label}</dt>
+              <dd className={`mt-1 text-xl font-bold tabular-nums [overflow-wrap:anywhere] ${tone}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
-        {['invoices','fines'].map(t=>(
-          <button key={t} onClick={()=>setTab(t)} className={`px-5 py-2 rounded-xl text-sm font-medium transition-all capitalize ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>{t}</button>
-        ))}
-      </div>
-
       <div className="card">
+        <div role="group" aria-label="Finance records" className="mb-4 flex gap-1 border-b border-slate-100 pb-3">
+          {['invoices', 'fines'].map(type => (
+            <button type="button" key={type} aria-pressed={tab === type} onClick={() => setTab(type)} className="workspace-filter capitalize">
+              {type} <span className="ml-1 tabular-nums text-slate-600">{type === 'invoices' ? invoices.length : fines.length}</span>
+            </button>
+          ))}
+        </div>
         {tab==='invoices'
           ? <Table columns={isRole('student')?invoiceColumns.filter(c=>c.key!=='student_id'):invoiceColumns} data={invoices} loading={loading} emptyText="No invoices" />
           : <Table columns={isRole('student')?fineColumns.filter(c=>c.key!=='student_id'):fineColumns} data={fines} loading={loading} emptyText="No fines" />

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { ArrowRight, Eye, EyeOff, Lock, Mail, Pause, Play } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import SignInCampus from '../components/common/SignInCampus';
 import './Login.css';
 
@@ -12,7 +12,6 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [motionPaused, setMotionPaused] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -27,7 +26,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen flex-col bg-mesh lg:flex-row">
-      <div className="sign-in-panel text-white" data-paused={motionPaused}>
+      <div className="sign-in-panel text-white">
         <div className="sign-in-copy">
           <div className="sign-in-brand flex items-center gap-3">
             <img src="/hostelos-mark.png" alt="" width="48" height="48" />
@@ -41,11 +40,6 @@ export default function Login() {
           </div>
         </div>
         <SignInCampus />
-        <button type="button" className="sign-in-motion" onClick={() => setMotionPaused(paused => !paused)}
-          aria-label={motionPaused ? 'Play sign-in animation' : 'Pause sign-in animation'}
-          title={motionPaused ? 'Play animation' : 'Pause animation'}>
-          {motionPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-        </button>
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col items-center p-5 pt-8 sm:p-8 lg:justify-center lg:p-12">

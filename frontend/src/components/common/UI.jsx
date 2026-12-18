@@ -1,5 +1,6 @@
-import React from 'react';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { cloneElement, isValidElement, useId } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { X, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
 export function Modal({ open, onClose, title, children, size = 'md' }) {
@@ -23,14 +24,18 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
 
 // ── Page Header ───────────────────────────────────────────────────────────────
 export function PageHeader({ title, subtitle, actions }) {
+  const { pageIcon: Icon } = useOutletContext() ?? {};
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-      <div>
-        <h1 className="text-xl font-display font-bold text-gray-900">{title}</h1>
-        {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
+    <header className="workspace-heading">
+      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+        {Icon && <span className="workspace-symbol"><Icon size={22} aria-hidden="true" /></span>}
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem]">{title}</h1>
+          {subtitle && <p className="mt-1 text-sm leading-relaxed text-slate-600">{subtitle}</p>}
+        </div>
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
-    </div>
+    </header>
   );
 }
 
@@ -62,27 +67,34 @@ export function StatCard({ label, value, icon: Icon, color = 'purple', sub, tren
 // ── Table ─────────────────────────────────────────────────────────────────────
 export function Table({ columns, data, loading, emptyText = 'No data found' }) {
   if (loading) return (
-    <div className="flex items-center justify-center py-16">
-      <Spinner />
+    <div className="space-y-3 px-1 py-3" role="status">
+      <span className="sr-only">Loading records</span>
+      {[70, 88, 77].map(width => (
+        <div key={width} aria-hidden="true" className="workspace-skeleton h-7 rounded-md" style={{ width: `${width}%` }} />
+      ))}
+    </div>
+  );
+  if (!data.length) return (
+    <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-sm text-slate-600" role="status">
+      <Inbox size={19} className="shrink-0 text-slate-500" aria-hidden="true" />
+      {emptyText}
     </div>
   );
   return (
-    <div className="overflow-x-auto -mx-1">
+    <div className="-mx-1 overflow-x-auto rounded-xl">
       <table className="min-w-full">
         <thead>
           <tr>
             {columns.map(col => (
-              <th key={col.key} className="table-head" style={col.width ? { width: col.width } : {}}>
+              <th scope="col" key={col.key} className="table-head" style={col.width ? { width: col.width } : {}}>
                 {col.label}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {data.length === 0 ? (
-            <tr><td colSpan={columns.length} className="text-center py-12 text-sm text-gray-400">{emptyText}</td></tr>
-          ) : data.map((row, i) => (
-            <tr key={row._id || i} className="hover:bg-slate-50/50 transition-colors">
+          {data.map((row, i) => (
+            <tr key={row._id || i} className="workspace-table-row">
               {columns.map(col => (
                 <td key={col.key} className="table-cell">
                   {col.render ? col.render(row[col.key], row) : row[col.key]}
@@ -169,11 +181,20 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
 
 // ── Form Field ────────────────────────────────────────────────────────────────
 export function FormField({ label, required, children, error }) {
+  const id = useId();
+  const isControl = isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
+  const controlId = isControl ? children.props.id ?? id : undefined;
+  const describedBy = isControl ? [children.props['aria-describedby'], error && id + '-error'].filter(Boolean).join(' ') : undefined;
+  const control = isControl ? cloneElement(children, {
+    id: controlId,
+    'aria-describedby': describedBy || undefined,
+    'aria-invalid': error ? true : children.props['aria-invalid'],
+  }) : children;
   return (
     <div>
-      <label className="label">{label}{required && <span className="text-rose-500 ml-0.5">*</span>}</label>
-      {children}
-      {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
+      <label className="label" htmlFor={controlId}>{label}{required && <span className="text-rose-700 ml-0.5">*</span>}</label>
+      {control}
+      {error && <p id={id + '-error'} className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>
   );
 }

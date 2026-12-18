@@ -38,6 +38,16 @@ const NAV = [
   { to:'/staff',         icon:User2,              label:'Staff Portal',   roles:['staff'] },
 ];
 
+const NAV_GROUPS = [
+  { label: 'Campus', theme: 'campus', routes: ['/dashboard', '/announcements'] },
+  { label: 'Residence', theme: 'residence', routes: ['/students', '/rooms', '/room-requests', '/profile'] },
+  { label: 'Gate & requests', theme: 'gate', routes: ['/attendance', '/qr-scanner', '/leave', '/my-leave', '/outings', '/my-outings', '/visitors', '/staff'] },
+  { label: 'Dining', theme: 'dining', routes: ['/mess', '/mess/admin'] },
+  { label: 'Finance', theme: 'finance', routes: ['/fees', '/monthly-bill'] },
+  { label: 'Support', theme: 'support', routes: ['/complaints', '/feedback'] },
+  { label: 'Administration', theme: 'admin', routes: ['/reports', '/ai-flags', '/colleges'] },
+];
+
 const ROLE_META = {
   super_admin:    { label:'Super Admin',    color:'bg-violet-100 text-violet-700', dot:'bg-violet-500' },
   college_admin:  { label:'College Admin',  color:'bg-blue-100 text-blue-700',    dot:'bg-blue-500' },
@@ -75,6 +85,10 @@ export default function Layout() {
   }, [location.key]);
 
   useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (!activeAttempt || !profileNoticeRef.current) return;
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     contentRef.current?.scrollTo({ top: 0, behavior });
@@ -107,9 +121,14 @@ export default function Layout() {
 
   const visibleNav = NAV.filter(n => n.roles.includes('all') || n.roles.includes(user?.user_type));
   const roleMeta   = ROLE_META[user?.user_type] || {};
-  const pageLabel = PAGE_LABELS[location.pathname] ?? visibleNav.find(item =>
-    location.pathname === item.to || location.pathname.startsWith(item.to + '/')
-  )?.label;
+  const currentPage = visibleNav.find(item => location.pathname === item.to)
+    ?? visibleNav.find(item => location.pathname.startsWith(item.to + '/'));
+  const pageKey = location.pathname === '/profile'
+    ? '/profile'
+    : location.pathname.startsWith('/rooms/') ? '/rooms' : currentPage?.to;
+  const workspace = NAV_GROUPS.find(group => group.routes.includes(pageKey)) ?? NAV_GROUPS[0];
+  const pageLabel = PAGE_LABELS[location.pathname] ?? currentPage?.label;
+  const pageIcon = location.pathname === '/profile' ? User2 : currentPage?.icon ?? (pageKey === '/rooms' ? BedDouble : undefined);
 
   const handleLogout = () => { logout(); toast.success('Logged out'); navigate('/login'); };
 
@@ -130,19 +149,24 @@ export default function Layout() {
       )}
 
       {/* Nav */}
-      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2.5 py-2 space-y-0.5 mt-1">
-        {visibleNav.map(item => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={['/mess','/rooms'].includes(item.to)}
-            onClick={() => setSidebarOpen(false)}
-            className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
-          >
-            <item.icon size={17} aria-hidden="true" />
-            <span className="text-sm">{item.label}</span>
-          </NavLink>
-        ))}
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2.5 pb-3 pt-1">
+        {NAV_GROUPS.map(group => {
+          const items = visibleNav.filter(item => group.routes.includes(item.to));
+          if (!items.length) return null;
+          return (
+            <div key={group.theme} className="mt-3 space-y-0.5">
+              <p className="px-3 pb-1 text-[11px] font-semibold text-slate-500">{group.label}</p>
+              {items.map(item => (
+                <NavLink key={item.to} to={item.to} end={['/mess','/rooms'].includes(item.to)}
+                  onClick={() => setSidebarOpen(false)}
+                  className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}>
+                  <item.icon size={17} aria-hidden="true" />
+                  <span className="text-sm">{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
       </nav>
 
       {/* User footer */}
@@ -194,7 +218,9 @@ export default function Layout() {
             <button ref={openNavigationRef} type="button" aria-label="Open navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)} className="toolbar-control lg:hidden">
               <Menu size={21} aria-hidden="true" />
             </button>
-            {pageLabel && <span className="truncate text-sm font-semibold text-slate-700">{pageLabel}</span>}
+            {pageLabel && <span className="truncate text-sm font-semibold text-slate-700">
+              <span className="hidden sm:inline font-medium text-slate-500">{workspace.label} <span aria-hidden="true" className="mx-2 text-slate-400">/</span></span>{pageLabel}
+            </span>}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -292,8 +318,8 @@ export default function Layout() {
         )}
 
         {/* Page content */}
-        <main ref={contentRef} className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <Outlet context={{ completion, showProfileRequirement }} />
+        <main ref={contentRef} data-workspace={workspace.theme} className="workspace-canvas flex-1 overflow-y-auto p-4 sm:p-6">
+          <Outlet context={{ completion, showProfileRequirement, pageIcon }} />
         </main>
       </div>
 

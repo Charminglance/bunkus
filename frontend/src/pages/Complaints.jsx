@@ -138,14 +138,15 @@ export default function Complaints() {
         </div>
       )}
 
-      <div className="card flex gap-3 flex-wrap">
-        <select className="input max-w-xs" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="">All Status</option>
-          {['open','assigned','in_progress','resolved','closed'].map(s => <option key={s} value={s}>{s.replace('_',' ')}</option>)}
-        </select>
-      </div>
-
       <div className="card">
+        <div role="group" aria-label="Complaint status" className="mb-4 flex flex-wrap gap-1 border-b border-slate-100 pb-3">
+          {['', 'open', 'assigned', 'in_progress', 'resolved', 'closed'].map(status => (
+            <button type="button" key={status} aria-pressed={statusFilter === status}
+              onClick={() => setStatusFilter(status)} className="workspace-filter capitalize">
+              {status ? status.replace('_', ' ') : 'All complaints'}
+            </button>
+          ))}
+        </div>
         <Table columns={isRole('student') ? columns.filter(c => c.key !== 'student_id') : columns} data={complaints} loading={loading} emptyText="No complaints" />
       </div>
 

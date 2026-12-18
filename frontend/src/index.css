@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --app-canvas: #f5f6f2;
-    --app-rail: #fcfcf9;
-    --app-line: #e0e5dd;
-    --app-ink: #14233b;
+    --app-canvas: #f2f5fb;
+    --app-rail: #fafbff;
+    --app-line: #dfe6f2;
+    --app-ink: #192545;
     --app-ease: cubic-bezier(0.2, 0.65, 0.35, 1);
   }
   * { box-sizing: border-box; }
@@ -47,10 +47,22 @@
     outline-offset: 2px;
   }
   .input {
-    @apply w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 bg-white text-sm transition-all;
+    @apply w-full rounded-xl border bg-white px-4 py-2.5 text-sm focus:outline-none;
+    border-color: #cbd5e5;
+    transition: border-color 160ms, box-shadow 160ms, background-color 160ms;
+  }
+  .input:hover:not(:disabled) {
+    border-color: var(--workspace-accent, #4167bf);
+  }
+  .input:focus {
+    border-color: var(--workspace-accent, #4167bf);
+    box-shadow: 0 0 0 3px var(--workspace-tint, #dce7ff);
+  }
+  .input[aria-invalid='true'] {
+    border-color: #be123c;
   }
   .label {
-    @apply block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5;
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
   }
   .badge {
     @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
@@ -62,27 +74,19 @@
   .badge-purple { @apply badge bg-slate-100 text-slate-700; }
   .badge-gray   { @apply badge bg-gray-100 text-gray-600; }
   .sidebar-link {
-    @apply relative flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer;
+    @apply relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium cursor-pointer;
     transition: color 150ms, background-color 150ms;
   }
   .sidebar-link.active {
-    background: #e4efea;
-    color: #154b43;
+    background: #e6edff;
+    color: #253f91;
     font-weight: 650;
-  }
-  .sidebar-link.active::before {
-    position: absolute;
-    inset: 8px auto 8px 0;
-    width: 3px;
-    border-radius: 3px;
-    background: #14796a;
-    content: '';
   }
   .sidebar-link:not(.active) {
     @apply text-slate-600 hover:text-slate-950;
   }
   .sidebar-link:not(.active):hover {
-    background: #eef0eb;
+    background: #edf1fa;
   }
   .app-shell {
     height: 100vh;
@@ -94,14 +98,87 @@
     border-color: var(--app-line);
   }
   .app-toolbar {
-    background: var(--app-rail);
+    background: white;
     border-color: var(--app-line);
   }
   .toolbar-control {
     @apply inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-600 hover:text-slate-950;
   }
   .toolbar-control:hover {
-    background: #eef0eb;
+    background: #edf1fa;
+  }
+  .workspace-canvas {
+    --workspace-accent: #3155ae;
+    --workspace-tint: #e4edff;
+    --workspace-wash: #e9efff;
+    background: radial-gradient(ellipse 70% 380px at 92% 0%, var(--workspace-wash), transparent), var(--app-canvas);
+  }
+  [data-workspace='residence'] {
+    --workspace-accent: #4d43a3; --workspace-tint: #eae7ff; --workspace-wash: #efecff;
+  }
+  [data-workspace='gate'] {
+    --workspace-accent: #0c6683; --workspace-tint: #d7f0f9; --workspace-wash: #e4f4fb;
+  }
+  [data-workspace='dining'] {
+    --workspace-accent: #30634f; --workspace-tint: #dcf2e6; --workspace-wash: #e6f6ed;
+  }
+  [data-workspace='finance'] {
+    --workspace-accent: #85501d; --workspace-tint: #fff0d8; --workspace-wash: #fff6e8;
+  }
+  [data-workspace='support'] {
+    --workspace-accent: #963d65; --workspace-tint: #f9e5ef; --workspace-wash: #fceff6;
+  }
+  [data-workspace='admin'] {
+    --workspace-accent: #4d5480; --workspace-tint: #e7ebfa; --workspace-wash: #edf0fb;
+  }
+  .workspace-heading {
+    @apply mb-6 flex flex-col justify-between gap-4 border-b px-0 pb-4 pt-2 sm:flex-row sm:items-center;
+    border-color: var(--app-line);
+  }
+  .workspace-symbol {
+    @apply grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12;
+    color: var(--workspace-accent, #3155ae);
+    background: var(--workspace-tint, #e4edff);
+  }
+  .workspace-table-row {
+    transition: background-color 140ms;
+  }
+  .workspace-table-row:hover, .workspace-table-row:focus-within {
+    background-color: color-mix(in srgb, var(--workspace-tint, #e4edff) 50%, white);
+  }
+  .workspace-filter {
+    @apply shrink-0 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-slate-700;
+    transition: background-color 160ms, color 160ms, border-color 160ms;
+  }
+  .workspace-filter:hover, .workspace-filter[aria-pressed='true'] {
+    color: var(--workspace-accent, #3155ae);
+    background: var(--workspace-tint, #e4edff);
+  }
+  .workspace-filter[aria-pressed='true'] { font-weight: 650; }
+  .workspace-filter:focus-visible, .room-tile:focus-visible {
+    outline: 2px solid var(--workspace-accent, #3155ae);
+    outline-offset: 2px;
+  }
+  .room-tile {
+    @apply card flex w-full min-w-0 flex-col gap-2 text-left;
+    transition: border-color 160ms, box-shadow 160ms, transform 160ms var(--app-ease);
+  }
+  .room-tile:hover {
+    border-color: var(--workspace-accent);
+    box-shadow: 0 7px 16px #1c296312;
+  }
+  .capacity-track {
+    @apply block h-1.5 overflow-hidden rounded-full bg-slate-100;
+  }
+  .capacity-track > span {
+    @apply block h-full rounded-full;
+    background: var(--workspace-accent, #3155ae);
+    transform-origin: left;
+    animation: capacity-fill 360ms var(--app-ease) both;
+  }
+  .workspace-skeleton {
+    background: #e6edf8;
+    animation: workspace-load 850ms ease-in-out 3 alternate;
   }
   .dashboard-hero {
     @apply flex flex-col justify-between gap-3 pb-1 pt-2 sm:flex-row sm:items-center sm:gap-5 sm:pb-3 sm:pt-4;
@@ -161,14 +238,25 @@
 }
 .animate-drawer-in { animation: drawerIn 180ms var(--app-ease) both; }
 
+@keyframes workspace-load {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+@keyframes capacity-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dashboard-shortcut:hover { transform: translateY(-2px); }
   .dashboard-shortcut:hover .dashboard-shortcut-arrow { transform: translateX(2px); }
+  .room-tile:hover { transform: translateY(-2px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-slide-in, .animate-fade-in, .animate-drawer-in { animation: none; }
+  .animate-slide-in, .animate-fade-in, .animate-drawer-in, .workspace-skeleton, .capacity-track > span { animation: none; }
   .btn-primary, .btn-secondary, .btn-danger, .toolbar-control,
-  .dashboard-shortcut, .dashboard-shortcut-arrow, .sidebar-link { transition: none; }
+  .dashboard-shortcut, .dashboard-shortcut-arrow, .sidebar-link, .workspace-table-row, .workspace-filter,
+  .room-tile, .input { transition: none; }
   :where(.btn-primary, .btn-secondary, .btn-danger):active:enabled { transform: none; }
 }

@@ -30,30 +30,6 @@
   opacity: 0.87;
 }
 
-.sign-in-motion {
-  position: absolute;
-  z-index: 1;
-  left: 1.5rem;
-  bottom: 0.75rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50%;
-  border: 1px solid #d0dfff55;
-  color: #edf2ff;
-  background: #101b3ebf;
-}
-
-.sign-in-motion:hover {
-  background: #233b79;
-}
-
-.sign-in-motion:focus-visible {
-  outline: 2px solid #e3eaff;
-  outline-offset: 3px;
-}
-
 @media (min-width: 1024px) {
   .sign-in-panel {
     width: 46%;
@@ -86,52 +62,36 @@
     opacity: 1;
   }
 
-  .sign-in-motion {
-    left: auto;
-    right: 1.5rem;
-    bottom: 1.25rem;
-  }
 }
 
 .campus-cloud {
-  animation: campus-cloud-drift 17s ease-in-out infinite alternate;
+  animation: campus-cloud-drift 4.8s ease-out both;
 }
 
 .campus-cloud--far {
-  animation-delay: -9s;
-  animation-duration: 24s;
+  animation-duration: 4.2s;
 }
 
 .campus-window {
-  animation: campus-window-light 10s ease-in-out infinite alternate;
+  animation: campus-window-light 3.5s ease-out both;
 }
 
 .campus-window--late {
-  animation-delay: -6s;
+  animation-delay: 0.9s;
 }
 
 .campus-walk {
-  animation: campus-walk 20s ease-in-out infinite;
-}
-
-.campus-facing {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: campus-turn 20s steps(1, end) infinite;
+  animation: campus-walk 4.8s ease-in-out both;
 }
 
 .campus-step {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: campus-step 0.72s ease-in-out infinite alternate;
+  animation: campus-step 0.37s ease-in-out 12 alternate;
 }
 
 .campus-step--other {
-  animation-delay: -0.72s;
-}
-
-.sign-in-panel[data-paused='true'] .sign-in-campus * {
-  animation-play-state: paused;
+  animation-delay: -0.37s;
 }
 
 @keyframes campus-cloud-drift {
@@ -145,13 +105,8 @@
 }
 
 @keyframes campus-walk {
-  0%, 4%, 96%, 100% { transform: translateX(0); }
-  46%, 54% { transform: translateX(318px); }
-}
-
-@keyframes campus-turn {
-  0%, 98%, 100% { transform: scaleX(1); }
-  50% { transform: scaleX(-1); }
+  from { transform: translateX(0); }
+  to { transform: translateX(315px); }
 }
 
 @keyframes campus-step {
@@ -161,6 +116,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sign-in-campus * { animation: none; }
-  .campus-walk { transform: translateX(164px); }
-  .sign-in-motion { display: none; }
+  .campus-walk { transform: translateX(315px); }
 }

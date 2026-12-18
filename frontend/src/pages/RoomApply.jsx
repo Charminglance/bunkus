@@ -84,13 +84,9 @@ export default function RoomApply() {
 
   return (
     <div className="animate-fade-in space-y-5 max-w-2xl mx-auto">
-      <div className="flex items-center gap-3">
-        <button onClick={() => navigate(-1)} className="btn-secondary py-2 px-3"><ArrowLeft size={16} /></button>
-        <div>
-          <h1 className="text-xl font-display font-bold text-gray-900">{isChange ? 'Request a Room Change' : 'Apply for a Room'}</h1>
-          <p className="text-sm text-gray-500">{isChange ? 'Tell the warden why you want to change your room' : 'Select your hostel and room preference'}</p>
-        </div>
-      </div>
+      <PageHeader title={isChange ? 'Request a room change' : 'Apply for a room'}
+        subtitle={isChange ? 'Tell the warden why you want to move' : 'Choose a hostel and an optional room preference'}
+        actions={<button type="button" onClick={() => navigate(-1)} className="btn-secondary px-3 py-2"><ArrowLeft size={16} aria-hidden="true" /> Back</button>} />
 
       <ProfileGateNotice action={isChange ? 'room change requests' : 'room applications'} />
 
