@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- Make the room assignment action visible in request reviews and explain when rooms are unavailable.
 - Show the latest saved room application status in My Room. Students can apply again after a rejection.
 - Fixed room application submission to use the signed-in student's profile and handle missing or out-of-college student records without crashing.
 

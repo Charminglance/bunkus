@@ -18,7 +18,7 @@ export default function RoomRequests() {
   const [selected,     setSelected]     = useState(null); // for review modal
   const [saving,       setSaving]       = useState(false);
   // for allocating a room when approving
-  const [rooms,        setRooms]        = useState([]);
+  const [roomChoices, setRoomChoices] = useState({ status: 'loading', rooms: [] });
   const [selectedRoom, setSelectedRoom] = useState('');
   const [selectedBed,  setSelectedBed]  = useState('');
   const [beds,         setBeds]         = useState([]);
@@ -53,40 +53,50 @@ export default function RoomRequests() {
 
   useEffect(() => { fetchAll(); }, [statusFilter]);
 
-  // Reset allocation inputs whenever a different request is opened
-  useEffect(() => {
-    setSelectedRoom(''); setSelectedBed(''); setRejectReason(''); setBeds([]);
-  }, [selected]);
-
-  // Load rooms when a request is selected for approval
-  useEffect(() => {
-    if (selected) {
-      const hostelId = selected.preferred_hostel_id?._id || selected.current_hostel_id?._id;
-      if (hostelId) {
-        roomAPI.list({ hostel_id: hostelId, status: 'available' })
-          .then(r => setRooms(r.data.data));
-      } else {
-        hostelAPI.list().then(h => {
-          const firstHostel = h.data.data[0];
-          if (firstHostel) roomAPI.list({ hostel_id: firstHostel._id, status: 'available' }).then(r => setRooms(r.data.data));
-        });
-      }
-    }
-  }, [selected]);
-
-  useEffect(() => {
-    if (selectedRoom) {
-      roomAPI.beds(selectedRoom).then(r => setBeds(r.data.data.filter(b => !b.occupied)));
-    } else { setBeds([]); }
+  const openReview = (request) => {
+    setSelectedRoom('');
     setSelectedBed('');
+    setRejectReason('');
+    setBeds([]);
+    setRoomChoices({ status: 'loading', rooms: [] });
+    setSelected(request);
+  };
+
+  useEffect(() => {
+    if (selected?.status !== 'pending') return;
+    let ignore = false;
+    const loadRooms = async () => {
+      try {
+        let hostelId = selected.preferred_hostel_id?._id || selected.current_hostel_id?._id;
+        if (!hostelId) {
+          const { data } = await hostelAPI.list();
+          hostelId = data.data[0]?._id;
+        }
+        const response = hostelId ? await roomAPI.list({ hostel_id: hostelId, status: 'available' }) : null;
+        if (!ignore) setRoomChoices({ status: 'ready', rooms: response?.data.data ?? [] });
+      } catch {
+        if (!ignore) setRoomChoices({ status: 'error', rooms: [] });
+      }
+    };
+    loadRooms();
+    return () => { ignore = true; };
+  }, [selected]);
+
+  useEffect(() => {
+    if (!selectedRoom) return;
+    let ignore = false;
+    roomAPI.beds(selectedRoom).then(r => {
+      if (!ignore) setBeds(r.data.data.filter(b => !b.occupied));
+    }).catch(() => { if (!ignore) toast.error('Could not load beds for this room'); });
+    return () => { ignore = true; };
   }, [selectedRoom]);
 
   const handleApproveApp = async () => {
     setSaving(true);
     try {
       await roomRequestAPI.reviewApp(selected._id, {
-        status: selectedRoom ? 'allocated' : 'approved',
-        allocated_room_id: selectedRoom || undefined,
+        status: 'allocated',
+        allocated_room_id: selectedRoom,
         allocated_bed_id:  selectedBed  || undefined,
         reviewed_at: new Date(),
       });
@@ -167,7 +177,7 @@ export default function RoomRequests() {
     { key: 'createdAt', label: 'Date', render: d => format(new Date(d), 'dd MMM yyyy') },
     { key: '_id', label: 'Actions', render: (_, row) => (
       <div className="flex space-x-2">
-        <button onClick={() => setSelected(row)} className="p-1 text-primary hover:bg-primary-50 rounded" title="Review">
+        <button onClick={() => openReview(row)} className="p-1 text-primary-700 hover:bg-primary-50 rounded" title="Review">
           <Eye size={16} />
         </button>
       </div>
@@ -187,7 +197,7 @@ export default function RoomRequests() {
     { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
     { key: '_id', label: 'Actions', render: (_, row) => (
       <div className="flex space-x-2">
-        <button onClick={() => setSelected(row)} className="p-1 text-primary hover:bg-primary-50 rounded" title="Review">
+        <button onClick={() => openReview(row)} className="p-1 text-primary-700 hover:bg-primary-50 rounded" title="Review">
           <Eye size={16} />
         </button>
       </div>
@@ -293,15 +303,27 @@ export default function RoomRequests() {
                   <FormField label="Assign Room">
                     <select
                       value={selectedRoom}
-                      onChange={e => setSelectedRoom(e.target.value)}
+                      onChange={e => {
+                        setSelectedRoom(e.target.value);
+                        setSelectedBed('');
+                        setBeds([]);
+                      }}
+                      disabled={saving || !roomChoices.rooms.length}
+                      aria-describedby="assignment-room-hint"
                       className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
                     >
                       <option value="">Select Room...</option>
-                      {rooms.map(r => (
+                      {roomChoices.rooms.map(r => (
                         <option key={r._id} value={r._id}>Room {r.room_number} (Capacity: {r.capacity}, Occupied: {r.occupied})</option>
                       ))}
                     </select>
                   </FormField>
+                  <p id="assignment-room-hint" className="text-xs text-slate-600" role="status">
+                    {roomChoices.status === 'loading' ? 'Loading available rooms…'
+                      : roomChoices.status === 'error' ? 'Could not load rooms. Close and reopen this review to retry.'
+                      : !roomChoices.rooms.length ? 'No rooms are available in this hostel.'
+                      : 'Choose a room to enable approval.'}
+                  </p>
 
                   {selectedRoom && (
                     <FormField label="Assign Bed">
@@ -341,8 +363,8 @@ export default function RoomRequests() {
                     </button>
                     <button
                       onClick={isApp ? handleApproveApp : handleApproveChange}
-                      disabled={saving}
-                      className="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:opacity-90 flex items-center space-x-2"
+                      disabled={saving || !selectedRoom}
+                      className="btn-primary disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-700 disabled:hover:bg-slate-200"
                     >
                       <Check size={16} />
                       <span>{saving ? 'Processing...' : 'Approve & Allocate'}</span>
