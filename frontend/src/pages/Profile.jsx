@@ -5,9 +5,7 @@ import { authAPI, studentAPI } from '../api';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { User2, Lock, Save, CheckCircle, Circle, Plus, Upload, FileText, Users, PhoneCall } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { STUDY_YEARS, withCurrent } from '../constants/options';
-
-const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+import { STUDY_YEARS, BLOOD_GROUPS, COURSES, DEPARTMENTS, STATES, EMERGENCY_RELATIONS, withCurrent } from '../constants/options';
 
 function CompletionCard({ completion }) {
   if (!completion) return null;
@@ -154,10 +152,16 @@ function StudentProfileSections() {
             <FormField label="Reg No"><input className="input bg-gray-50 text-gray-400" disabled value={profile.reg_no || ''} /></FormField>
             <FormField label="Email"><input className="input bg-gray-50 text-gray-400" disabled value={profile.user_id?.email || ''} /></FormField>
             <FormField label="Course" required>
-              <input className="input" required value={form.course} onChange={e => set('course', e.target.value)} placeholder="e.g. B.Tech" />
+              <select className="input" required value={form.course} onChange={e => set('course', e.target.value)}>
+                <option value="">Select Course</option>
+                {withCurrent(COURSES, form.course).map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
             </FormField>
             <FormField label="Department" required>
-              <input className="input" required value={form.department} onChange={e => set('department', e.target.value)} placeholder="e.g. Computer Science" />
+              <select className="input" required value={form.department} onChange={e => set('department', e.target.value)}>
+                <option value="">Select Department</option>
+                {withCurrent(DEPARTMENTS, form.department).map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
             </FormField>
             <FormField label="Year" required>
               <select className="input" required value={form.year} onChange={e => set('year', e.target.value)}>
@@ -168,7 +172,7 @@ function StudentProfileSections() {
             <FormField label="Blood Group" required>
               <select className="input" required value={form.blood_group} onChange={e => set('blood_group', e.target.value)}>
                 <option value="">Select...</option>
-                {BLOOD_GROUPS.map(b => <option key={b} value={b}>{b}</option>)}
+                {withCurrent(BLOOD_GROUPS, form.blood_group).map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             </FormField>
             <FormField label="Date of Birth" required>
@@ -181,7 +185,10 @@ function StudentProfileSections() {
               <input className="input" required value={form.city} onChange={e => set('city', e.target.value)} />
             </FormField>
             <FormField label="State" required>
-              <input className="input" required value={form.state} onChange={e => set('state', e.target.value)} />
+              <select className="input" required value={form.state} onChange={e => set('state', e.target.value)}>
+                <option value="">Select State</option>
+                {withCurrent(STATES, form.state).map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
             </FormField>
           </div>
           <FormField label="Address" required>
@@ -239,7 +246,12 @@ function StudentProfileSections() {
             <p className="text-xs text-gray-500">Add someone to contact in an emergency.</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <FormField label="Name" required><input className="input" required value={emergForm.name} onChange={e => setEmergForm(f => ({ ...f, name: e.target.value }))} /></FormField>
-              <FormField label="Relation"><input className="input" value={emergForm.relation} onChange={e => setEmergForm(f => ({ ...f, relation: e.target.value }))} placeholder="Uncle, neighbour..." /></FormField>
+              <FormField label="Relation">
+                <select className="input" value={emergForm.relation} onChange={e => setEmergForm(f => ({ ...f, relation: e.target.value }))}>
+                  <option value="">Select Relation</option>
+                  {withCurrent(EMERGENCY_RELATIONS, emergForm.relation).map(r => <option key={r} value={r} className="capitalize">{r.replace('_', ' ')}</option>)}
+                </select>
+              </FormField>
               <FormField label="Phone" required><input className="input" required value={emergForm.phone} onChange={e => setEmergForm(f => ({ ...f, phone: e.target.value }))} /></FormField>
             </div>
             <button type="submit" disabled={saving} className="btn-primary text-xs"><Plus size={14} /> Add Contact</button>

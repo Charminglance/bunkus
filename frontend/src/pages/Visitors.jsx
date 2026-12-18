@@ -4,6 +4,7 @@ import { PageHeader, Modal, Table, FormField, Spinner } from '../components/comm
 import { UserCheck2, Plus, LogOut, Download } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import { VISITOR_RELATIONS, withCurrent } from '../constants/options';
 
 export default function Visitors() {
   const [visitors, setVisitors] = useState([]);
@@ -90,7 +91,10 @@ export default function Visitors() {
               <input className="input" required value={form.name} onChange={e => set('name', e.target.value)} placeholder="Full name" />
             </FormField>
             <FormField label="Relation">
-              <input className="input" value={form.relation} onChange={e => set('relation', e.target.value)} placeholder="Mother, Uncle..." />
+              <select className="input" value={form.relation} onChange={e => set('relation', e.target.value)}>
+                <option value="">Select Relation</option>
+                {withCurrent(VISITOR_RELATIONS, form.relation).map(r => <option key={r} value={r} className="capitalize">{r.replace('_', ' ')}</option>)}
+              </select>
             </FormField>
           </div>
           <div className="grid grid-cols-2 gap-3">

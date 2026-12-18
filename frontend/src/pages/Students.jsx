@@ -5,9 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { PageHeader, Modal, Table, StatusBadge, Spinner, Pagination, FormField, EmptyState } from '../components/common/UI';
 import { Users, Plus, Search, Upload, Download, Eye, FileSpreadsheet, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-
-const BLOOD_GROUPS = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
-const YEARS        = ['1st Year','2nd Year','3rd Year','4th Year','5th Year'];
+import { STUDY_YEARS as YEARS, BLOOD_GROUPS, COURSES, DEPARTMENTS, STATES, withCurrent } from '../constants/options';
 
 export default function Students() {
   const navigate = useNavigate();
@@ -177,9 +175,19 @@ export default function Students() {
           <div>
             <h4 className="text-xs font-bold text-primary-600 uppercase tracking-wider mb-3">Academic Details</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <FormField label="Course"><input className="input" value={form.course} onChange={e=>set('course',e.target.value)} placeholder="B.Sc Computer Science"/></FormField>
-              <FormField label="Department"><input className="input" value={form.department} onChange={e=>set('department',e.target.value)} placeholder="Computer Science"/></FormField>
-              <FormField label="Year"><select className="input" value={form.year} onChange={e=>set('year',e.target.value)}><option value="">Select Year</option>{YEARS.map(y=><option key={y} value={y}>{y}</option>)}</select></FormField>
+              <FormField label="Course">
+                <select className="input" value={form.course} onChange={e=>set('course',e.target.value)}>
+                  <option value="">Select Course</option>
+                  {withCurrent(COURSES, form.course).map(c=><option key={c} value={c}>{c}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Department">
+                <select className="input" value={form.department} onChange={e=>set('department',e.target.value)}>
+                  <option value="">Select Department</option>
+                  {withCurrent(DEPARTMENTS, form.department).map(d=><option key={d} value={d}>{d}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Year"><select className="input" value={form.year} onChange={e=>set('year',e.target.value)}><option value="">Select Year</option>{withCurrent(YEARS, form.year).map(y=><option key={y} value={y}>{y}</option>)}</select></FormField>
             </div>
           </div>
           <div>
@@ -187,7 +195,12 @@ export default function Students() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <FormField label="Address"><input className="input" value={form.address} onChange={e=>set('address',e.target.value)}/></FormField>
               <FormField label="City"><input className="input" value={form.city} onChange={e=>set('city',e.target.value)} placeholder="Thrissur"/></FormField>
-              <FormField label="State"><input className="input" value={form.state} onChange={e=>set('state',e.target.value)} placeholder="Kerala"/></FormField>
+              <FormField label="State">
+                <select className="input" value={form.state} onChange={e=>set('state',e.target.value)}>
+                  <option value="">Select State</option>
+                  {withCurrent(STATES, form.state).map(s=><option key={s} value={s}>{s}</option>)}
+                </select>
+              </FormField>
               <FormField label="Pincode"><input className="input" value={form.pincode} onChange={e=>set('pincode',e.target.value)}/></FormField>
             </div>
           </div>

@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### 2026-12-18 — Standard dropdowns for free-text fields
+
+- Added shared option lists in `frontend/src/constants/options.js`: `BLOOD_GROUPS`, `COURSES`, `DEPARTMENTS`, `STATES`, `PARENT_RELATIONS`, `EMERGENCY_RELATIONS`, `VISITOR_RELATIONS`, `DISCIPLINARY_ACTIONS`.
+- `Profile.jsx`: Course, Department, State and Emergency Contact Relation now use dropdowns.
+- `Students.jsx`: Course, Department and State now use dropdowns. Year keeps the shared list and keeps saved values.
+- `StudentDetail.jsx`: Edit Profile Course, Department and State now use dropdowns. Add Emergency Contact Relation and Disciplinary Action Taken now use dropdowns. Blood Group uses the shared list.
+- `Visitors.jsx`: Relation now uses a dropdown.
+- All new dropdowns use `withCurrent`, so old saved values stay selectable. Free-text fields such as City, Address, Purpose, Destination and Remarks stay free text.
+- Backend tests 14/14 pass; frontend build passes.
+
 ### 2026-12-18 — Remove old server copy
 
 - Removed the old `/home/azureuser/HostelOS` copy on the Azure server (287 MB). Only `/var/www/hostelos` remains. Nginx and PM2 already used only `/var/www/hostelos`.

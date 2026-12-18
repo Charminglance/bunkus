@@ -5,10 +5,9 @@ import { Modal, StatusBadge, FormField, Spinner } from '../components/common/UI'
 import { ArrowLeft, BedDouble, QrCode, FileText, LogOut, Plus, Trash2, Upload, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, STUDY_YEARS, withCurrent } from '../constants/options';
+import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, STUDY_YEARS, BLOOD_GROUPS, COURSES, DEPARTMENTS, STATES, EMERGENCY_RELATIONS, DISCIPLINARY_ACTIONS, withCurrent } from '../constants/options';
 
 const TABS = ['Profile','Room','Parents','Emergency','Medical','Disciplinary','Documents','QR Code'];
-const BLOOD_GROUPS = ['A+','A-','B+','B-','AB+','AB-','O+','O-','unknown'];
 
 export default function StudentDetail() {
   const { id } = useParams();
@@ -300,7 +299,12 @@ export default function StudentDetail() {
       <Modal open={showAddEmerg} onClose={()=>setShowAddEmerg(false)} title="Add Emergency Contact" size="sm">
         <form onSubmit={handleAddEmerg} className="space-y-4">
           <FormField label="Name" required><input className="input" required value={emergForm.name} onChange={e=>setEmergForm(f=>({...f,name:e.target.value}))}/></FormField>
-          <FormField label="Relation"><input className="input" value={emergForm.relation} onChange={e=>setEmergForm(f=>({...f,relation:e.target.value}))} placeholder="Uncle, Neighbour..."/></FormField>
+          <FormField label="Relation">
+            <select className="input" value={emergForm.relation} onChange={e=>setEmergForm(f=>({...f,relation:e.target.value}))}>
+              <option value="">Select Relation</option>
+              {withCurrent(EMERGENCY_RELATIONS, emergForm.relation).map(r=><option key={r} value={r} className="capitalize">{r.replace('_',' ')}</option>)}
+            </select>
+          </FormField>
           <FormField label="Phone" required><input className="input" required value={emergForm.phone} onChange={e=>setEmergForm(f=>({...f,phone:e.target.value}))}/></FormField>
           <div className="flex justify-end gap-3"><button type="button" onClick={()=>setShowAddEmerg(false)} className="btn-secondary">Cancel</button><button type="submit" disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:<Plus size={15}/>} Add</button></div>
         </form>
@@ -312,7 +316,12 @@ export default function StudentDetail() {
           <FormField label="Date of Incident" required><input className="input" type="date" required value={discForm.date_of_incident} onChange={e=>setDiscForm(f=>({...f,date_of_incident:e.target.value}))}/></FormField>
           <FormField label="Description" required><textarea className="input" rows={3} required value={discForm.description} onChange={e=>setDiscForm(f=>({...f,description:e.target.value}))}/></FormField>
           <FormField label="Severity"><select className="input" value={discForm.severity} onChange={e=>setDiscForm(f=>({...f,severity:e.target.value}))}>{['low','medium','high','critical'].map(s=><option key={s} value={s} className="capitalize">{s}</option>)}</select></FormField>
-          <FormField label="Action Taken"><input className="input" value={discForm.action_taken} onChange={e=>setDiscForm(f=>({...f,action_taken:e.target.value}))}/></FormField>
+          <FormField label="Action Taken">
+            <select className="input" value={discForm.action_taken} onChange={e=>setDiscForm(f=>({...f,action_taken:e.target.value}))}>
+              <option value="">Select Action</option>
+              {withCurrent(DISCIPLINARY_ACTIONS, discForm.action_taken).map(a=><option key={a} value={a} className="capitalize">{a.replace('_',' ')}</option>)}
+            </select>
+          </FormField>
           <div className="flex justify-end gap-3"><button type="button" onClick={()=>setShowAddDisc(false)} className="btn-secondary">Cancel</button><button type="submit" disabled={saving} className="btn-danger">{saving?<Spinner size="sm"/>:<Plus size={15}/>} Add Record</button></div>
         </form>
       </Modal>
@@ -351,9 +360,19 @@ export default function StudentDetail() {
         <form onSubmit={async(e)=>{ e.preventDefault(); setSaving(true); try{ await studentAPI.update(id, profileEditForm); toast.success('Profile updated!'); setShowEditProfile(false); fetchStudent(); }catch(err){toast.error(err.response?.data?.message||'Failed');}finally{setSaving(false); }}} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Phone"><input className="input" value={profileEditForm.phone||''} onChange={e=>setProfileEditForm(f=>({...f,phone:e.target.value}))}/></FormField>
-            <FormField label="Blood Group"><select className="input" value={profileEditForm.blood_group||''} onChange={e=>setProfileEditForm(f=>({...f,blood_group:e.target.value}))}><option value="">—</option>{['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(b=><option key={b} value={b}>{b}</option>)}</select></FormField>
-            <FormField label="Course"><input className="input" value={profileEditForm.course||''} onChange={e=>setProfileEditForm(f=>({...f,course:e.target.value}))}/></FormField>
-            <FormField label="Department"><input className="input" value={profileEditForm.department||''} onChange={e=>setProfileEditForm(f=>({...f,department:e.target.value}))}/></FormField>
+            <FormField label="Blood Group"><select className="input" value={profileEditForm.blood_group||''} onChange={e=>setProfileEditForm(f=>({...f,blood_group:e.target.value}))}><option value="">—</option>{withCurrent(BLOOD_GROUPS, profileEditForm.blood_group).map(b=><option key={b} value={b}>{b}</option>)}</select></FormField>
+            <FormField label="Course">
+              <select className="input" value={profileEditForm.course||''} onChange={e=>setProfileEditForm(f=>({...f,course:e.target.value}))}>
+                <option value="">Select Course</option>
+                {withCurrent(COURSES, profileEditForm.course).map(c=><option key={c} value={c}>{c}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Department">
+              <select className="input" value={profileEditForm.department||''} onChange={e=>setProfileEditForm(f=>({...f,department:e.target.value}))}>
+                <option value="">Select Department</option>
+                {withCurrent(DEPARTMENTS, profileEditForm.department).map(d=><option key={d} value={d}>{d}</option>)}
+              </select>
+            </FormField>
             <FormField label="Year">
               <select className="input" value={profileEditForm.year||''} onChange={e=>setProfileEditForm(f=>({...f,year:e.target.value}))}>
                 <option value="">Select Year</option>
@@ -361,7 +380,12 @@ export default function StudentDetail() {
               </select>
             </FormField>
             <FormField label="City"><input className="input" value={profileEditForm.city||''} onChange={e=>setProfileEditForm(f=>({...f,city:e.target.value}))}/></FormField>
-            <FormField label="State"><input className="input" value={profileEditForm.state||''} onChange={e=>setProfileEditForm(f=>({...f,state:e.target.value}))}/></FormField>
+            <FormField label="State">
+              <select className="input" value={profileEditForm.state||''} onChange={e=>setProfileEditForm(f=>({...f,state:e.target.value}))}>
+                <option value="">Select State</option>
+                {withCurrent(STATES, profileEditForm.state).map(s=><option key={s} value={s}>{s}</option>)}
+              </select>
+            </FormField>
             <FormField label="Pincode"><input className="input" value={profileEditForm.pincode||''} onChange={e=>setProfileEditForm(f=>({...f,pincode:e.target.value}))}/></FormField>
           </div>
           <FormField label="Address"><input className="input" value={profileEditForm.address||''} onChange={e=>setProfileEditForm(f=>({...f,address:e.target.value}))}/></FormField>
