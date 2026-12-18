@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const QRCode = require('qrcode');
 const XLSX = require('xlsx');
+const path = require('path');
+const fs = require('fs');
 const { Student, Parent, EmergencyContact, StudentDocument, StudentMedical, DisciplinaryRecord } = require('../models/Student');
 const { RoomAllocation, RoomRequest, HostelHistory } = require('../models/Allocation');
 const { Room, Bed } = require('../models/Infrastructure');
@@ -111,6 +113,39 @@ router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req
 const SELF_EDITABLE_FIELDS = ['course', 'department', 'year', 'blood_group', 'dob', 'address', 'city', 'state', 'pincode'];
 
 const loadOwnStudent = async (req) => Student.findOne({ user_id: req.user._id });
+
+router.get('/documents/:docId/download', async (req, res) => {
+  try {
+    const doc = await StudentDocument.findById(req.params.docId);
+    if (!doc) return res.status(404).json({ success: false, message: 'Document not found' });
+
+    const student = await Student.findById(doc.student_id);
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+
+    if (req.user.user_type === 'student') {
+      if (student.user_id.toString() !== req.user._id.toString()) {
+        return res.status(403).json({ success: false, message: 'Not authorized to download this document' });
+      }
+    } else if (req.user.user_type === 'super_admin') {
+      // Super admin can access all colleges.
+    } else if (!['college_admin', 'warden'].includes(req.user.user_type)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to download this document' });
+    } else if (req.college_id && doc.college_id?.toString() !== req.college_id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to download this document' });
+    }
+
+    const uploadsDir = path.resolve(__dirname, '..', 'uploads');
+    const absolutePath = path.resolve(__dirname, '..', doc.file_path);
+    if (!absolutePath.startsWith(uploadsDir + path.sep)) {
+      return res.status(400).json({ success: false, message: 'Invalid document path' });
+    }
+    if (!fs.existsSync(absolutePath)) {
+      return res.status(404).json({ success: false, message: 'Document file not found' });
+    }
+
+    res.download(absolutePath, doc.original_name || path.basename(absolutePath));
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
 
 router.get('/me/profile', async (req, res) => {
   try {
@@ -392,6 +427,8 @@ router.post('/:id/documents', upload.single('file'), async (req, res) => {
         return res.status(403).json({ success: false, message: 'Not authorized' });
       }
     } else if (!['super_admin', 'college_admin', 'warden'].includes(req.user.user_type)) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized' });
     }
     if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });

@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const request = require('supertest');
+const fs = require('fs');
+const path = require('path');
 
 const app = require('../app');
 const User = require('../models/User');
@@ -42,7 +44,13 @@ before(async () => {
   });
   await Parent.create({ student_id: studentComplete._id, college_id: collegeA._id, name: 'Parent A', relation: 'father', phone: '9000000002' });
   await EmergencyContact.create({ student_id: studentComplete._id, college_id: collegeA._id, name: 'Contact A', relation: 'uncle', phone: '9000000003' });
-  await StudentDocument.create({ student_id: studentComplete._id, college_id: collegeA._id, doc_type: 'aadhaar', file_path: 'uploads/aadhaar.pdf' });
+  const uploadsDir = path.resolve(__dirname, '..', 'uploads');
+  fs.mkdirSync(path.join(uploadsDir, String(collegeA._id)), { recursive: true });
+  const existingDocPath = path.join('uploads', String(collegeA._id), 'existing-test-doc.pdf');
+  fs.writeFileSync(path.resolve(__dirname, '..', existingDocPath), 'existing document');
+  ctx.existingDocFile = path.resolve(__dirname, '..', existingDocPath);
+  const existingDoc = await StudentDocument.create({ student_id: studentComplete._id, college_id: collegeA._id, doc_type: 'aadhaar', file_path: existingDocPath, original_name: 'aadhaar.pdf' });
+  ctx.existingDoc = existingDoc;
 
   // Incomplete student in college A
   const userIncomplete = await User.create({ college_id: collegeA._id, name: 'Incomplete Student', email: 'incomplete@test.com', password: 'Password@1', user_type: 'student' });
@@ -80,6 +88,7 @@ before(async () => {
 });
 
 after(async () => {
+  if (ctx.existingDocFile) fs.rmSync(ctx.existingDocFile, { force: true });
   await mongoose.connection.dropDatabase();
   await mongoose.connection.close();
 });
@@ -284,6 +293,74 @@ test('student can only view their own QR code', async () => {
     .get(`/api/students/${ctx.studentComplete._id}/qr`)
     .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
   assert.equal(own.status, 200);
+});
+
+test('student documents are not publicly served and download access is enforced', async () => {
+  const publicOld = await request(app).get('/uploads/aadhaar.pdf');
+  assert.equal(publicOld.status, 404);
+
+  const anon = await request(app).get(`/api/students/documents/${ctx.existingDoc._id}/download`);
+  assert.equal(anon.status, 401);
+
+  const otherStudent = await request(app)
+    .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userB)}`);
+  assert.equal(otherStudent.status, 403);
+
+  const otherWarden = await request(app)
+    .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenB)}`);
+  assert.equal(otherWarden.status, 403);
+
+  const owner = await request(app)
+    .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(owner.status, 200);
+  assert.equal(owner.headers['content-disposition'].includes('aadhaar.pdf'), true);
+
+  const ownWarden = await request(app)
+    .get(`/api/students/documents/${ctx.existingDoc._id}/download`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(ownWarden.status, 200);
+});
+
+test('newly uploaded student document is downloadable by owner and authorized staff only', async () => {
+  const upload = await request(app)
+    .post('/api/students/me/documents')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
+    .attach('file', Buffer.from('new document'), 'new-id.pdf')
+    .field('doc_type', 'aadhaar');
+  assert.equal(upload.status, 201);
+  const newDoc = upload.body.data;
+  const newFile = path.resolve(__dirname, '..', newDoc.file_path);
+
+  try {
+    const publicUrl = '/' + newDoc.file_path.replace(/\\/g, '/');
+    const publicNew = await request(app).get(publicUrl);
+    assert.equal(publicNew.status, 404);
+
+    const owner = await request(app)
+      .get(`/api/students/documents/${newDoc._id}/download`)
+      .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+    assert.equal(owner.status, 200);
+
+    const otherStudent = await request(app)
+      .get(`/api/students/documents/${newDoc._id}/download`)
+      .set('Authorization', `Bearer ${tokenFor(ctx.userIncomplete)}`);
+    assert.equal(otherStudent.status, 403);
+
+    const wardenA = await request(app)
+      .get(`/api/students/documents/${newDoc._id}/download`)
+      .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+    assert.equal(wardenA.status, 200);
+
+    const wardenB = await request(app)
+      .get(`/api/students/documents/${newDoc._id}/download`)
+      .set('Authorization', `Bearer ${tokenFor(ctx.wardenB)}`);
+    assert.equal(wardenB.status, 403);
+  } finally {
+    fs.rmSync(newFile, { force: true });
+  }
 });
 
 test('student cannot pay another student invoice', async () => {

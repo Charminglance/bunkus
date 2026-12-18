@@ -73,6 +73,7 @@ export const studentAPI = {
   addMyParent: (d) => api.post('/students/me/parents', d),
   addMyEmergency: (d) => api.post('/students/me/emergency-contacts', d),
   uploadMyDoc: (fd) => api.post('/students/me/documents', fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+  downloadDoc: (docId) => api.get(`/students/documents/${docId}/download`, { responseType: 'blob' }),
   roomRequests: (p) => api.get('/students/room-requests/all', { params: p }),
   createRoomRequest: (d) => api.post('/students/room-requests', d),
   reviewRoomRequest: (id, d) => api.put(`/students/room-requests/${id}`, d),
@@ -219,6 +220,7 @@ export const studentDetailAPI = {
   updateMedical: (id, d) => api.put(`/students/${id}/medical`, d),
   addDisciplinary:(id, d) => api.post(`/students/${id}/disciplinary`, d),
   uploadDoc:     (id, fd) => api.post(`/students/${id}/documents`, fd, { headers:{ 'Content-Type':'multipart/form-data' } }),
+  downloadDoc:   (docId) => api.get(`/students/documents/${docId}/download`, { responseType: 'blob' }),
 };
 
 export const leaveExtraAPI = {

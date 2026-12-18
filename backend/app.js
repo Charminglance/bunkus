@@ -14,7 +14,9 @@ if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 1000 }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Complaint images are public. Student documents are private and use authenticated API routes.
+app.use('/uploads/complaints', express.static(path.join(__dirname, 'uploads', 'complaints')));
+app.use('/uploads', (req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
 
 // Core routes
 app.use('/api/auth',           require('./routes/auth'));

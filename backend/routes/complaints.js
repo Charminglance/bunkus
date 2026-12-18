@@ -42,7 +42,7 @@ router.get('/', async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-router.post('/', requireCompleteProfile, upload.array('images', 3), async (req, res) => {
+router.post('/', requireCompleteProfile, upload.complaint.array('images', 3), async (req, res) => {
   try {
     let student_id = req.body.student_id;
     if (req.user.user_type === 'student') {
@@ -53,7 +53,7 @@ router.post('/', requireCompleteProfile, upload.array('images', 3), async (req, 
     const student = await Student.findById(student_id);
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
-    const images   = req.files ? req.files.map(f => f.path) : [];
+    const images   = req.files ? req.files.map(f => f.path.replace(/\\/g, '/')) : [];
     const priority = AUTO_PRIORITY[req.body.category] || 'medium';
 
     const complaint = await Complaint.create({

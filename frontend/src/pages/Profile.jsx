@@ -263,7 +263,7 @@ function StudentProfileSections() {
       <div className="card space-y-4">
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><FileText size={15} /> ID Document</h3>
         {(profile.docs || []).map(d => (
-          <a key={d._id} href={`/${String(d.file_path || '').replace(/\\/g, '/')}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors">
+          <a key={d._id} href="#" onClick={async (e) => { e.preventDefault(); try { const res = await studentAPI.downloadDoc(d._id); const url = URL.createObjectURL(res.data); const a = document.createElement('a'); a.href = url; a.download = d.original_name || 'document'; a.click(); URL.revokeObjectURL(url); } catch { toast.error('Failed to download document'); } }} className="flex items-center gap-2.5 p-3 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors">
             <FileText size={16} className="text-primary-500" />
             <div className="min-w-0"><p className="text-xs font-semibold text-gray-700 capitalize">{d.doc_type?.replace('_', ' ')}</p><p className="text-xs text-gray-400 truncate">{d.original_name}</p></div>
           </a>

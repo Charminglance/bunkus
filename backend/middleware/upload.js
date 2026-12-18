@@ -21,8 +21,20 @@ const fileFilter = (req, file, cb) => {
   else cb(new Error('Only images and documents are allowed'));
 };
 
-module.exports = multer({
-  storage,
-  limits: { fileSize: parseInt(process.env.MAX_FILE_SIZE) || 5 * 1024 * 1024 },
-  fileFilter
+const limits = { fileSize: parseInt(process.env.MAX_FILE_SIZE) || 5 * 1024 * 1024 };
+const upload = multer({ storage, limits, fileFilter });
+
+const complaintStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const dir = `./uploads/complaints/${req.user?.college_id || 'general'}`;
+    fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    cb(null, unique + path.extname(file.originalname));
+  }
 });
+upload.complaint = multer({ storage: complaintStorage, limits, fileFilter });
+
+module.exports = upload;
