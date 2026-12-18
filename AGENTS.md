@@ -1,0 +1,11 @@
+# HostelOS — Codex instructions
+
+- React/Vite frontend in frontend/src; Express/Mongoose backend in backend.
+- Use targeted searches and relevant files, not whole-repository scans.
+- Preserve college_id tenant isolation, role checks and student ownership.
+- Reuse existing components; avoid unrelated refactors.
+- Run focused tests using a test-only database; build frontend for UI changes.
+- Update CHANGELOG.md concisely; read only relevant history.
+- Do not push or deploy without explicit approval; main triggers Azure deployment.
+- Discover repository-local skills in .agents/skills and use only those relevant to the task. Load supporting references on demand.
+- Keep output concise, but report errors and verification gaps.
