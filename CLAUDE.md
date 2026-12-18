@@ -22,7 +22,7 @@ Do not skip this, even for small edits. Do not wait to be asked.
 - GitHub repo: `https://github.com/Charminglance/hostelos` (branch `main`).
 - Database: MongoDB Atlas cluster `hostelos-cluster`. Credentials are only in the server `.env` (and Azure secret), never in git.
 - Re-seed on server: `cd /var/www/hostelos/backend && npm run seed` (safe; use `npm run seed:reset` only to wipe).
-- `~/HostelOS` is an old copy and is not used by the live site.
+- The old `~/HostelOS` copy was removed; only `/var/www/hostelos` exists on the server.
 
 ## Project layout
 - `backend/` — Node.js + Express + MongoDB (Mongoose) API. Entry: `server.js`, app: `app.js`, routes in `routes/`, models in `models/`, helpers in `utils/`, auth/profile middleware in `middleware/`.

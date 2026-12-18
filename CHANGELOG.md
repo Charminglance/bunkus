@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 2026-12-18 — Remove old server copy
+
+- Removed the old `/home/azureuser/HostelOS` copy on the Azure server (287 MB). Only `/var/www/hostelos` remains. Nginx and PM2 already used only `/var/www/hostelos`.
+- `CLAUDE.md`: removed the note about the old `~/HostelOS` copy.
+- Confirmed the GitHub Actions deploy still works after the removal (push to `main`, frontend copied, backend pulled and PM2 restarted).
+
 ### 2026-12-18 — Student detail access fix and import button roles
 
 - `backend/routes/students.js`: `GET /api/students/:id` loaded `college_id` as a populated object, so the college check always failed for warden and college admin (403 "Not authorized to view this student"). The check now uses `college_id._id`. This unblocked the student detail page, including the Documents links and the QR Code tab.
@@ -128,14 +134,14 @@
 - Live smoke check: seeded student profile completion is 36% (missing blood group, DOB, address, city, state, pincode, parent, emergency, document); leave apply returns 403 until complete; `GET /api/rooms` returns 20 rooms with occupant info for occupied rooms.
 - **Not viewed in a browser:** the new UI (top progress bar, profile editor, room detail modal, eye-button modal) was not visually checked. The frontend builds and the APIs it calls were tested. Open the app to confirm the layout.
 
-**Deployment (verified 2026-12-17)**
-- Live: `http://172.198.141.214` (Nginx root `/var/www/hostelos/frontend/dist`). PM2 process `hostel-backend` runs online.
+**Deployment (verified 2026-12-18)**
+- Live: `http://172.198.141.214` (Nginx root `/var/www/hostelos/frontend/dist`). PM2 process `hostel-backend` runs online with cwd `/var/www/hostelos`.
 - `http://172.198.141.214/api/health` returns `{"status":"OK","db":"connected"}`.
-- Server is on commit `91b86cc2`. Push to `main` runs GitHub Actions deploy (frontend built on runner, copied to server, backend pulled and restarted).
+- Server is on commit `07c88762` (next deploy verifies the new commit). Push to `main` runs GitHub Actions deploy (frontend built on runner, copied to server, backend pulled and restarted).
+- Old `~/HostelOS` copy removed from the server; only `/var/www/hostelos` remains.
 
 **Known notes**
 - `backend/.env` is untracked and must exist on the server at `/var/www/hostelos/backend/.env`.
-- `~/HostelOS` on the server is an old copy and is not live.
 
 - Seeded students (e.g. `mescekt18133@mesce.lh` / `Student@123`) start with low profile completion and must fill their profile from `/profile` before major actions.
 - Shell environment may export `PORT=0`; `server.js` now ignores that and uses port 5000.
