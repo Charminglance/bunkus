@@ -418,6 +418,28 @@ test('newly uploaded student document is downloadable by owner and authorized st
   }
 });
 
+test('room application submission uses the signed-in student profile', async () => {
+  const res = await request(app)
+    .post('/api/room-requests/applications')
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`)
+    .send({ student_id: ctx.studentB._id, preferred_hostel_id: ctx.hostel._id, preferred_room_id: ctx.room._id });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.data.student_id, String(ctx.studentComplete._id));
+  assert.equal(res.body.data.college_id, String(ctx.collegeA._id));
+  assert.equal(res.body.data.preferred_room_id, String(ctx.room._id));
+});
+
+test('room application submission rejects missing and out-of-college student records', async () => {
+  for (const studentId of [new mongoose.Types.ObjectId(), ctx.studentB._id]) {
+    const res = await request(app)
+      .post('/api/room-requests/applications')
+      .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+      .send({ student_id: studentId });
+    assert.equal(res.status, 404, res.body.message);
+    assert.equal(res.body.message, 'Student profile not found');
+  }
+});
+
 test('student cannot pay another student invoice', async () => {
   const invoice = await Invoice.create({
     college_id: ctx.collegeA._id, student_id: ctx.studentIncomplete._id,

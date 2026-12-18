@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Fixed room application submission to use the signed-in student's profile and handle missing or out-of-college student records without crashing.
+
 ### Workspaces and daily operations
 
 - Rebuilt the dashboard around room availability, attendance, outstanding work and recent activity. Grouped navigation and gave the main workspaces their own accents, headers and controls.

@@ -171,16 +171,21 @@ router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_a
 
 router.post('/applications', requireCompleteProfile, async (req, res) => {
   try {
-    let student_id = req.body.student_id;
-    if (req.user.user_type === 'student') {
-      const s = await Student.findOne({ user_id: req.user._id });
-      if (!s) return res.status(404).json({ success: false, message: 'Student profile not linked' });
-      student_id = s._id;
+    const isStudent = req.user.user_type === 'student';
+    if (!req.college_id && req.user.user_type !== 'super_admin') {
+      return res.status(403).json({ success: false, message: 'Your account is not linked to a college' });
     }
 
-    const student = await Student.findById(student_id).populate('user_id', 'name');
+    const scope = req.college_id ? { college_id: req.college_id } : {};
+    const student = isStudent
+      ? req.student
+      : await Student.findOne({ _id: req.body?.student_id ?? null, ...scope }).populate('user_id', 'name');
+    if (!student?.college_id || (req.college_id && String(student.college_id) !== String(req.college_id))) {
+      return res.status(404).json({ success: false, message: 'Student profile not found' });
+    }
+
     const app = await RoomApplication.create({
-      student_id, college_id: student.college_id,
+      student_id: student._id, college_id: student.college_id,
       preferred_hostel_id:    req.body.preferred_hostel_id,
       preferred_room_type_id: req.body.preferred_room_type_id,
       preferred_room_id:      req.body.preferred_room_id,
@@ -191,11 +196,12 @@ router.post('/applications', requireCompleteProfile, async (req, res) => {
     });
 
     // Notify wardens
+    const studentName = isStudent ? req.user.name : student.user_id?.name;
     const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
     for (const w of wardens) {
       await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
-        title: `Room application from ${student.user_id?.name}`,
-        body: `New room application from ${student.user_id?.name} (${student.reg_no})`,
+        title: `Room application from ${studentName}`,
+        body: `New room application from ${studentName} (${student.reg_no})`,
         link: '/room-requests' });
     }
 
