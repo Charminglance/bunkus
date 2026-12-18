@@ -47,6 +47,7 @@ const ROLE_META = {
   student:        { label:'Student',        color:'bg-green-100 text-green-700',  dot:'bg-green-500' },
   security_guard: { label:'Security Guard', color:'bg-yellow-100 text-yellow-700',dot:'bg-yellow-500' },
 };
+const PAGE_LABELS = { '/profile': 'My profile', '/rooms/apply': 'Room application', '/rooms/change': 'Room change' };
 
 export default function Layout() {
   const { user, logout, profileCompletion, selectedCollegeId, chooseCollege } = useAuth();
@@ -55,6 +56,8 @@ export default function Layout() {
   const location = useLocation();
   const contentRef = useRef(null);
   const profileNoticeRef = useRef(null);
+  const openNavigationRef = useRef(null);
+  const closeNavigationRef = useRef(null);
   const [profileAttempt, setProfileAttempt] = useState(null);
   const [sidebarOpen, setSidebarOpen]           = useState(false);
   const [userMenuOpen, setUserMenuOpen]         = useState(false);
@@ -84,29 +87,50 @@ export default function Layout() {
     collegeAPI.list().then(r => setColleges(r.data.data || [])).catch(() => {});
   }, [isSuperAdmin]);
 
+  const closeNavigation = () => {
+    setSidebarOpen(false);
+    openNavigationRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    closeNavigationRef.current?.focus();
+    function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        setSidebarOpen(false);
+        openNavigationRef.current?.focus();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
+
   const visibleNav = NAV.filter(n => n.roles.includes('all') || n.roles.includes(user?.user_type));
   const roleMeta   = ROLE_META[user?.user_type] || {};
+  const pageLabel = PAGE_LABELS[location.pathname] ?? visibleNav.find(item =>
+    location.pathname === item.to || location.pathname.startsWith(item.to + '/')
+  )?.label;
 
   const handleLogout = () => { logout(); toast.success('Logged out'); navigate('/login'); };
 
-  const SidebarInner = () => (
+  const sidebarContent = (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-slate-100 flex-shrink-0">
+      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-[var(--app-line)] flex-shrink-0">
         <img src="/hostelos-mark.png" alt="" width="36" height="36" className="shrink-0" />
         <p className="text-base font-bold tracking-tight text-slate-900">HostelOS</p>
       </div>
 
       {/* College badge */}
       {user?.college_id && (
-        <div className="mx-3 mt-3 px-3 py-2 bg-gradient-to-r from-slate-50 to-teal-50 rounded-xl border border-slate-100 flex-shrink-0">
-          <p className="text-[10px] text-gray-400 uppercase tracking-wider">Institution</p>
-          <p className="text-xs font-semibold text-primary-700 truncate">{user.college_id?.name || 'Hostel'}</p>
+        <div className="mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-lg border border-[var(--app-line)] bg-white px-3 py-2.5">
+          <Building2 size={15} aria-hidden="true" className="shrink-0 text-teal-800" />
+          <p className="truncate text-xs font-semibold text-slate-800">{user.college_id?.name || 'Hostel'}</p>
         </div>
       )}
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-0.5 mt-1">
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-2.5 py-2 space-y-0.5 mt-1">
         {visibleNav.map(item => (
           <NavLink
             key={item.to}
@@ -115,17 +139,17 @@ export default function Layout() {
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
           >
-            <item.icon size={17} />
+            <item.icon size={17} aria-hidden="true" />
             <span className="text-sm">{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
       {/* User footer */}
-      <div className="border-t border-slate-100 p-3 flex-shrink-0">
-        <div
-          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
-          onClick={() => { navigate('/profile'); setSidebarOpen(false); }}
+      <div className="border-t border-[var(--app-line)] p-3 flex-shrink-0">
+        <NavLink to="/profile"
+          className={({ isActive }) => `sidebar-link gap-2.5 px-2 ${isActive ? 'active' : ''}`}
+          onClick={() => setSidebarOpen(false)}
         >
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
             {user?.name?.charAt(0)?.toUpperCase()}
@@ -137,27 +161,27 @@ export default function Layout() {
               <span className="text-[10px] text-gray-500">{roleMeta.label}</span>
             </div>
           </div>
-        </div>
+        </NavLink>
       </div>
     </div>
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50/80">
+    <div className="app-shell flex overflow-hidden">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-56 bg-white border-r border-slate-100 flex-shrink-0 shadow-sm">
-        <SidebarInner />
+      <aside className="app-rail hidden lg:flex flex-col w-56 xl:w-[232px] border-r flex-shrink-0">
+        {sidebarContent}
       </aside>
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-          <aside className="relative w-60 bg-white flex flex-col shadow-2xl animate-slide-in">
-            <button onClick={() => setSidebarOpen(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 z-10">
-              <X size={20} />
+          <div className="fixed inset-0 bg-slate-950/45" onClick={closeNavigation} />
+          <aside className="app-rail relative w-60 flex flex-col shadow-2xl animate-drawer-in">
+            <button ref={closeNavigationRef} type="button" aria-label="Close navigation" onClick={closeNavigation} className="toolbar-control absolute top-4 right-3 z-10">
+              <X size={20} aria-hidden="true" />
             </button>
-            <SidebarInner />
+            {sidebarContent}
           </aside>
         </div>
       )}
@@ -165,20 +189,22 @@ export default function Layout() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Topbar */}
-        <header className="bg-white border-b border-slate-100 px-4 sm:px-6 flex items-center justify-between flex-shrink-0" style={{ height: '52px' }}>
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-gray-500 hover:text-gray-700 mr-2">
-            <Menu size={22} />
-          </button>
-          <div className="flex-1" />
+        <header className="app-toolbar flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <button ref={openNavigationRef} type="button" aria-label="Open navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)} className="toolbar-control lg:hidden">
+              <Menu size={21} aria-hidden="true" />
+            </button>
+            {pageLabel && <span className="truncate text-sm font-semibold text-slate-700">{pageLabel}</span>}
+          </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Super admin college selector */}
             {isSuperAdmin && (
               <div className="flex items-center gap-2 mr-1">
                 <Building2 size={15} className="text-gray-400 hidden sm:block" />
                 <select
                   aria-label="Select college"
-                  className="input py-1.5 text-sm max-w-[200px]"
+                  className="input max-w-[126px] py-1.5 text-sm sm:max-w-[200px]"
                   value={selectedCollegeId}
                   onChange={e => chooseCollege(e.target.value)}
                   title="Show data for one college"
@@ -190,10 +216,12 @@ export default function Layout() {
             )}
             {/* Notification bell */}
             <button
+              type="button"
+              aria-label={unreadCount ? `Notifications (${unreadCount} unread)` : 'Notifications'}
               onClick={openPanel}
-              className="relative w-9 h-9 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center text-gray-500 hover:text-primary-600 transition-colors"
+              className="toolbar-control relative"
             >
-              <Bell size={17} />
+              <Bell size={18} aria-hidden="true" />
               {unreadCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1 leading-none">
                   {unreadCount > 99 ? '99+' : unreadCount}

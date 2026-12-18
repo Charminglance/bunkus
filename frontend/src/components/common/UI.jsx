@@ -39,20 +39,21 @@ export function StatCard({ label, value, icon: Icon, color = 'purple', sub, tren
   const colors = {
     purple: 'bg-slate-100 text-slate-600',
     green: 'bg-green-100 text-green-600',
+    teal: 'bg-teal-100 text-teal-900',
     rose: 'bg-rose-100 text-rose-600',
     blue: 'bg-blue-100 text-blue-600',
     orange: 'bg-orange-100 text-orange-600',
     yellow: 'bg-yellow-100 text-yellow-600',
   };
   return (
-    <div className="stat-card hover:shadow-card-hover transition-shadow">
+    <div className="stat-card">
       <div className={`stat-icon ${colors[color]}`}>
-        <Icon size={22} />
+        <Icon size={17} aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium text-gray-500 mb-0.5">{label}</p>
-        <p className="text-2xl font-bold text-gray-800 leading-none">{value ?? 'Unavailable'}</p>
-        {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
+        <p className="mb-1 text-xs font-medium text-slate-600">{label}</p>
+        <p className="text-lg font-bold leading-none tracking-tight tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">{value ?? 'Unavailable'}</p>
+        {sub && <p className="mt-1 text-xs text-slate-600">{sub}</p>}
       </div>
     </div>
   );

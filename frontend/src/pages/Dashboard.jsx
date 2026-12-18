@@ -1,15 +1,51 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { dashboardAPI, announcementAPI, roomRequestAPI, feesAPI, leaveAPI, hostelAPI, roomAPI, studentAPI } from '../api';
-import { Spinner, StatusBadge } from '../components/common/UI';
+import { Spinner, StatCard, StatusBadge } from '../components/common/UI';
 import { useProfileGate } from '../components/common/ProfileGate';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Brain, MessageSquareWarning, Users, CalendarCheck, UserCheck2, TrendingUp, RefreshCw, Building2 } from 'lucide-react';
+import { ArrowRight, BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Brain, MessageSquareWarning, Users, CalendarCheck, UserCheck2, RefreshCw, Building2 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const PIE_COLORS = ['#1d4ed8','#dc2626','#0ea5e9','#f59e0b'];
+const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'));
+
+function DashboardHeader({ name, children }) {
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = name?.trim().split(/\s+/)[0];
+
+  return (
+    <header className="dashboard-hero animate-slide-in">
+      <div className="min-w-0">
+        <time dateTime={format(now, 'yyyy-MM-dd')} className="text-sm font-medium text-teal-100">
+          {format(now, 'EEEE, d MMMM yyyy')}
+        </time>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
+          {greeting}{firstName ? ', ' + firstName : ''}
+        </h1>
+      </div>
+      {children}
+    </header>
+  );
+}
+
+function DashboardShortcut({ to, label, value, icon: Icon, tone }) {
+  return (
+    <Link to={to} className="dashboard-shortcut">
+      <div className="flex items-center justify-between gap-1">
+        <span className={'grid size-7 shrink-0 place-items-center rounded-md sm:size-8 ' + tone}>
+          <Icon size={15} aria-hidden="true" />
+        </span>
+        <ArrowRight size={14} className="dashboard-shortcut-arrow shrink-0 text-slate-500" aria-hidden="true" />
+      </div>
+      <div>
+        <p className="text-xs font-medium leading-tight text-slate-600">{label}</p>
+        <p className="mt-1 text-lg font-semibold leading-none tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
+      </div>
+    </Link>
+  );
+}
 
 // ─── Student Dashboard ────────────────────────────────────────────────────────
 function StudentDashboard() {
@@ -36,8 +72,8 @@ function StudentDashboard() {
       roomRequestAPI.listApps({ limit: 1 }).catch(() => ({ data: { data: [] } })),
     ]).then(([me, inv, lv, ann, h, apps]) => {
       setProfile(me.data.data);
-      setInvoices(inv.data.data.filter(i => i.status !== 'paid').slice(0, 3));
-      setLeaves(lv.data.data.slice(0, 4));
+      setInvoices(inv.data.data.filter(i => i.status !== 'paid'));
+      setLeaves(lv.data.data);
       setAnnouncements(ann.data.data.slice(0, 4));
       setHostels(h.data.data);
       if (apps.data.data.length) setMyApp(apps.data.data[0]);
@@ -53,43 +89,38 @@ function StudentDashboard() {
 
   if (loading) return <div className="flex justify-center py-20"><Spinner /></div>;
 
-  const totalDue   = invoices.reduce((a, i) => a + (i.amount - i.paid_amount), 0);
+  const totalDue   = invoices.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - (invoice.paid_amount ?? 0)), 0);
   const hasRoom    = profile?.room_id;
   const pendingLeaves = leaves.filter(l => l.status === 'pending').length;
 
   return (
-    <div className="space-y-5 animate-fade-in max-w-3xl mx-auto">
-      {/* Greeting */}
-      <div>
-        <h1 className="text-xl font-display font-bold text-gray-900">
-          {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'},{' '}
-          {profile?.user_id?.name?.split(' ')[0] || 'Student'}
-        </h1>
-        <p className="text-sm text-gray-500">{format(new Date(), 'EEEE, dd MMMM yyyy')}</p>
-      </div>
-
-      {/* Student identity card */}
-      {profile && (
-        <div className="card bg-gradient-to-r from-primary-600 to-teal-600 text-white">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center text-2xl font-bold flex-shrink-0">
-              {profile.user_id?.name?.charAt(0)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-bold text-base">{profile.user_id?.name}</p>
-              <p className="text-white/80 text-sm">{profile.reg_no}</p>
+    <div className="mx-auto max-w-5xl space-y-5">
+      <DashboardHeader name={profile?.user_id?.name}>
+        {profile && (
+          <Link to="/profile" aria-label="Open my profile" className="flex min-w-0 items-center gap-3 rounded-xl border border-white/20 bg-white/10 p-3 text-left transition-colors hover:bg-white/[.15] sm:max-w-[45%]">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <p className="text-sm font-semibold">{profile.user_id?.name || 'My profile'}</p>
+              <p className="text-xs leading-relaxed text-slate-200">
+                {[profile.reg_no, profile.department, profile.year].filter(Boolean).join(' · ')}
+              </p>
               {profile.hostel_admission_no && profile.hostel_admission_no !== profile.reg_no && (
-                <p className="text-white/70 text-xs">Hostel Adm: {profile.hostel_admission_no}</p>
+                <p className="text-xs leading-relaxed text-slate-200">Hostel admission {profile.hostel_admission_no}</p>
               )}
-              <p className="text-white/70 text-xs">{profile.department} · {profile.year}</p>
+              {profile.college_id?.name && <p className="text-xs leading-relaxed text-slate-200">{profile.college_id.name}</p>}
             </div>
-            <div className="text-right flex-shrink-0">
-              <p className="text-xs text-white/70">College</p>
-              <p className="text-sm font-semibold">{profile.college_id?.name}</p>
-            </div>
-          </div>
-        </div>
-      )}
+            <ArrowRight size={16} className="shrink-0 text-teal-100" aria-hidden="true" />
+          </Link>
+        )}
+      </DashboardHeader>
+
+      <nav aria-label="Student shortcuts" className="grid grid-cols-3 gap-2 sm:gap-4">
+        <DashboardShortcut to="/fees" label="Fees due" value={`₹${totalDue.toLocaleString('en-IN')}`}
+          icon={Wallet} tone={totalDue > 0 ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'} />
+        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves}
+          icon={PlaneTakeoff} tone="bg-blue-100 text-blue-900" />
+        <DashboardShortcut to="/announcements" label="Recent notices" value={announcements.length}
+          icon={Megaphone} tone="bg-slate-100 text-slate-800" />
+      </nav>
 
       {/* My Room card */}
       <div className="card">
@@ -158,24 +189,6 @@ function StudentDashboard() {
         )}
       </div>
 
-      {/* Quick stats row */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className={`card text-center ${totalDue > 0 ? 'bg-red-50' : 'bg-green-50'} cursor-pointer`} onClick={() => navigate('/fees')}>
-          <p className={`text-lg font-bold ${totalDue > 0 ? 'text-red-700' : 'text-green-700'}`}>
-            ₹{totalDue > 999 ? `${(totalDue/1000).toFixed(1)}k` : totalDue}
-          </p>
-          <p className="text-xs text-gray-500 mt-0.5">Fees Due</p>
-        </div>
-        <div className="card text-center bg-slate-50 cursor-pointer" onClick={() => navigate('/my-leave')}>
-          <p className="text-lg font-bold text-primary-700">{pendingLeaves}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Pending Leaves</p>
-        </div>
-        <div className="card text-center bg-blue-50 cursor-pointer" onClick={() => navigate('/announcements')}>
-          <p className="text-lg font-bold text-blue-700">{announcements.length}</p>
-          <p className="text-xs text-gray-500 mt-0.5">Notices</p>
-        </div>
-      </div>
-
       {/* Notice Board */}
       {announcements.length > 0 && (
         <div className="card">
@@ -210,7 +223,7 @@ function StudentDashboard() {
             <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">View leave requests</button>
           </div>
           <div className="space-y-2">
-            {leaves.map(l => (
+            {leaves.slice(0, 4).map(l => (
               <div key={l._id} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold capitalize">{l.leave_type?.replace('_', ' ')}</p>
@@ -238,7 +251,7 @@ function StudentDashboard() {
             <button onClick={() => navigate('/fees')} className="text-xs text-primary-600 hover:underline">Pay fees</button>
           </div>
           <div className="space-y-2">
-            {invoices.map(inv => (
+            {invoices.slice(0, 3).map(inv => (
               <div key={inv._id} className="flex items-center justify-between p-3 bg-red-50 border border-red-100 rounded-xl">
                 <div>
                   <p className="text-xs font-semibold text-gray-800">{inv.description}</p>
@@ -261,119 +274,62 @@ function AdminDashboard() {
   const [data,    setData]    = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const [loadFailed, setLoadFailed] = useState(false);
+
   const fetch = () => {
     setLoading(true);
-    dashboardAPI.get().then(r => setData(r.data.data)).catch(console.error).finally(() => setLoading(false));
+    setLoadFailed(false);
+    dashboardAPI.get()
+      .then(response => setData(response.data.data))
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { fetch(); }, []);
 
-  if (loading) return <div className="flex justify-center py-20"><Spinner /></div>;
-
   const { stats = {}, recentLogs = [], pendingLeaveList = [], recentComplaints = [], feetrend = [] } = data || {};
-  const feeTrendData = (feetrend || []).map(f => ({ month: MONTHS[(f._id?.month || 1) - 1], amount: f.total || 0 }));
+  const metrics = isRole('super_admin') ? [
+    { label: 'Colleges', value: data?.colleges, icon: Building2, color: 'teal' },
+    { label: 'Students', value: data?.students, icon: Users, color: 'blue' },
+    { label: 'Rooms', value: data?.rooms, icon: BedDouble, color: 'purple' },
+  ] : [
+    { label: 'Total students', value: stats.totalStudents, sub: (stats.activeAllocations ?? 0) + ' allocated', icon: Users, color: 'purple' },
+    { label: 'Available rooms', value: stats.availableRooms, sub: (stats.fullRooms ?? 0) + ' full', icon: BedDouble, color: 'teal' },
+    { label: 'Present today', value: stats.todayPresent, sub: (stats.todayAbsent ?? 0) + ' absent', icon: CalendarCheck, color: 'blue' },
+    { label: 'Pending leave', value: stats.pendingLeaves, sub: 'Needs review', icon: PlaneTakeoff, color: 'yellow' },
+    { label: 'Open complaints', value: stats.openComplaints, icon: MessageSquareWarning, color: 'rose' },
+    { label: 'Visitors today', value: stats.todayVisitors, icon: UserCheck2, color: 'teal' },
+    { label: 'Unpaid invoices', value: stats.unpaidInvoices, icon: Wallet, color: 'yellow' },
+    { label: 'Open review flags', value: stats.openFlags, icon: Brain, color: 'blue' },
+  ];
+  const header = (
+    <DashboardHeader name={user?.name}>
+      <button type="button" onClick={fetch} disabled={loading} className="btn-secondary w-fit gap-2 px-3 py-2 disabled:opacity-70">
+        {loading ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />}
+        {loading ? 'Refreshing' : 'Refresh dashboard'}
+      </button>
+    </DashboardHeader>
+  );
+
+  if (!data) {
+    return <div className="mx-auto max-w-7xl space-y-5">
+      {header}
+      {loadFailed && <p className="card text-sm text-slate-700" role="status">Could not load the dashboard. Try refreshing.</p>}
+    </div>;
+  }
 
   return (
-    <div className="animate-fade-in space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-gray-900">
-            {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'},{' '}
-            {user?.name?.split(' ')[0]}
-          </h1>
-          <p className="text-sm text-gray-500 mt-0.5">{format(new Date(), 'EEEE, dd MMMM yyyy')}</p>
-        </div>
-        <button onClick={fetch} className="btn-secondary text-xs py-1.5"><RefreshCw size={13} /></button>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-5">
+      {header}
+      {loadFailed && <p className="card text-sm text-slate-700" role="status">Could not refresh the dashboard. Showing the last loaded data.</p>}
+      <section aria-label="Dashboard metrics" className={'grid gap-3 ' + (isRole('super_admin') ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 md:grid-cols-4')}>
+        {metrics.map(metric => <StatCard key={metric.label} {...metric} />)}
+      </section>
 
-      {/* Super admin */}
-      {isRole('super_admin') && (
-        <div className="grid grid-cols-3 gap-4">
-          {[{ l:'Colleges', v:data?.colleges, i:Building2, c:'purple' }, { l:'Students', v:data?.students, i:Users, c:'blue' }, { l:'Rooms', v:data?.rooms, i:BedDouble, c:'green' }].map(s => (
-            <div key={s.l} className="card flex items-center gap-4">
-              <div className={`w-11 h-11 rounded-2xl bg-${s.c}-100 text-${s.c}-600 flex items-center justify-center flex-shrink-0`}><s.i size={20} /></div>
-              <div><p className="text-2xl font-bold text-gray-800">{s.v ?? 'Unavailable'}</p><p className="text-xs text-gray-500">{s.l}</p></div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Warden/Admin stats */}
-      {!isRole('super_admin') && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { l:'Total Students',    v:stats.totalStudents,   sub:`${stats.activeAllocations || 0} allocated`,  icon:Users,                  c:'purple' },
-            { l:'Available Rooms',   v:stats.availableRooms,  sub:`${stats.fullRooms || 0} full`,               icon:BedDouble,              c:'green' },
-            { l:'Today Present',     v:stats.todayPresent,    sub:`${stats.todayAbsent || 0} absent`,           icon:CalendarCheck,          c:'blue' },
-            { l:'Pending Leaves',    v:stats.pendingLeaves,   sub:'Need review',                                icon:PlaneTakeoff,           c:'orange' },
-            { l:'Open Complaints',   v:stats.openComplaints,  sub:'Unresolved',                                 icon:MessageSquareWarning,   c:'rose' },
-            { l:'Today Visitors',    v:stats.todayVisitors,   sub:'Signed in',                                  icon:UserCheck2,             c:'yellow' },
-            { l:'Unpaid Invoices',   v:stats.unpaidInvoices,  sub:'Outstanding',                                icon:Wallet,                 c:'rose' },
-            { l:'Review flags',          v:stats.openFlags,       sub:'Needs review',                               icon:Brain,                  c:'purple' },
-          ].map(s => (
-            <div key={s.l} className="card flex items-center gap-3">
-              <div className={`w-11 h-11 rounded-2xl bg-${s.c || 'gray'}-100 text-${s.c || 'gray'}-600 flex items-center justify-center flex-shrink-0`}>
-                <s.icon size={20} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-gray-500 mb-0.5">{s.l}</p>
-                <p className="text-xl font-bold text-gray-800">{s.v ?? 'Unavailable'}</p>
-                {s.sub && <p className="text-xs text-gray-400">{s.sub}</p>}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Charts */}
-      {!isRole('super_admin', 'mess_admin') && feeTrendData.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="card lg:col-span-2">
-            <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><TrendingUp size={15} /> Fee collection over the last six months</h3>
-            <ResponsiveContainer width="100%" height={200}>
-              <AreaChart data={feeTrendData}>
-                <defs>
-                  <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#1d4ed8" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#1d4ed8" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#9ca3af' }} />
-                <YAxis tickFormatter={v => `₹${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#9ca3af' }} />
-                <Tooltip formatter={v => [`₹${v.toLocaleString('en-IN')}`, 'Collected']} />
-                <Area type="monotone" dataKey="amount" stroke="#1d4ed8" strokeWidth={2.5} fill="url(#fg)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="card">
-            <h3 className="text-sm font-semibold text-gray-700 mb-4">Today's Attendance</h3>
-            <ResponsiveContainer width="100%" height={160}>
-              <PieChart>
-                <Pie
-                  data={[{ name: 'Present', value: stats.todayPresent || 0 }, { name: 'Absent', value: stats.todayAbsent || 0 }]}
-                  cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value"
-                >
-                  {PIE_COLORS.map((c, i) => <Cell key={i} fill={c} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="space-y-1.5 mt-2">
-              {[{ name:'Present', v:stats.todayPresent||0 }, { name:'Absent', v:stats.todayAbsent||0 }].map((item, i) => (
-                <div key={item.name} className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: PIE_COLORS[i] }} />
-                    <span className="text-gray-600">{item.name}</span>
-                  </div>
-                  <span className="font-bold text-gray-800">{item.v}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {!isRole('super_admin', 'mess_admin') && feetrend?.length > 0 && (
+        <Suspense fallback={<div className="card grid min-h-[260px] place-items-center" role="status"><span className="sr-only">Loading charts</span><Spinner /></div>}>
+          <DashboardCharts feeTrend={feetrend} present={stats.todayPresent} absent={stats.todayAbsent} />
+        </Suspense>
       )}
 
       {/* Activity feeds */}

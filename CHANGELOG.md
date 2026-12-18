@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Dashboard and navigation design
+
+- Carried the sign-in palette into a compact dashboard header and introduced warmer app surfaces, clearer navigation, keyboard-friendly shortcuts, and reduced-motion styles.
+- Moved dashboard charts into a separate bundle so student dashboards do not load chart code. Dashboard fee and leave totals now use the full responses.
+
 ### Student profile requirement
 
 - Blocked requests and feedback bring students to the profile progress banner, which explains the 100% requirement and links to their profile.
