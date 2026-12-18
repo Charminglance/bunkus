@@ -341,6 +341,23 @@ test('unassigned staff cannot download or upload student documents', async () =>
   assert.equal(upload.status, 403);
 });
 
+test('changing a password revokes earlier sessions and allows a fresh login', async () => {
+  const user = await User.create({ name: 'Password Change', email: 'password-change@example.test',
+    password: 'Original-test-123', user_type: 'warden', college_id: ctx.collegeA._id });
+  const oldSession = `Bearer ${user.generateToken()}`;
+  const changed = await request(app).put('/api/auth/change-password')
+    .set('Authorization', oldSession)
+    .send({ currentPassword: 'Original-test-123', newPassword: 'Updated-test-456' });
+  assert.equal(changed.status, 200);
+  assert.equal((await request(app).get('/api/auth/me').set('Authorization', oldSession)).status, 401);
+
+  const login = await request(app).post('/api/auth/login')
+    .send({ email: user.email, password: 'Updated-test-456' });
+  assert.equal(login.status, 200);
+  const fresh = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${login.body.token}`);
+  assert.equal(fresh.status, 200);
+});
+
 test('complaint photos are available from the dedicated public directory', async () => {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=', 'base64');
   const response = await request(app).post('/api/complaints')

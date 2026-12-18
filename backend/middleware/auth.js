@@ -15,6 +15,9 @@ exports.protect = async (req, res, next) => {
     if (!req.user || req.user.is_active === false) {
       return res.status(401).json({ success: false, message: 'User not found or disabled' });
     }
+    if ((decoded.session_version ?? 0) !== req.user.session_version) {
+      return res.status(401).json({ success: false, message: 'Session expired' });
+    }
     next();
   } catch (err) {
     return res.status(401).json({ success: false, message: 'Token invalid or expired' });

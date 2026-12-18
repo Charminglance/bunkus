@@ -61,6 +61,7 @@ router.put('/change-password', protect, async (req, res) => {
     const isMatch = await user.matchPassword(currentPassword);
     if (!isMatch) return res.status(400).json({ success: false, message: 'Current password incorrect' });
     user.password = newPassword;
+    user.session_version += 1;
     await user.save();
     res.json({ success: true, message: 'Password updated' });
   } catch (err) {

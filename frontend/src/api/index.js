@@ -15,9 +15,11 @@ api.interceptors.request.use(config => {
 
 api.interceptors.response.use(res => res, err => {
   if (err.response?.status === 401 && err.config?.url !== '/auth/login') {
+    const hadSession = localStorage.getItem('token') || localStorage.getItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
     localStorage.removeItem('superAdminCollegeId');
-    if (window.location.pathname !== '/login') window.location.assign('/login');
+    if (hadSession && window.location.pathname !== '/login') window.location.assign('/login');
   }
   return Promise.reject(err);
 });

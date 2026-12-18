@@ -10,6 +10,7 @@
 - Closed the document access gap for unassigned staff, moved staff upload authorization ahead of file writes, and replaced document links with authenticated download buttons.
 - Added complaint details and optional public photos. Restricted the public upload path in Azure Nginx to complaint photos.
 - Restored monthly billing workbook uploads and added backend API tests to the Azure deployment workflow.
+- Password changes revoke existing sessions for the affected account.
 
 ### 2026-12-18 — README update
 

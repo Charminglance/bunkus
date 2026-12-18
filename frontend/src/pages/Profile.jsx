@@ -293,7 +293,7 @@ function StudentProfileSections() {
 }
 
 export default function Profile() {
-  const { user, isRole } = useAuth();
+  const { user, isRole, logout } = useAuth();
   const isStudent = user?.user_type === 'student';
   const [profileForm, setProfileForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -325,8 +325,9 @@ export default function Profile() {
     setSavingPw(true);
     try {
       await authAPI.changePassword({ currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword });
-      toast.success('Password changed!');
+      toast.success('Password changed. Sign in again with your new password.');
       setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      logout();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSavingPw(false); }
   };

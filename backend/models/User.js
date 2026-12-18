@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema({
   avatar: { type: String },
   is_active: { type: Boolean, default: true },
   last_login: { type: Date },
+  session_version: { type: Number, default: 0 },
   password_reset_token: String,
   password_reset_expires: Date,
 }, { timestamps: true });
@@ -35,7 +36,7 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
 // Generate JWT
 userSchema.methods.generateToken = function () {
   const jwt = require('jsonwebtoken');
-  return jwt.sign({ id: this._id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
+  return jwt.sign({ id: this._id, session_version: this.session_version }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE || '7d' });
 };
 
 module.exports = mongoose.model('User', userSchema);
