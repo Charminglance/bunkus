@@ -269,7 +269,7 @@ router.get('/:id', async (req, res) => {
       if (student.user_id?._id?.toString() !== req.user._id.toString()) {
         return res.status(403).json({ success: false, message: 'Not authorized to view this student' });
       }
-    } else if (req.user.user_type !== 'super_admin' && req.college_id && student.college_id?.toString() !== req.college_id.toString()) {
+    } else if (req.user.user_type !== 'super_admin' && req.college_id && (student.college_id?._id || student.college_id)?.toString() !== req.college_id.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized to view this student' });
     }
 

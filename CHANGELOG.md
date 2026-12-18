@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### 2026-12-18 — Student detail access fix and import button roles
+
+- `backend/routes/students.js`: `GET /api/students/:id` loaded `college_id` as a populated object, so the college check always failed for warden and college admin (403 "Not authorized to view this student"). The check now uses `college_id._id`. This unblocked the student detail page, including the Documents links and the QR Code tab.
+- `frontend/src/pages/Students.jsx`: warden saw Template and Bulk Import buttons that the backend only allows for `super_admin` and `college_admin` (403). These buttons now show only for those two roles.
+- Local check on 2026-12-18: started backend and frontend, opened main pages as student, warden and super admin. Verified exports, document links, QR tabs, room create and leave pass. Backend tests 14/14 pass; frontend build passes.
+
 ### 2026-12-17 — Role guards and student access fixes
 
 - Split Leave and Outings into staff and student routes. Staff use `/leave` and `/outings`; students use `/my-leave` and `/my-outings`. A student who opens `/leave` or `/outings` is sent to their own page. Staff who open the student pages are blocked.
@@ -105,7 +111,12 @@
 
 ## Current Status
 
-**Working (verified on 2026-12-17 after the latest change)**
+**Working (verified on 2026-12-18 after the latest change)**
+- Local servers started: backend on `http://127.0.0.1:5000` (`/api/health` OK, db connected), frontend on `http://127.0.0.1:5173`.
+- Opened main pages as student, warden and super admin. Checked: exports (students, fees, visitors, outings, monthly bill template all 200), document links (`/uploads/...` 200), QR tabs (StudentDetail QR Code tab and Attendance Gate QR tab), room create (warden and super admin, test rooms deleted after), leave pass (student View Pass QR + download, warden Pass button).
+- Fixed warden/college admin 403 on student detail (`GET /api/students/:id`) and hid admin-only Template/Bulk Import buttons for warden.
+- Local test data added while checking: Aardra S profile completed (100%), one parent, one emergency contact, one ID document, one approved leave. Two test rooms were created and deleted.
+- Backend tests 14/14 pass; frontend build passes.
 - Audit fixes applied; frontend build and backend tests pass after the audit.
 - Room change button opens `/rooms/change` with the change form; QR scanner stops the camera on tab switch and has a Close Scanner button.
 - Room request notification links now point to `/room-requests`; old links redirect there. Frontend build and backend tests pass after this change.

@@ -13,6 +13,7 @@ export default function Students() {
   const navigate = useNavigate();
   const { isRole } = useAuth();
   const isSuperAdmin = isRole('super_admin');
+  const canImport = isRole('super_admin', 'college_admin');
   const [colleges, setColleges] = useState([]);
   const [importCollegeId, setImportCollegeId] = useState('');
   const [students,   setStudents]   = useState([]);
@@ -106,15 +107,19 @@ export default function Students() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Students" subtitle={`${students.length} shown`} actions={
         <div className="flex gap-2 flex-wrap">
-          <button onClick={()=>studentExtraAPI.getTemplate()} className="btn-secondary text-xs">
-            <FileSpreadsheet size={14}/> Template
-          </button>
+          {canImport && (
+            <button onClick={()=>studentExtraAPI.getTemplate()} className="btn-secondary text-xs">
+              <FileSpreadsheet size={14}/> Template
+            </button>
+          )}
           <button onClick={()=>studentExtraAPI.exportStudents(hostelFilter?{hostel_id:hostelFilter}:{})} className="btn-secondary text-xs">
             <Download size={14}/> Export
           </button>
-          <button onClick={()=>setShowImport(true)} className="btn-secondary">
-            <Upload size={16}/> Bulk Import
-          </button>
+          {canImport && (
+            <button onClick={()=>setShowImport(true)} className="btn-secondary">
+              <Upload size={16}/> Bulk Import
+            </button>
+          )}
           <button onClick={()=>setShowAdd(true)} className="btn-primary">
             <Plus size={16}/> Add Student
           </button>
