@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Sign-in illustration and dashboard header
+
+- Added an illustrated campus to sign-in with a walking student, drifting clouds and glowing windows. The scene can be paused and follows the device's reduced-motion preference.
+- Replaced the dark dashboard banner with a light header and corrected first-name greetings for accounts with titles.
+
 ### Dashboard and navigation design
 
 - Carried the sign-in palette into a compact dashboard header and introduced warmer app surfaces, clearer navigation, keyboard-friendly shortcuts, and reduced-motion styles.

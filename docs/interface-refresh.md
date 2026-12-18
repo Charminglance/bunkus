@@ -9,7 +9,7 @@ The sign-in screen already establishes the identity with its blue gradient and H
 - Geist uses neutral surfaces for structure and reserves stronger color for states and actions. Use navy and teal for HostelOS, with amber for work that needs attention. [Geist colors](https://vercel.com/geist/colors)
 - Stripe puts real workflows in the foreground. Use room assignments, fees and attendance as the visual content of the dashboard. [Stripe](https://stripe.com/)
 
-## Implementation
+## First design pass
 
 1. Carry the sign-in palette into one dashboard header. Give the rest of the app a warm neutral canvas, white panels, and a quieter active navigation state.
 2. Make student shortcuts keyboard-operable and keep the profile requirement in the normal request flows. Give staff metrics a consistent layout with distinct tones for different states.
@@ -28,3 +28,7 @@ Cold-load estimates sum the gzipped JavaScript and CSS in each route's Vite depe
 | Staff dashboard with charts | 219.3 KiB | 221.9 KiB |
 
 Browser checks used synthetic student and staff data. They covered the sign-in gradient, 320px and 390px mobile layouts, desktop dashboards, reduced motion, keyboard navigation, the profile requirement, refresh, and charts loading only when needed.
+
+## Follow-up design
+
+Keep the dashboard heading on the page canvas and use the blue palette on sign-in, where it supports a single illustrated campus scene. The walking student, window lighting and clouds give the illustration a loop independent of the stationary form. A pause control and reduced-motion support keep the scene optional.

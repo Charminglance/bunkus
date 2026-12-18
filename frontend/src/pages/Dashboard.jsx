@@ -13,15 +13,15 @@ function DashboardHeader({ name, children }) {
   const now = new Date();
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const firstName = name?.trim().split(/\s+/)[0];
+  const firstName = name?.trim().replace(/^(?:(?:mrs?|ms|miss|mx|dr|prof|rev)(?:\.\s*|\s+|$))+/i, '').split(/\s+/)[0];
 
   return (
     <header className="dashboard-hero animate-slide-in">
       <div className="min-w-0">
-        <time dateTime={format(now, 'yyyy-MM-dd')} className="text-sm font-medium text-teal-100">
+        <time dateTime={format(now, 'yyyy-MM-dd')} className="text-sm font-medium text-slate-600">
           {format(now, 'EEEE, d MMMM yyyy')}
         </time>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-[2rem]">
           {greeting}{firstName ? ', ' + firstName : ''}
         </h1>
       </div>
@@ -97,18 +97,18 @@ function StudentDashboard() {
     <div className="mx-auto max-w-5xl space-y-5">
       <DashboardHeader name={profile?.user_id?.name}>
         {profile && (
-          <Link to="/profile" aria-label="Open my profile" className="flex min-w-0 items-center gap-3 rounded-xl border border-white/20 bg-white/10 p-3 text-left transition-colors hover:bg-white/[.15] sm:max-w-[45%]">
+          <Link to="/profile" aria-label="Open my profile" className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 sm:max-w-[45%]">
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p className="text-sm font-semibold">{profile.user_id?.name || 'My profile'}</p>
-              <p className="text-xs leading-relaxed text-slate-200">
+              <p className="text-xs leading-relaxed text-slate-600">
                 {[profile.reg_no, profile.department, profile.year].filter(Boolean).join(' · ')}
               </p>
               {profile.hostel_admission_no && profile.hostel_admission_no !== profile.reg_no && (
-                <p className="text-xs leading-relaxed text-slate-200">Hostel admission {profile.hostel_admission_no}</p>
+                <p className="text-xs leading-relaxed text-slate-600">Hostel admission {profile.hostel_admission_no}</p>
               )}
-              {profile.college_id?.name && <p className="text-xs leading-relaxed text-slate-200">{profile.college_id.name}</p>}
+              {profile.college_id?.name && <p className="text-xs leading-relaxed text-slate-600">{profile.college_id.name}</p>}
             </div>
-            <ArrowRight size={16} className="shrink-0 text-teal-100" aria-hidden="true" />
+            <ArrowRight size={16} className="shrink-0 text-primary-700" aria-hidden="true" />
           </Link>
         )}
       </DashboardHeader>

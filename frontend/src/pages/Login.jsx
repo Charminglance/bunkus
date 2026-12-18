@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, Pause, Play } from 'lucide-react';
+import SignInCampus from '../components/common/SignInCampus';
+import './Login.css';
 
 export default function Login() {
   const { login } = useAuth();
@@ -10,6 +12,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,26 +26,31 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-mesh flex">
-      <div className="hidden lg:flex lg:w-[46%] bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 flex-col justify-center px-12 xl:px-24 text-white">
-        <div className="flex items-center gap-3 mb-14">
-          <img src="/hostelos-mark.png" alt="" width="48" height="48" />
-          <span className="text-xl font-bold tracking-tight">HostelOS</span>
+    <div className="flex min-h-screen flex-col bg-mesh lg:flex-row">
+      <div className="sign-in-panel text-white" data-paused={motionPaused}>
+        <div className="sign-in-copy">
+          <div className="sign-in-brand flex items-center gap-3">
+            <img src="/hostelos-mark.png" alt="" width="48" height="48" />
+            <span className="text-xl font-bold tracking-tight">HostelOS</span>
+          </div>
+          <div className="hidden lg:block">
+            <p className="max-w-md text-[clamp(2.5rem,4.15vw,4rem)] font-bold leading-[1.08] tracking-tight">Campus residence management</p>
+            <p className="mt-4 max-w-sm text-base leading-relaxed text-blue-100">
+              Sign in to manage hostel records or access student services.
+            </p>
+          </div>
         </div>
-        <p className="max-w-md text-5xl xl:text-6xl font-bold leading-[1.08] tracking-tight">Campus residence management</p>
-        <p className="mt-6 max-w-sm text-lg leading-relaxed text-slate-300">
-          Sign in to manage hostel records or access student services.
-        </p>
+        <SignInCampus />
+        <button type="button" className="sign-in-motion" onClick={() => setMotionPaused(paused => !paused)}
+          aria-label={motionPaused ? 'Play sign-in animation' : 'Pause sign-in animation'}
+          title={motionPaused ? 'Play animation' : 'Pause animation'}>
+          {motionPaused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+        </button>
       </div>
 
-      <main className="flex-1 flex flex-col justify-center items-center p-6 lg:p-12">
+      <main className="flex min-w-0 flex-1 flex-col items-center p-5 pt-8 sm:p-8 lg:justify-center lg:p-12">
         <div className="w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
-            <img src="/hostelos-mark.png" alt="" width="40" height="40" />
-            <span className="text-xl text-slate-900 font-bold tracking-tight">HostelOS</span>
-          </div>
-
-          <div className="card p-6 sm:p-8 shadow-lg animate-slide-in">
+          <div className="card p-6 sm:p-8 shadow-lg">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 mb-7">Sign in to HostelOS</h1>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -77,7 +85,6 @@ export default function Login() {
               </button>
             </form>
           </div>
-
         </div>
       </main>
     </div>

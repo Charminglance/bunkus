@@ -1,0 +1,166 @@
+.sign-in-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 148px;
+  overflow: hidden;
+  padding: 1.5rem;
+  background: radial-gradient(ellipse at 88% 82%, #3659a8 0%, transparent 63%),
+    linear-gradient(145deg, #101b3e, #192e62 70%, #223d79);
+}
+
+.sign-in-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.sign-in-brand img {
+  width: 40px;
+  height: 40px;
+}
+
+.sign-in-campus {
+  position: absolute;
+  bottom: -0.5rem;
+  right: -0.5rem;
+  width: min(63%, 300px);
+  height: auto;
+  pointer-events: none;
+  opacity: 0.87;
+}
+
+.sign-in-motion {
+  position: absolute;
+  z-index: 1;
+  left: 1.5rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid #d0dfff55;
+  color: #edf2ff;
+  background: #101b3ebf;
+}
+
+.sign-in-motion:hover {
+  background: #233b79;
+}
+
+.sign-in-motion:focus-visible {
+  outline: 2px solid #e3eaff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 1024px) {
+  .sign-in-panel {
+    width: 46%;
+    flex-shrink: 0;
+    display: grid;
+    align-items: start;
+    grid-template-rows: auto 1fr;
+    min-height: 100svh;
+    padding: clamp(2rem, 6vh, 4.75rem) clamp(2.5rem, 5vw, 5.5rem) 3.25rem;
+  }
+
+  .sign-in-brand {
+    margin-bottom: clamp(1.5rem, 5vh, 4.5rem);
+  }
+
+  .sign-in-brand img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .sign-in-campus {
+    position: relative;
+    align-self: end;
+    justify-self: center;
+    right: auto;
+    bottom: auto;
+    width: min(118%, 670px, 74vh);
+    max-height: 45vh;
+    margin-top: 0.75rem;
+    opacity: 1;
+  }
+
+  .sign-in-motion {
+    left: auto;
+    right: 1.5rem;
+    bottom: 1.25rem;
+  }
+}
+
+.campus-cloud {
+  animation: campus-cloud-drift 17s ease-in-out infinite alternate;
+}
+
+.campus-cloud--far {
+  animation-delay: -9s;
+  animation-duration: 24s;
+}
+
+.campus-window {
+  animation: campus-window-light 10s ease-in-out infinite alternate;
+}
+
+.campus-window--late {
+  animation-delay: -6s;
+}
+
+.campus-walk {
+  animation: campus-walk 20s ease-in-out infinite;
+}
+
+.campus-facing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: campus-turn 20s steps(1, end) infinite;
+}
+
+.campus-step {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: campus-step 0.72s ease-in-out infinite alternate;
+}
+
+.campus-step--other {
+  animation-delay: -0.72s;
+}
+
+.sign-in-panel[data-paused='true'] .sign-in-campus * {
+  animation-play-state: paused;
+}
+
+@keyframes campus-cloud-drift {
+  from { transform: translateX(-12px); }
+  to { transform: translateX(27px); }
+}
+
+@keyframes campus-window-light {
+  0%, 22% { opacity: 0.58; }
+  68%, 100% { opacity: 1; }
+}
+
+@keyframes campus-walk {
+  0%, 4%, 96%, 100% { transform: translateX(0); }
+  46%, 54% { transform: translateX(318px); }
+}
+
+@keyframes campus-turn {
+  0%, 98%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(-1); }
+}
+
+@keyframes campus-step {
+  from { transform: rotate(-19deg); }
+  to { transform: rotate(19deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign-in-campus * { animation: none; }
+  .campus-walk { transform: translateX(164px); }
+  .sign-in-motion { display: none; }
+}
