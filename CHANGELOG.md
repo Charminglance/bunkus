@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 2026-12-18 — README update
+
+- Replaced the short README with a complete project guide. It now covers the app purpose, features, roles, tech stack, folder layout, setup, environment variables, tests, deployment, security, and contribution steps.
+- No application code changed.
+
 ### 2026-12-18 — Super admin college selector
 
 - Added a college selector in the top bar for super admin. It has an "All Colleges" option and a list of all colleges. The chosen college is saved in `localStorage` under `superAdminCollegeId` and is cleared on logout or when a non-super-admin logs in.
@@ -142,6 +147,7 @@
 
 **Working (verified on 2026-12-18 after the latest change)**
 - Super admin college selector added to the top bar. Chosen college scopes Students, Fees, Rooms and Announcements. Build and backend tests pass. UI not viewed in a browser.
+- README updated with full setup, environment, test, deployment, and security notes.
 - Local servers started: backend on `http://127.0.0.1:5000` (`/api/health` OK, db connected), frontend on `http://127.0.0.1:5173`.
 - Opened main pages as student, warden and super admin. Checked: exports (students, fees, visitors, outings, monthly bill template all 200), document links (`/uploads/...` 200), QR tabs (StudentDetail QR Code tab and Attendance Gate QR tab), room create (warden and super admin, test rooms deleted after), leave pass (student View Pass QR + download, warden Pass button).
 - Fixed warden/college admin 403 on student detail (`GET /api/students/:id`) and hid admin-only Template/Bulk Import buttons for warden.

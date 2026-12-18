@@ -1,6 +1,180 @@
-# HostelOS - Smart Hostel Management Platform
+# HostelOS
 
-Fully operational multi-tenant hostel management system with AI powered room allocation, attendance tracking, complaint triage, and automated CI/CD deployment to Azure.
+Smart hostel management for colleges and hostels. HostelOS helps staff manage students, rooms, attendance, fees, complaints, visitors, leave, outings, mess, announcements, and reports in one place. Students get a self-service portal for their own profile, room, attendance, fees, and requests.
 
-- Repository: https://github.com/Charminglance/hostelos
-- Automated deployment active via GitHub Actions.
+Live app: http://172.198.141.214
+
+## What HostelOS Does
+
+- Manages student records, profiles, documents, and college-wise access.
+- Allocates and tracks rooms, beds, hostels, blocks, and floors.
+- Records daily attendance and gate QR activity.
+- Handles fees, invoices, fines, ledgers, receipts, and payment orders.
+- Manages complaints, feedback, leave, outings, room requests, visitors, and announcements.
+- Supports mess attendance and monthly bills.
+- Gives staff dashboards and reports.
+- Supports multiple colleges in one system, with college-level data isolation.
+- Uses role-based access for super admin, college admin, warden, guard, mess staff, and students.
+
+## Built With
+
+- Frontend: React 18, Vite, Tailwind CSS, React Router, Axios, Recharts.
+- Backend: Node.js, Express, MongoDB with Mongoose.
+- Auth: JSON Web Tokens.
+- File uploads: Multer.
+- Payments: Razorpay integration.
+- QR codes: qrcode and html5-qrcode.
+- Deployment: GitHub Actions, Nginx, PM2, Azure VM.
+- Tests: Node test runner with Supertest.
+
+## Project Structure
+
+```text
+HostelOS/
+  backend/        Express API, models, routes, seed scripts, tests
+  frontend/       React app built with Vite
+  .github/        GitHub Actions deployment workflow
+  CHANGELOG.md    Change history and current status
+  CLAUDE.md       Project rules and deployment notes
+  README.md       This file
+```
+
+## Roles
+
+- Super admin: manages all colleges and system-wide data.
+- College admin: manages one college and its hostels, students, rooms, and fees.
+- Warden: handles students, rooms, attendance, leave, outings, and complaints.
+- Guard: uses QR scanning and gate activity tools.
+- Mess staff: manages mess attendance and monthly bills.
+- Student: views and updates their own profile, room, attendance, fees, and requests.
+
+## Getting Started
+
+### Requirements
+
+- Node.js 18 or later
+- npm
+- MongoDB running locally or a MongoDB connection string
+- Git
+
+### 1. Clone the project
+
+```bash
+git clone https://github.com/Charminglance/hostelos.git
+cd hostelos
+```
+
+### 2. Install dependencies
+
+```bash
+npm run install:all
+```
+
+This installs packages for both the backend and frontend.
+
+### 3. Create the backend environment file
+
+Create `backend/.env` with your own values. Do not commit this file.
+
+```env
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/hostel_mgmt
+JWT_SECRET=replace-with-a-strong-secret
+FRONTEND_URL=http://localhost:5173
+
+# Optional features
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+SMTP_HOST=
+SMTP_PORT=
+SMTP_USER=
+SMTP_PASS=
+```
+
+### 4. Seed demo data
+
+```bash
+npm run seed
+```
+
+Use this to create demo colleges, hostels, rooms, and users. It is safe by default and keeps existing records. To wipe and rebuild demo data, use:
+
+```bash
+npm run seed:reset
+```
+
+### 5. Start the backend
+
+```bash
+npm run dev:backend
+```
+
+The API runs on http://localhost:5000. Health check: http://localhost:5000/api/health.
+
+### 6. Start the frontend
+
+In another terminal:
+
+```bash
+npm run dev:frontend
+```
+
+The web app runs on http://localhost:5173. Vite forwards `/api` and `/uploads` to the backend.
+
+## Tests
+
+Run backend tests:
+
+```bash
+npm test
+```
+
+The tests use a separate test database named `hostel_mgmt_test`. MongoDB must be running.
+
+Build the frontend:
+
+```bash
+npm run build
+```
+
+## Environment Notes
+
+- `backend/.env` is never committed.
+- `PORT=0` from the shell is ignored by the backend. It uses port 5000 by default.
+- Production loads `backend/.env` by absolute path, so the file must exist at `/var/www/hostelos/backend/.env`.
+- Student profile completion is checked before leave, outings, room requests, complaints, and feedback.
+
+## Deployment
+
+Pushes to `main` trigger the GitHub Actions workflow. The workflow builds the frontend, copies it to the server, pulls backend changes, installs backend packages, and restarts the PM2 process.
+
+Live details:
+
+- App: http://172.198.141.214
+- API health: http://172.198.141.214/api/health
+- Server folder: `/var/www/hostelos`
+- Backend process: `hostel-backend`
+- Nginx serves `frontend/dist` and proxies `/api` and `/uploads`
+
+After a push, wait about one to two minutes and check the health endpoint. If the deploy fails, check the GitHub Actions run or server logs with `pm2 logs hostel-backend`.
+
+## Security
+
+- Passwords are hashed with bcrypt.
+- API routes use JWT authentication and role checks.
+- College data is scoped by `college_id`.
+- Students can only access their own records.
+- Secrets stay in environment files and are not stored in Git.
+- Uploaded files are served through Nginx.
+
+## Contributing
+
+1. Create a feature branch.
+2. Make focused changes.
+3. Run the backend tests and frontend build.
+4. Update `CHANGELOG.md`.
+5. Open a pull request against `main`.
+
+## Support
+
+For setup or deployment issues, check `CLAUDE.md` and `CHANGELOG.md`. They contain the current project rules, deployment steps, and known notes.
