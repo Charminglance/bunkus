@@ -30,10 +30,10 @@ export default function RoomRequests() {
     setRunningAI(true);
     try {
       const res = await roomRequestAPI.smartAllocate({});
-      toast.success(res.data.message || 'AI smart allocation completed!');
+      toast.success(res.data.message || 'Room assignment complete');
       fetchAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'AI allocation failed');
+      toast.error(err.response?.data?.message || 'Could not assign rooms automatically');
     } finally {
       setRunningAI(false);
     }
@@ -90,7 +90,7 @@ export default function RoomRequests() {
         allocated_bed_id:  selectedBed  || undefined,
         reviewed_at: new Date(),
       });
-      toast.success('Application approved & room allocated!');
+      toast.success('Application approved & room allocated');
       setSelected(null); setSelectedRoom(''); setSelectedBed(''); setRejectReason('');
       fetchAll();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -117,7 +117,7 @@ export default function RoomRequests() {
         new_room_id: selectedRoom || undefined,
         new_bed_id:  selectedBed  || undefined,
       });
-      toast.success('Room change approved & completed!');
+      toast.success('Room change approved & completed');
       setSelected(null); setSelectedRoom(''); setSelectedBed('');
       fetchAll();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -161,8 +161,8 @@ export default function RoomRequests() {
         <p className="text-xs text-gray-400">{s?.reg_no}</p>
       </div>
     )},
-    { key: 'preferred_hostel_id', label: 'Preferred Hostel', render: h => h?.name || '—' },
-    { key: 'preferred_room_type_id', label: 'Room Type', render: rt => rt?.name || '—' },
+    { key: 'preferred_hostel_id', label: 'Preferred Hostel', render: h => h?.name || 'Not provided' },
+    { key: 'preferred_room_type_id', label: 'Room Type', render: rt => rt?.name || 'Not provided' },
     { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
     { key: 'createdAt', label: 'Date', render: d => format(new Date(d), 'dd MMM yyyy') },
     { key: '_id', label: 'Actions', render: (_, row) => (
@@ -181,7 +181,7 @@ export default function RoomRequests() {
         <p className="text-xs text-gray-400">{s?.reg_no}</p>
       </div>
     )},
-    { key: 'current_room_id', label: 'Current Room', render: r => r?.room_number || '—' },
+    { key: 'current_room_id', label: 'Current Room', render: r => r?.room_number || 'Not provided' },
     { key: 'preferred_room_id', label: 'Requested Room', render: r => r?.room_number || 'Any' },
     { key: 'reason', label: 'Reason', render: r => <span className="truncate max-w-xs block">{r}</span> },
     { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
@@ -208,7 +208,7 @@ export default function RoomRequests() {
                 className="flex items-center space-x-2 bg-gradient-to-r from-slate-600 to-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm hover:opacity-90 disabled:opacity-50"
               >
                 <BedDouble size={16} />
-                <span>{runningAI ? 'Running AI Allocation...' : '🤖 AI Smart Allocation'}</span>
+                <span>{runningAI ? 'Assigning rooms...' : 'Assign rooms automatically'}</span>
               </button>
             )}
             <button onClick={fetchAll} className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600">
@@ -280,7 +280,7 @@ export default function RoomRequests() {
                 </>
               ) : (
                 <>
-                  <p><strong className="text-gray-700">Current Room:</strong> {selected.current_room_id?.room_number || '—'}</p>
+                  <p><strong className="text-gray-700">Current Room:</strong> {selected.current_room_id?.room_number || 'Not provided'}</p>
                   <p><strong className="text-gray-700">Reason:</strong> {selected.reason}</p>
                 </>
               )}

@@ -55,7 +55,7 @@ export default function Rooms() {
     setSaving(true);
     try {
       await roomAPI.create(form);
-      toast.success('Room created with beds!');
+      toast.success('Room created with beds');
       setShowAdd(false);
       fetchRooms();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -130,7 +130,7 @@ export default function Rooms() {
               {room.occupants?.length > 0 && (
                 <div className="mt-2 pt-2 border-t border-gray-100 space-y-0.5">
                   {room.occupants.slice(0, 2).map(o => (
-                    <p key={o._id} className="text-[11px] text-gray-600 truncate">👤 {o.name} <span className="text-gray-400">({o.reg_no})</span></p>
+                    <p key={o._id} className="text-[11px] text-gray-600 truncate">{o.name} <span className="text-gray-400">({o.reg_no})</span></p>
                   ))}
                   {room.occupants.length > 2 && (
                     <p className="text-[11px] text-gray-400">+{room.occupants.length - 2} more</p>
@@ -147,9 +147,9 @@ export default function Rooms() {
         {selectedRoom && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Hostel</p><p className="font-semibold">{selectedRoom.hostel_id?.name || '—'}</p></div>
-              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Block / Floor</p><p className="font-semibold">{selectedRoom.block_id?.name || '—'} · Floor {selectedRoom.floor_no}</p></div>
-              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Room Type</p><p className="font-semibold">{selectedRoom.room_type_id?.name || '—'}</p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Hostel</p><p className="font-semibold">{selectedRoom.hostel_id?.name || 'Not provided'}</p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Block / Floor</p><p className="font-semibold">{selectedRoom.block_id?.name || 'Not provided'} · Floor {selectedRoom.floor_no}</p></div>
+              <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Room Type</p><p className="font-semibold">{selectedRoom.room_type_id?.name || 'Not provided'}</p></div>
               <div className="bg-slate-50 rounded-xl p-3"><p className="text-xs text-gray-400">Occupancy</p><p className="font-semibold">{selectedRoom.occupied}/{selectedRoom.capacity} · <span className="capitalize">{selectedRoom.status}</span></p></div>
             </div>
 

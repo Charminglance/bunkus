@@ -18,7 +18,7 @@ router.post('/smart-allocate', authorize('warden', 'college_admin', 'super_admin
     const college_id = req.college_id;
     const hostel_id = req.body.hostel_id;
     const result = await runAISmartAllocation(college_id, hostel_id);
-    res.json({ success: true, message: `AI allocation completed. Allocated: ${result.allocated}, Failed: ${result.failed}`, data: result });
+    res.json({ success: true, message: `Rooms assigned: ${result.allocated}. Requests without a room: ${result.failed}.`, data: result });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -53,7 +53,7 @@ router.post('/change-request', authorize('student'), requireCompleteProfile, asy
     const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
     for (const w of wardens) {
       await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
-        title: `🔄 Room Change Request — ${student.user_id?.name}`,
+        title: `Room change request from ${student.user_id?.name}`,
         body: `${student.user_id?.name} (${student.reg_no}) has requested a room change. Reason: ${req.body.reason}`,
         link: '/room-requests?tab=changes' });
     }
@@ -155,8 +155,8 @@ router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_a
       college_id: rcr.college_id,
       type: 'general',
       title: status === 'approved' || rcr.status === 'completed'
-        ? '✅ Room Change Approved'
-        : '❌ Room Change Rejected',
+        ? 'Room change approved'
+        : 'Room change rejected',
       body: rcr.status === 'completed'
         ? `Your room change has been completed. Please move to your new room.`
         : `Your room change request was rejected. Reason: ${rejection_reason || 'Not specified'}`,
@@ -194,7 +194,7 @@ router.post('/applications', requireCompleteProfile, async (req, res) => {
     const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
     for (const w of wardens) {
       await notify({ to_user: w._id, college_id: student.college_id, type: 'general',
-        title: `🛏️ Room Application — ${student.user_id?.name}`,
+        title: `Room application from ${student.user_id?.name}`,
         body: `New room application from ${student.user_id?.name} (${student.reg_no})`,
         link: '/room-requests' });
     }
@@ -286,7 +286,7 @@ router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admi
           to_user: studentDoc.user_id._id,
           college_id: app.college_id,
           type: 'general',
-          title: app.status === 'allocated' || status === 'approved' ? '✅ Room Application Approved & Allocated' : '❌ Room Application Update',
+          title: app.status === 'allocated' || status === 'approved' ? 'Room application approved and assigned' : 'Room application updated',
           body: app.status === 'allocated' ? 'Your room application has been approved and a room has been assigned to you!' : `Your room application status is now: ${app.status}`,
           link: '/dashboard',
         });

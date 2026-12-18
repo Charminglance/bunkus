@@ -66,17 +66,17 @@ export default function Leave() {
     e.preventDefault(); if(blocked) return toast.error(`Complete your profile (${profileCompletion.percentage}%) first`);
     if(!form.start_datetime||!form.end_datetime) return toast.error('Select dates');
     setSaving(true);
-    try { await leaveAPI.apply(form); toast.success('Leave submitted!'); setShowApply(false); setForm({leave_type:'home',reason:'',destination:'',contact_at_destination:'',start_datetime:'',end_datetime:''}); fetch(); }
+    try { await leaveAPI.apply(form); toast.success('Leave submitted'); setShowApply(false); setForm({leave_type:'home',reason:'',destination:'',contact_at_destination:'',start_datetime:'',end_datetime:''}); fetch(); }
     catch(err){ toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
   const handleReview = async (status,rejection_reason) => {
-    try { await leaveAPI.review(showReview._id,{status,rejection_reason}); toast.success(status==='approved'?'✅ Approved — QR pass generated!':'❌ Rejected'); setShowReview(null); fetch(); }
+    try { await leaveAPI.review(showReview._id,{status,rejection_reason}); toast.success(status==='approved'?'Leave approved. QR pass ready.':'Leave rejected'); setShowReview(null); fetch(); }
     catch { toast.error('Failed'); }
   };
 
   const handleReturn = async leave => {
-    try { const r = await leaveAPI.return(leave._id,{}); r.data.late ? toast.error(`Late by ${r.data.late_by_minutes}m — fine imposed`) : toast.success('Return recorded — on time!'); fetch(); }
+    try { const r = await leaveAPI.return(leave._id,{}); r.data.late ? toast.error(`Return was ${r.data.late_by_minutes} minutes late. A fine was applied.`) : toast.success('On-time return recorded'); fetch(); }
     catch { toast.error('Failed'); }
   };
 
@@ -93,7 +93,7 @@ export default function Leave() {
     { key:'status',label:'Status',render:(v,row)=><div className="space-y-1"><StatusBadge status={v}/>{row.late_return&&<span className="badge badge-red text-xs">Late {row.late_by_minutes}m</span>}</div> },
     { key:'_id',label:'Actions',render:(id,row)=><div className="flex gap-1.5 flex-wrap">
       {isRole('warden','college_admin','super_admin')&&row.status==='pending'&&<button onClick={()=>setShowReview(row)} className="btn-primary py-1.5 text-xs">Review</button>}
-      {isRole('security_guard','warden','college_admin','super_admin')&&row.status==='approved'&&<button onClick={async()=>{ try{ await leaveExtraAPI.depart(row._id); toast.success('Departure marked'); fetch(); }catch(err){toast.error(err.response?.data?.message||'Failed');} }} className="btn-secondary py-1.5 text-xs">↑ Depart</button>}
+      {isRole('security_guard','warden','college_admin','super_admin')&&row.status==='approved'&&<button onClick={async()=>{ try{ await leaveExtraAPI.depart(row._id); toast.success('Departure marked'); fetch(); }catch(err){toast.error(err.response?.data?.message||'Failed');} }} className="btn-secondary py-1.5 text-xs">Record departure</button>}
       {isRole('security_guard','warden','college_admin','super_admin')&&row.status==='departed'&&<button onClick={()=>handleReturn(row)} className="btn-primary py-1.5 text-xs"><Check size={11}/> Return</button>}
       {row.leave_pass_qr&&<button onClick={()=>setShowQR(row)} className="btn-secondary py-1.5 text-xs"><QrCode size={11}/> Pass</button>}
     </div> },
@@ -139,11 +139,11 @@ export default function Leave() {
                     </div>
                     <p className="text-sm text-gray-600 mb-2">{l.reason}</p>
                     <div className="flex flex-wrap gap-3 text-xs text-gray-400">
-                      <span>{format(new Date(l.start_datetime),'dd MMM HH:mm')} → {format(new Date(l.end_datetime),'dd MMM HH:mm')}</span>
-                      {l.destination&&<span>📍 {l.destination}</span>}
+                      <span>{format(new Date(l.start_datetime),'dd MMM HH:mm')} to {format(new Date(l.end_datetime),'dd MMM HH:mm')}</span>
+                      {l.destination&&<span>{l.destination}</span>}
                     </div>
                     {l.status==='rejected'&&l.rejection_reason&&<p className="text-xs text-red-600 mt-2 bg-red-50 rounded-lg px-2 py-1">Rejected: {l.rejection_reason}</p>}
-                    {l.status==='approved'&&<p className="text-xs text-green-600 mt-2">✅ Approved — leave pass QR is ready</p>}
+                    {l.status==='approved'&&<p className="text-xs text-green-600 mt-2">Approved. Your QR pass is ready.</p>}
                   </div>
                   {l.leave_pass_qr&&<button onClick={()=>setShowQR(l)} className="btn-primary py-1.5 text-xs flex-shrink-0"><QrCode size={12}/> View Pass</button>}
                 </div>
@@ -161,7 +161,7 @@ export default function Leave() {
           <ProfileGateNotice action="leave requests" />
           <FormField label="Leave Type" required>
             <select className="input" required value={form.leave_type} onChange={e=>set('leave_type',e.target.value)}>
-              {[['home','🏠 Home Visit'],['medical','🏥 Medical'],['emergency','🚨 Emergency'],['outing','🌳 Outing'],['festival','🎊 Festival']].map(([v,l])=><option key={v} value={v}>{l}</option>)}
+              {[['home','Home Visit'],['medical','Medical'],['emergency','Emergency'],['outing','Outing'],['festival','Festival']].map(([v,l])=><option key={v} value={v}>{l}</option>)}
             </select>
           </FormField>
           <FormField label="Reason" required><textarea className="input" rows={3} required value={form.reason} onChange={e=>set('reason',e.target.value)} placeholder="Brief reason..."/></FormField>
@@ -174,8 +174,8 @@ export default function Leave() {
             <FormField label="Return by" required><input type="datetime-local" className="input" required value={form.end_datetime} onChange={e=>set('end_datetime',e.target.value)}/></FormField>
           </div>
           <div className="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-800">
-            <p className="font-semibold mb-1">On approval:</p>
-            <p>✅ Leave pass QR generated · ✅ Meals auto opted-out · ✅ Attendance marked on-leave · ⚠️ Late return = ₹50/hour fine</p>
+            <p className="font-semibold mb-1">After approval</p>
+            <p>Once approved, your QR pass will be available. Meals will be cancelled and attendance will show you are on leave. Late returns incur a fine of ₹50 per hour.</p>
           </div>
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={()=>setShowApply(false)} className="btn-secondary">Cancel</button>
@@ -199,10 +199,10 @@ export default function Leave() {
             <div className="space-y-0.5 text-sm">
               <p className="font-bold">{showQR.student_id?.user_id?.name||'Student'}</p>
               <p className="capitalize text-gray-500">{showQR.leave_type?.replace('_',' ')} Leave</p>
-              <p className="text-xs text-gray-400">{format(new Date(showQR.start_datetime),'dd MMM yyyy HH:mm')} → {format(new Date(showQR.end_datetime),'dd MMM yyyy HH:mm')}</p>
-              {showQR.destination&&<p className="text-xs text-gray-500">📍 {showQR.destination}</p>}
+              <p className="text-xs text-gray-400">{format(new Date(showQR.start_datetime),'dd MMM yyyy HH:mm')} to {format(new Date(showQR.end_datetime),'dd MMM yyyy HH:mm')}</p>
+              {showQR.destination&&<p className="text-xs text-gray-500">{showQR.destination}</p>}
             </div>
-            <div className="bg-green-50 rounded-xl px-3 py-2 text-xs text-green-700">Show this to security guard at gate for exit & entry verification.</div>
+            <div className="bg-green-50 rounded-xl px-3 py-2 text-xs text-green-700">Show this pass to security when you leave and return.</div>
             <a href={showQR.leave_pass_qr} download={`leave_pass.png`} className="btn-secondary mx-auto">Download Pass</a>
           </div>
         )}
@@ -219,7 +219,7 @@ export default function Leave() {
                 <p className="text-sm text-gray-500 mb-2">{scanResult.data.student?.reg_no}</p>
                 <div className="space-y-1 text-sm">
                   <p className="capitalize"><strong>Type:</strong> {scanResult.data.leave?.type?.replace('_',' ')}</p>
-                  <p><strong>Valid:</strong> {scanResult.data.leave?.from&&format(new Date(scanResult.data.leave.from),'dd MMM HH:mm')} → {scanResult.data.leave?.to&&format(new Date(scanResult.data.leave.to),'dd MMM HH:mm')}</p>
+                  <p><strong>Valid:</strong> {scanResult.data.leave?.from&&format(new Date(scanResult.data.leave.from),'dd MMM HH:mm')} to {scanResult.data.leave?.to&&format(new Date(scanResult.data.leave.to),'dd MMM HH:mm')}</p>
                   {scanResult.data.leave?.destination&&<p><strong>Destination:</strong> {scanResult.data.leave.destination}</p>}
                 </div>
                 <div className={`mt-3 px-3 py-2 rounded-xl text-sm font-bold ${scanResult.valid?'bg-green-200 text-green-900':'bg-red-200 text-red-900'}`}>{scanResult.data.validity}</div>

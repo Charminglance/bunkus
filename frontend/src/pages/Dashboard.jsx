@@ -61,7 +61,7 @@ function StudentDashboard() {
       <div>
         <h1 className="text-xl font-display font-bold text-gray-900">
           {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'},{' '}
-          {profile?.user_id?.name?.split(' ')[0] || 'Student'} 👋
+          {profile?.user_id?.name?.split(' ')[0] || 'Student'}
         </h1>
         <p className="text-sm text-gray-500">{format(new Date(), 'EEEE, dd MMMM yyyy')}</p>
       </div>
@@ -97,7 +97,7 @@ function StudentDashboard() {
           </h3>
           {hasRoom && (
             <button onClick={() => navigate('/rooms/change')} className="text-xs text-primary-600 hover:underline">
-              Request Change →
+              Request a room change
             </button>
           )}
         </div>
@@ -106,10 +106,10 @@ function StudentDashboard() {
           <div className="bg-green-50 border border-green-200 rounded-xl p-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                ['Hostel',  profile.hostel_id?.name || '—'],
-                ['Room',    `#${profile.room_id?.room_number || '—'}`],
-                ['Bed',     profile.bed_id?.bed_label || '—'],
-                ['Capacity', profile.room_id ? `${profile.room_id.capacity - profile.room_id.occupied}/${profile.room_id.capacity} free` : '—'],
+                ['Hostel',  profile.hostel_id?.name || 'Unavailable'],
+                ['Room',    profile.room_id?.room_number ?? 'Not assigned'],
+                ['Bed',     profile.bed_id?.bed_label || 'Unavailable'],
+                ['Capacity', profile.room_id ? `${profile.room_id.capacity - profile.room_id.occupied}/${profile.room_id.capacity} free` : 'Unavailable'],
               ].map(([l, v]) => (
                 <div key={l}>
                   <p className="text-xs text-gray-400 uppercase tracking-wider">{l}</p>
@@ -181,21 +181,17 @@ function StudentDashboard() {
             <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
               <Megaphone size={15} className="text-primary-500" /> Notice Board
             </h3>
-            <button onClick={() => navigate('/announcements')} className="text-xs text-primary-600 hover:underline">View all →</button>
+            <button onClick={() => navigate('/announcements')} className="text-xs text-primary-600 hover:underline">View all</button>
           </div>
           <div className="space-y-2">
             {announcements.map(ann => (
               <div key={ann._id} className={`p-3 rounded-xl border ${ann.type === 'urgent' ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-100'}`}>
-                <div className="flex items-start gap-2">
-                  <span className="text-base flex-shrink-0">
-                    {{ general:'📢', urgent:'🚨', mess:'🍽️', maintenance:'🔧', holiday:'🎉', event:'📅', fees:'💳' }[ann.type] || '📢'}
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-800">{ann.title}</p>
-                    <p className="text-xs text-gray-500 truncate">{ann.body}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{formatDistanceToNow(new Date(ann.createdAt), { addSuffix: true })}</p>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-semibold text-gray-800">{ann.title}</p>
+                  {ann.type === 'urgent' && <span className="badge badge-red">Urgent</span>}
                 </div>
+                <p className="text-xs text-gray-500 truncate">{ann.body}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{formatDistanceToNow(new Date(ann.createdAt), { addSuffix: true })}</p>
               </div>
             ))}
           </div>
@@ -207,9 +203,9 @@ function StudentDashboard() {
         <div className="card">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              <PlaneTakeoff size={15} /> My Leaves
+              <PlaneTakeoff size={15} /> My leave requests
             </h3>
-            <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">All leaves →</button>
+            <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">View leave requests</button>
           </div>
           <div className="space-y-2">
             {leaves.map(l => (
@@ -217,7 +213,7 @@ function StudentDashboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold capitalize">{l.leave_type?.replace('_', ' ')}</p>
                   <p className="text-xs text-gray-400">
-                    {format(new Date(l.start_datetime), 'dd MMM')} → {format(new Date(l.end_datetime), 'dd MMM')}
+                    {format(new Date(l.start_datetime), 'dd MMM')} to {format(new Date(l.end_datetime), 'dd MMM')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -237,7 +233,7 @@ function StudentDashboard() {
             <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
               <Wallet size={15} /> Pending Fees
             </h3>
-            <button onClick={() => navigate('/fees')} className="text-xs text-primary-600 hover:underline">Pay now →</button>
+            <button onClick={() => navigate('/fees')} className="text-xs text-primary-600 hover:underline">Pay fees</button>
           </div>
           <div className="space-y-2">
             {invoices.map(inv => (
@@ -282,7 +278,7 @@ function AdminDashboard() {
         <div>
           <h1 className="text-2xl font-display font-bold text-gray-900">
             {new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening'},{' '}
-            {user?.name?.split(' ')[0]} 👋
+            {user?.name?.split(' ')[0]}
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">{format(new Date(), 'EEEE, dd MMMM yyyy')}</p>
         </div>
@@ -295,7 +291,7 @@ function AdminDashboard() {
           {[{ l:'Colleges', v:data?.colleges, i:Building2, c:'purple' }, { l:'Students', v:data?.students, i:Users, c:'blue' }, { l:'Rooms', v:data?.rooms, i:BedDouble, c:'green' }].map(s => (
             <div key={s.l} className="card flex items-center gap-4">
               <div className={`w-11 h-11 rounded-2xl bg-${s.c}-100 text-${s.c}-600 flex items-center justify-center flex-shrink-0`}><s.i size={20} /></div>
-              <div><p className="text-2xl font-bold text-gray-800">{s.v ?? '—'}</p><p className="text-xs text-gray-500">{s.l}</p></div>
+              <div><p className="text-2xl font-bold text-gray-800">{s.v ?? 'Unavailable'}</p><p className="text-xs text-gray-500">{s.l}</p></div>
             </div>
           ))}
         </div>
@@ -312,7 +308,7 @@ function AdminDashboard() {
             { l:'Open Complaints',   v:stats.openComplaints,  sub:'Unresolved',                                 icon:MessageSquareWarning,   c:'rose' },
             { l:'Today Visitors',    v:stats.todayVisitors,   sub:'Signed in',                                  icon:UserCheck2,             c:'yellow' },
             { l:'Unpaid Invoices',   v:stats.unpaidInvoices,  sub:'Outstanding',                                icon:Wallet,                 c:'rose' },
-            { l:'AI Flags',          v:stats.openFlags,       sub:'Needs review',                               icon:Brain,                  c:'purple' },
+            { l:'Review flags',          v:stats.openFlags,       sub:'Needs review',                               icon:Brain,                  c:'purple' },
           ].map(s => (
             <div key={s.l} className="card flex items-center gap-3">
               <div className={`w-11 h-11 rounded-2xl bg-${s.c || 'gray'}-100 text-${s.c || 'gray'}-600 flex items-center justify-center flex-shrink-0`}>
@@ -320,7 +316,7 @@ function AdminDashboard() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-gray-500 mb-0.5">{s.l}</p>
-                <p className="text-xl font-bold text-gray-800">{s.v ?? '—'}</p>
+                <p className="text-xl font-bold text-gray-800">{s.v ?? 'Unavailable'}</p>
                 {s.sub && <p className="text-xs text-gray-400">{s.sub}</p>}
               </div>
             </div>
@@ -332,7 +328,7 @@ function AdminDashboard() {
       {!isRole('super_admin', 'mess_admin') && feeTrendData.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="card lg:col-span-2">
-            <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><TrendingUp size={15} /> Fee Collection — Last 6 Months</h3>
+            <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><TrendingUp size={15} /> Fee collection over the last six months</h3>
             <ResponsiveContainer width="100%" height={200}>
               <AreaChart data={feeTrendData}>
                 <defs>
@@ -405,7 +401,7 @@ function AdminDashboard() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-gray-700">Pending Leave Requests</h3>
             {pendingLeaveList.length > 0 && (
-              <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">Review all →</button>
+              <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">Review requests</button>
             )}
           </div>
           <div className="space-y-2">
@@ -433,7 +429,7 @@ function AdminDashboard() {
         <div className="card">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><MessageSquareWarning size={15} /> Recent Complaints</h3>
-            <button onClick={() => navigate('/complaints')} className="text-xs text-primary-600 hover:underline">View all →</button>
+            <button onClick={() => navigate('/complaints')} className="text-xs text-primary-600 hover:underline">View all</button>
           </div>
           <div className="space-y-2">
             {recentComplaints.slice(0, 4).map(c => (

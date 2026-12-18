@@ -4,15 +4,15 @@ import { useNotifications } from '../../context/NotificationContext';
 import { Bell, X, CheckCheck, Trash2, BellOff } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
-const TYPE_ICON = {
-  leave_approved:      '✅', leave_rejected:    '❌', leave_submitted:   '📋',
-  leave_late_return:   '⚠️', outing_approved:   '🚪', outing_rejected:   '❌',
-  outing_submitted:    '📤', outing_overdue:    '⏰', outing_returned:   '🏠',
-  outing_staff_verified: '📍', complaint_raised: '🔔', complaint_resolved: '✅',
-  fine_imposed:        '💸', invoice_created:   '💳', payment_received:  '💰',
-  ai_flag:             '🤖', attendance_absent: '📅', mess_no_show:     '🍽️',
-  general:             '📬',
-};
+function notificationTitle(title = '') {
+  // Older system notifications were saved with decorative prefixes.
+  return title
+    .replace(/^(?:[✅❌📋⚠🚪📤⏰🏠📍🔔💸💳💰🤖📅🍽📬🚨📢🔄🛏]\uFE0F?\s*)+/u, '')
+    .replace(/^(Leave Request|Late Exit|Late Return|New Complaint|Monthly Bill|Outing Request|Incoming|Late Outing Return|Room Change Request|Room Application) \u2014 /i, '$1: ')
+    .replace(/^Leave Approved \u2014 Pass QR Ready$/i, 'Leave approved. QR pass ready.')
+    .replace(/^Return Recorded \u2014 On Time$/i, 'On-time return recorded')
+    .replace(/^AI: Frequent Absence Detected$/i, 'Frequent absences');
+}
 
 const TYPE_COLOR = {
   leave_approved: 'bg-green-50 border-green-200',
@@ -74,8 +74,7 @@ export default function NotificationPanel() {
           {!loading && notifications.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 text-center px-6">
               <BellOff size={36} className="text-gray-300 mb-3" />
-              <p className="text-sm font-medium text-gray-500">All caught up!</p>
-              <p className="text-xs text-gray-400 mt-1">No notifications yet</p>
+              <p className="text-sm font-medium text-gray-500">No notifications</p>
             </div>
           )}
 
@@ -84,10 +83,9 @@ export default function NotificationPanel() {
               <div key={n._id}
                 className={`flex gap-3 p-4 cursor-pointer hover:bg-gray-50 transition-colors border-l-4 ${!n.read ? 'bg-slate-50/40 border-l-primary-400' : 'border-l-transparent'} ${TYPE_COLOR[n.type] || ''}`}
                 onClick={() => handleClick(n)}>
-                <span className="text-xl flex-shrink-0 mt-0.5">{TYPE_ICON[n.type] || '📬'}</span>
                 <div className="flex-1 min-w-0">
-                  <p className={`text-sm ${!n.read ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>{n.title}</p>
-                  <p className="text-xs text-gray-500 mt-0.5 leading-relaxed line-clamp-2">{n.body}</p>
+                  <p className={`text-sm ${!n.read ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'}`}>{notificationTitle(n.title)}</p>
+                  <p className="text-xs text-gray-500 mt-0.5 leading-relaxed line-clamp-2">{n.body?.replace(' \u2014 immediate attention required.', ' requires immediate attention.')}</p>
                   <p className="text-xs text-gray-400 mt-1">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
                 </div>
                 <button onClick={e => { e.stopPropagation(); deleteOne(n._id); }} className="flex-shrink-0 text-gray-300 hover:text-red-400 transition-colors mt-0.5 w-6 h-6 flex items-center justify-center rounded hover:bg-red-50">

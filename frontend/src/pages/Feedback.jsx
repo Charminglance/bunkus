@@ -8,11 +8,11 @@ import toast from 'react-hot-toast';
 import { CALENDAR_YEARS } from '../constants/options';
 
 const CATEGORIES = [
-  { key:'rating_mess',        label:'🍽️ Mess / Food Quality',   comment:'comments_mess' },
-  { key:'rating_cleanliness', label:'🧹 Cleanliness',            comment:'comments_cleanliness' },
-  { key:'rating_maintenance', label:'🔧 Maintenance',            comment:'comments_maintenance' },
-  { key:'rating_security',    label:'🛡️ Security & Safety',      comment:null },
-  { key:'rating_overall',     label:'⭐ Overall Satisfaction',   comment:null },
+  { key:'rating_mess',        label:'Food quality',   comment:'comments_mess' },
+  { key:'rating_cleanliness', label:'Cleanliness',            comment:'comments_cleanliness' },
+  { key:'rating_maintenance', label:'Maintenance',            comment:'comments_maintenance' },
+  { key:'rating_security',    label:'Security & Safety',      comment:null },
+  { key:'rating_overall',     label:'Overall rating',   comment:null },
 ];
 
 function StarRating({ value, onChange, name }) {
@@ -63,7 +63,7 @@ export default function Feedback() {
     setSaving(true);
     try {
       await feedbackAPI.submit(form);
-      toast.success('Thank you for your feedback!');
+      toast.success('Feedback submitted');
       feedbackAPI.my().then(r=>setMyFeedbacks(r.data.data));
     } catch(err) { toast.error(err.response?.data?.message||'Failed'); }
     finally { setSaving(false); }
@@ -139,7 +139,7 @@ export default function Feedback() {
                   <div key={cat.key} className="text-center">
                     <p className="text-xs text-gray-400 mb-1">{cat.label.split(' ').slice(1).join(' ')}</p>
                     <p className="text-lg font-bold text-yellow-500">{'★'.repeat(fb[cat.key]||0)}{'☆'.repeat(5-(fb[cat.key]||0))}</p>
-                    <p className="text-xs text-gray-500">{fb[cat.key]||'—'}/5</p>
+                    <p className="text-xs text-gray-500">{fb[cat.key] ? `${fb[cat.key]}/5` : 'Not rated'}</p>
                   </div>
                 ))}
               </div>
@@ -161,11 +161,11 @@ export default function Feedback() {
           </div>
           {averages&&averages.count>0&&(
             <div className="card">
-              <h3 className="text-sm font-semibold text-gray-700 mb-4">Average Ratings — {MONTHS[form.month-1]} {form.year} ({averages.count} responses)</h3>
+              <h3 className="text-sm font-semibold text-gray-700 mb-4">Average ratings for {MONTHS[form.month-1]} {form.year} ({averages.count} responses)</h3>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
                 {[['Mess',averages.avg_mess],['Cleanliness',averages.avg_cleanliness],['Maintenance',averages.avg_maintenance],['Security',averages.avg_security],['Overall',averages.avg_overall]].map(([l,v])=>(
                   <div key={l} className="text-center bg-yellow-50 rounded-xl p-3">
-                    <p className="text-2xl font-bold text-yellow-600">{v?.toFixed(1)||'—'}</p>
+                    <p className="text-2xl font-bold text-yellow-600">{v?.toFixed(1) ?? 'Not rated'}</p>
                     <p className="text-xs text-gray-500 mt-1">{l}</p>
                     <div className="text-yellow-400 text-sm mt-0.5">{'★'.repeat(Math.round(v||0))}{'☆'.repeat(5-Math.round(v||0))}</div>
                   </div>
@@ -178,7 +178,7 @@ export default function Feedback() {
               <div key={fb._id} className="card">
                 <p className="text-xs font-semibold text-gray-600">{fb.is_anonymous?'Anonymous':fb.student_id?.user_id?.name}</p>
                 {fb.general_feedback&&<p className="text-sm text-gray-700 mt-1">"{fb.general_feedback}"</p>}
-                {fb.suggestion&&<p className="text-xs text-primary-600 mt-1">💡 {fb.suggestion}</p>}
+                {fb.suggestion&&<p className="text-xs text-primary-600 mt-1">{fb.suggestion}</p>}
               </div>
             ))}
           </div>

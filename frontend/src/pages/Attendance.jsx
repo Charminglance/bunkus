@@ -35,7 +35,7 @@ function GateQRTab({ hostels }) {
       const inC  = cnt.data.data.find(c=>c._id==='in')?.count  || 0;
       const outC = cnt.data.data.find(c=>c._id==='out')?.count || 0;
       setLiveCount({ in:inC, out:outC });
-      toast.success('QR generated — display to students');
+      toast.success('QR ready. Show it to students.');
     } catch(err) { toast.error(err.response?.data?.message||'Failed'); }
     finally { setGenerating(false); }
   };
@@ -146,7 +146,7 @@ function RollCallTab({ hostels }) {
         student_id: s._id,
         name:       s.user_id?.name || 'Unknown',
         reg_no:     s.reg_no,
-        room:       s.room_id?.room_number || '—',
+        room:       s.room_id?.room_number || 'Not provided',
         status:     existMap[s._id?.toString()] || 'present',
         remarks:    '',
       })));
@@ -290,7 +290,7 @@ function SheetTab({ hostels }) {
     finally { setTimeout(()=>setExporting(false),2000); }
   };
 
-  const STATUS_CODE = { present:'P', absent:'A', on_leave:'L', outing:'O', not_marked:'—' };
+  const STATUS_CODE = { present:'P', absent:'A', on_leave:'L', outing:'O', not_marked:'-' };
   const STATUS_BG   = { present:'bg-green-100 text-green-700', absent:'bg-red-100 text-red-700', on_leave:'bg-blue-100 text-blue-700', outing:'bg-yellow-100 text-yellow-700', not_marked:'bg-gray-50 text-gray-400' };
 
   return (
@@ -325,7 +325,7 @@ function SheetTab({ hostels }) {
 
       {sheet && !loading && (
         <div className="card overflow-x-auto">
-          <p className="text-xs text-gray-400 mb-3">P=Present · A=Absent · L=On Leave · O=Outing · —=Not Marked</p>
+          <p className="text-xs text-gray-400 mb-3">P=Present · A=Absent · L=On Leave · O=Outing · - = Not marked</p>
           <table className="min-w-full text-xs">
             <thead>
               <tr className="border-b border-gray-100">
@@ -349,7 +349,7 @@ function SheetTab({ hostels }) {
                   {dates.map(d => (
                     <td key={d} className="table-cell text-center">
                       <span className={`inline-block w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center ${STATUS_BG[row.attendance[d]]||'bg-gray-50 text-gray-400'}`}>
-                        {STATUS_CODE[row.attendance[d]]||'—'}
+                        {STATUS_CODE[row.attendance[d]]||'-'}
                       </span>
                     </td>
                   ))}
@@ -511,14 +511,14 @@ function MyAttendanceTab() {
           </div>
 
           <div className="card">
-            <h3 className="text-sm font-semibold text-gray-700 mb-3">Gate Logs — {MONTHS[month-1]} {year}</h3>
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">Gate logs for {MONTHS[month-1]} {year}</h3>
             {logs.length === 0 ? <p className="text-gray-400 text-center py-6 text-sm">No gate entries this month</p> : (
               <div className="space-y-2">
                 {logs.map(log => (
                   <div key={log._id} className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl">
                     <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0 ${log.direction==='in'?'bg-green-100 text-green-700':'bg-rose-100 text-rose-700'}`}>{log.direction==='in'?'↓':'↑'}</span>
                     <div className="flex-1">
-                      <p className="text-xs text-gray-600">{log.direction==='in'?'Entry':'Exit'} — {log.location||'Main Gate'}</p>
+                      <p className="text-xs text-gray-600">{log.direction==='in'?'Entry':'Exit'} at {log.location||'Main Gate'}</p>
                     </div>
                     <p className="text-xs font-mono text-gray-500">{format(new Date(log.timestamp),'dd MMM, HH:mm')}</p>
                   </div>
@@ -543,11 +543,11 @@ export default function Attendance() {
   useEffect(() => { hostelAPI.list().then(r=>setHostels(r.data.data)).catch(()=>{}); }, []);
 
   const tabs = [
-    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'gate',  label:'📺 Gate QR' }] : []),
-    ...(isRole('warden','college_admin','super_admin')                  ? [{ id:'roll',  label:'📋 Roll Call' }] : []),
-    ...(isRole('warden','college_admin','super_admin')                  ? [{ id:'sheet', label:'📊 Attendance Sheet' }] : []),
-    { id:'logs',  label:'🔵 Gate Logs' },
-    ...(isRole('student')                                                ? [{ id:'my',   label:'👤 My Attendance' }] : []),
+    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'gate',  label:'Gate QR' }] : []),
+    ...(isRole('warden','college_admin','super_admin')                  ? [{ id:'roll',  label:'Roll Call' }] : []),
+    ...(isRole('warden','college_admin','super_admin')                  ? [{ id:'sheet', label:'Attendance Sheet' }] : []),
+    { id:'logs',  label:'Gate Logs' },
+    ...(isRole('student')                                                ? [{ id:'my',   label:'My Attendance' }] : []),
   ];
 
   return (

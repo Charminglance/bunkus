@@ -21,7 +21,7 @@ function TemplateConfig() {
 
   const save = async (e) => {
     e.preventDefault(); setSaving(true);
-    try { await monthlyBillAPI.updateTemplate(form); toast.success('Template saved!'); }
+    try { await monthlyBillAPI.updateTemplate(form); toast.success('Template saved'); }
     catch { toast.error('Failed'); } finally { setSaving(false); }
   };
 
@@ -54,7 +54,7 @@ function TemplateConfig() {
         <FormField label="Telephone (HTC ₹)">
           <input className="input" type="number" value={form.HTC_telephone} onChange={e=>set('HTC_telephone',parseFloat(e.target.value))} />
         </FormField>
-        <FormField label="Due Date (day of month — no fine)">
+        <FormField label="Due day of the month (before fines)">
           <input className="input" type="number" min={1} max={31} value={form.last_date_without_fine} onChange={e=>set('last_date_without_fine',parseInt(e.target.value))} />
         </FormField>
         <FormField label="Last Date With Fine">
@@ -119,7 +119,7 @@ function GenerateBills({ hostels }) {
             {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </FormField>
-        <FormField label="Hostel (optional — all if blank)">
+        <FormField label="Hostel (leave blank for all)">
           <select className="input" value={hostelId} onChange={e=>setHostelId(e.target.value)}>
             <option value="">All Hostels</option>
             {hostels.map(h=><option key={h._id} value={h._id}>{h.name}</option>)}
@@ -295,7 +295,7 @@ function BillReport({ hostels }) {
           <input className="input max-w-sm" placeholder="Search name or admission no..." value={search} onChange={e=>setSearch(e.target.value)} />
 
           <div className="card overflow-x-auto">
-            <p className="text-xs text-gray-400 mb-3">Hostel Monthly Bill — {report.month_label}</p>
+            <p className="text-xs text-gray-400 mb-3">Hostel bill for {report.month_label}</p>
             <table className="min-w-full text-xs">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
@@ -353,10 +353,10 @@ export default function MonthlyBill() {
   useEffect(()=>{ hostelAPI.list().then(r=>setHostels(r.data.data)).catch(()=>{}); },[]);
 
   const tabs = [
-    { id:'report',    label:'📊 Bill Report' },
-    { id:'generate',  label:'⚡ Auto-Generate' },
-    { id:'upload',    label:'📤 Upload Excel' },
-    { id:'template',  label:'⚙️ Fee Template' },
+    { id:'report',    label:'Bill Report' },
+    { id:'generate',  label:'Generate bills' },
+    { id:'upload',    label:'Upload Excel' },
+    { id:'template',  label:'Fee Template' },
   ];
 
   return (

@@ -7,7 +7,6 @@ import { format, addDays } from 'date-fns';
 import toast from 'react-hot-toast';
 
 const MEALS = ['breakfast','lunch','snacks','dinner'];
-const MEAL_ICONS = { breakfast:'🌅', lunch:'☀️', snacks:'🍎', dinner:'🌙' };
 const MEAL_TIMES = { breakfast:'8:00 AM', lunch:'12:30 PM', snacks:'4:00 PM', dinner:'7:30 PM' };
 
 // Read-only student menu view + opt-out toggles
@@ -50,7 +49,7 @@ function StudentMessView() {
         if (existing.auto_opted) return toast.error('Cannot cancel auto opt-out (you are on leave)');
         await messAPI.cancelOptOut(existing._id);
         setOptOuts(o => o.filter(x => !(x.date === date && x.meal === meal)));
-        toast.success('Opt-out cancelled — you\'re back in!');
+        toast.success('Meal booking restored');
       } else {
         const res = await messAPI.optOut({ date, meal, reason: 'not_needed' });
         setOptOuts(o => [...o, res.data.data]);
@@ -103,7 +102,6 @@ function StudentMessView() {
                   <div key={meal} className={`rounded-xl p-3 border transition-all ${optedOut ? 'bg-gray-50 border-gray-200 opacity-60' : 'bg-white border-slate-100'}`}>
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-lg">{MEAL_ICONS[meal]}</span>
                         <span className="text-xs font-semibold text-gray-700 capitalize">{meal}</span>
                       </div>
                       {canOptOut && !auto && (
@@ -157,7 +155,7 @@ function MenuEditor() {
     setSaving(true);
     const menus = [];
     days.forEach(date => MEALS.forEach(meal => { if (menu[date]?.[meal]) menus.push({ date, meal, menu_text: menu[date][meal] }); }));
-    try { await messAPI.bulkMenu({ menus }); toast.success(`${menus.length} menu items saved!`); }
+    try { await messAPI.bulkMenu({ menus }); toast.success(`${menus.length} menu items saved`); }
     catch { toast.error('Failed to save menu'); }
     finally { setSaving(false); }
   };
@@ -181,7 +179,7 @@ function MenuEditor() {
             <thead>
               <tr>
                 <th className="table-head w-28">Day</th>
-                {MEALS.map(m => <th key={m} className="table-head capitalize">{MEAL_ICONS[m]} {m}</th>)}
+                {MEALS.map(m => <th key={m} className="table-head capitalize">{m}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -213,8 +211,8 @@ export default function Mess() {
   const [tab, setTab] = useState(isRole('student', 'parent') ? 'menu' : 'editor');
 
   const tabs = [
-    ...(isRole('student', 'parent') ? [{ id: 'menu', label: '🍽️ My Mess Menu' }] : []),
-    ...(canEdit ? [{ id: 'editor', label: '✏️ Edit Menu' }] : []),
+    ...(isRole('student', 'parent') ? [{ id: 'menu', label: 'My meal menu' }] : []),
+    ...(canEdit ? [{ id: 'editor', label: 'Edit Menu' }] : []),
   ];
 
   if (!tabs.length) return <div className="text-center py-20 text-gray-400">No access</div>;

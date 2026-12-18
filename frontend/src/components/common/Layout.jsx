@@ -34,7 +34,7 @@ const NAV = [
   { to:'/qr-scanner',   icon:QrCode,             label:'QR Scanner',     roles:['super_admin','college_admin','warden','security_guard','student'] },
   { to:'/feedback',      icon:Star,               label:'Feedback',       roles:['super_admin','college_admin','warden','student'] },
   { to:'/reports',       icon:BarChart3,          label:'Reports',        roles:['super_admin','college_admin','warden'] },
-  { to:'/ai-flags',      icon:Brain,              label:'AI Insights',    roles:['super_admin','college_admin','warden'] },
+  { to:'/ai-flags',      icon:Brain,              label:'Review flags',    roles:['super_admin','college_admin','warden'] },
   { to:'/staff',         icon:User2,              label:'Staff Portal',   roles:['staff'] },
 ];
 
@@ -227,7 +227,7 @@ export default function Layout() {
               <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${profileCompletion.percentage}%` }} />
             </div>
             <span className="text-xs font-semibold text-amber-700 whitespace-nowrap">
-              {profileCompletion.missing?.length || 0} item{profileCompletion.missing?.length === 1 ? '' : 's'} left · Complete now →
+              {profileCompletion.missing?.length || 0} item{profileCompletion.missing?.length === 1 ? '' : 's'} left. Complete profile
             </span>
           </button>
         )}

@@ -8,12 +8,12 @@ import { format, differenceInMinutes } from 'date-fns';
 import toast from 'react-hot-toast';
 
 const DESTINATION_TYPES = [
-  { value:'library',        label:'📚 Library' },
-  { value:'medical',        label:'🏥 Medical Room' },
-  { value:'college_office', label:'🏫 College Office' },
-  { value:'sports',         label:'⚽ Sports Ground' },
-  { value:'lab',            label:'🔬 Laboratory' },
-  { value:'other',          label:'📍 Other' },
+  { value:'library',        label:'Library' },
+  { value:'medical',        label:'Medical Room' },
+  { value:'college_office', label:'College Office' },
+  { value:'sports',         label:'Sports Ground' },
+  { value:'lab',            label:'Laboratory' },
+  { value:'other',          label:'Other' },
 ];
 
 const STATUS_COLOR = {
@@ -59,7 +59,7 @@ export default function Outings() {
     setSaving(true);
     try {
       await outingAPI.create(form);
-      toast.success('Outing request submitted!');
+      toast.success('Outing request submitted');
       setShowAdd(false);
       setForm({ purpose:'', destination:'', destination_type:'library', expected_out:'', expected_return:'', assigned_staff_id:'' });
       fetchAll();
@@ -82,7 +82,7 @@ export default function Outings() {
       if (action === 'return')       await outingAPI.return(id);
       if (action === 'staff-arrive') await outingAPI.staffArrive(id, {});
       if (action === 'staff-depart') await outingAPI.staffDepart(id, {});
-      toast.success('Updated!');
+      toast.success('Updated');
       fetchAll();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
@@ -105,7 +105,7 @@ export default function Outings() {
     { key:'purpose', label:'Purpose', render: v => <p className="text-xs text-gray-600 max-w-[120px] truncate">{v}</p> },
     { key:'expected_out', label:'Time', render:(v,row)=>(
       <div>
-        <p className="text-xs font-medium">{format(new Date(v),'HH:mm')} → {format(new Date(row.expected_return),'HH:mm')}</p>
+        <p className="text-xs font-medium">{format(new Date(v),'HH:mm')} to {format(new Date(row.expected_return),'HH:mm')}</p>
         {row.is_late && <span className="badge badge-red text-xs">Late {row.late_by_minutes}m</span>}
       </div>
     )},
@@ -171,7 +171,7 @@ export default function Outings() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <ProfileGateNotice action="outing requests" />
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-700">
-            📌 Outing requests must be approved by the warden or security guard before you leave. Staff at your destination will verify your presence.
+            Wait for approval from the warden or security before leaving. Staff at your destination will record your arrival.
           </div>
           <FormField label="Destination Type" required>
             <select className="input" required value={form.destination_type} onChange={e=>set('destination_type',e.target.value)}>
@@ -188,7 +188,7 @@ export default function Outings() {
             <FormField label="Notify Staff at Destination">
               <select className="input" value={form.assigned_staff_id} onChange={e=>set('assigned_staff_id',e.target.value)}>
                 <option value="">Select staff (optional)</option>
-                {staffList.map(s=><option key={s._id} value={s.user_id?._id||s._id}>{s.user_id?.name} — {s.location}</option>)}
+                {staffList.map(s=><option key={s._id} value={s.user_id?._id||s._id}>{s.user_id?.name} ({s.location})</option>)}
               </select>
             </FormField>
           )}

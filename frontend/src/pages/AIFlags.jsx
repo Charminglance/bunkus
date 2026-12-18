@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { aiFlagAPI } from '../api';
 import { PageHeader, Table, StatusBadge, Spinner } from '../components/common/UI';
-import { Brain, Zap, Lightbulb, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Lightbulb, Play } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
@@ -33,7 +33,7 @@ export default function AIFlags() {
       toast.success(res.data.message);
       setSuggestions(res.data.suggestions || []);
       fetch();
-    } catch { toast.error('Analysis failed'); }
+    } catch { toast.error('Could not run checks'); }
     finally { setAnalyzing(false); }
   };
 
@@ -45,22 +45,22 @@ export default function AIFlags() {
 
   const severityColor = { info:'badge-blue', warning:'badge-yellow', critical:'badge-red' };
   const typeLabel = {
-    frequent_absence:    '📅 Frequent Absence',
-    late_return_pattern: '⏰ Late Return Pattern',
-    fee_overdue:         '💸 Fee Overdue',
-    mess_skip_pattern:   '🍽️ Mess Skip Pattern',
-    multiple_complaints: '📢 Multiple Complaints',
-    discipline_escalation: '⚠️ Discipline Escalation',
-    unusual_visitor:     '👥 Unusual Visitor',
+    frequent_absence:    'Frequent Absence',
+    late_return_pattern: 'Late Return Pattern',
+    fee_overdue:         'Fee Overdue',
+    mess_skip_pattern:   'Mess Skip Pattern',
+    multiple_complaints: 'Multiple Complaints',
+    discipline_escalation: 'Discipline Escalation',
+    unusual_visitor:     'Unusual Visitor',
   };
 
   const openCount    = flags.filter(f=>f.status==='open').length;
   const criticalCount = flags.filter(f=>f.severity==='critical'&&f.status==='open').length;
 
   const columns = [
-    { key:'student_id', label:'Student', render:s=>s?<div><p className="text-sm font-semibold">{s?.user_id?.name}</p><p className="text-xs text-gray-400">{s?.reg_no}</p></div>:<span className="text-gray-400 text-sm">—</span> },
+    { key:'student_id', label:'Student', render:s=>s?<div><p className="text-sm font-semibold">{s?.user_id?.name}</p><p className="text-xs text-gray-400">{s?.reg_no}</p></div>:<span className="text-gray-400 text-sm">Not provided</span> },
     { key:'type', label:'Flag Type', render:v=><span className="text-sm">{typeLabel[v]||v?.replace(/_/g,' ')}</span> },
-    { key:'title', label:'Details', render:v=><p className="text-sm text-gray-600 max-w-[180px] truncate">{v}</p> },
+    { key:'title', label:'Details', render:v=><p className="text-sm text-gray-600 max-w-[180px] truncate">{v?.replace(/^Fee overdue (.+) \u2014 (\d+) days$/, 'Fee of $1 is $2 days overdue')}</p> },
     { key:'severity', label:'Severity', render:v=><span className={`badge ${severityColor[v]||'badge-gray'} capitalize`}>{v}</span> },
     { key:'status', label:'Status', render:v=><StatusBadge status={v}/> },
     { key:'createdAt', label:'Flagged', render:v=><span className="text-xs text-gray-400">{format(new Date(v),'dd MMM, HH:mm')}</span> },
@@ -76,23 +76,21 @@ export default function AIFlags() {
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="AI Insights & Flags" subtitle={`${openCount} open · ${criticalCount} critical`}
+      <PageHeader title="Review flags" subtitle={`${openCount} open · ${criticalCount} critical`}
         actions={
           <button onClick={runAnalysis} disabled={analyzing} className="btn-primary">
-            {analyzing?<Spinner size="sm"/>:<Zap size={16}/>} Run Analysis
+            {analyzing?<Spinner size="sm"/>:<Play size={16} aria-hidden="true" />} Run checks
           </button>
         }/>
 
-      {/* Smart Suggestions */}
       {suggestions.length > 0 && (
         <div className="card bg-gradient-to-r from-slate-50 to-teal-50 border border-slate-200">
           <h3 className="text-sm font-semibold text-primary-700 mb-3 flex items-center gap-2">
-            <Lightbulb size={16}/> AI Smart Suggestions
+            <Lightbulb size={16}/> Suggested follow-up
           </h3>
           <div className="space-y-2">
             {suggestions.map((s,i) => (
-              <div key={i} className="flex items-start gap-2.5 bg-white rounded-xl px-4 py-2.5">
-                <Brain size={15} className="text-primary-500 flex-shrink-0 mt-0.5"/>
+              <div key={i} className="bg-white rounded-xl px-4 py-2.5">
                 <p className="text-sm text-gray-700">{s}</p>
               </div>
             ))}
@@ -118,17 +116,17 @@ export default function AIFlags() {
       {/* Filters */}
       <div className="card flex gap-3 flex-wrap">
         <select className="input max-w-xs" value={severityFilter} onChange={e=>setSeverityFilter(e.target.value)}>
-          <option value="">All Severity</option>
+          <option value="">All severities</option>
           {['info','warning','critical'].map(s=><option key={s} value={s} className="capitalize">{s}</option>)}
         </select>
         <select className="input max-w-xs" value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}>
-          <option value="">All Types</option>
+          <option value="">All types</option>
           {Object.entries(typeLabel).map(([k,v])=><option key={k} value={k}>{v}</option>)}
         </select>
       </div>
 
       <div className="card">
-        <Table columns={columns} data={flags} loading={loading} emptyText="No flags. Run analysis to detect patterns." />
+        <Table columns={columns} data={flags} loading={loading} emptyText="No flags match these filters." />
       </div>
     </div>
   );

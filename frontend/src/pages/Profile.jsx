@@ -84,7 +84,7 @@ function StudentProfileSections() {
     setSaving(true);
     try {
       await studentAPI.updateMe(form);
-      toast.success('Profile saved!');
+      toast.success('Profile saved');
       await load();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save profile');
@@ -96,7 +96,7 @@ function StudentProfileSections() {
     setSaving(true);
     try {
       await studentAPI.addMyParent(parentForm);
-      toast.success('Parent added!');
+      toast.success('Parent added');
       setParentForm({ name: '', relation: 'father', phone: '', email: '' });
       await load();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -108,7 +108,7 @@ function StudentProfileSections() {
     setSaving(true);
     try {
       await studentAPI.addMyEmergency(emergForm);
-      toast.success('Emergency contact added!');
+      toast.success('Emergency contact added');
       setEmergForm({ name: '', relation: '', phone: '' });
       await load();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -124,7 +124,7 @@ function StudentProfileSections() {
       fd.append('file', docFile);
       fd.append('doc_type', docType);
       await studentAPI.uploadMyDoc(fd);
-      toast.success('Document uploaded!');
+      toast.success('Document uploaded');
       setDocFile(null);
       if (fileRef.current) fileRef.current.value = '';
       await load();
@@ -211,7 +211,7 @@ function StudentProfileSections() {
             <div><p className="text-xs text-gray-400">Name</p><p className="font-semibold">{p.name}</p></div>
             <div><p className="text-xs text-gray-400">Relation</p><p className="font-semibold capitalize">{p.relation}</p></div>
             <div><p className="text-xs text-gray-400">Phone</p><p className="font-semibold">{p.phone}</p></div>
-            <div><p className="text-xs text-gray-400">Email</p><p className="font-semibold truncate">{p.email || '—'}</p></div>
+            <div><p className="text-xs text-gray-400">Email</p><p className="font-semibold truncate">{p.email || 'Not provided'}</p></div>
           </div>
         ))}
         {(profile.parents || []).length === 0 && (
@@ -238,7 +238,7 @@ function StudentProfileSections() {
         {(profile.emergency || []).map(c => (
           <div key={c._id} className="bg-red-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-sm">
             <div><p className="text-xs text-gray-400">Name</p><p className="font-semibold">{c.name}</p></div>
-            <div><p className="text-xs text-gray-400">Relation</p><p className="font-semibold">{c.relation || '—'}</p></div>
+            <div><p className="text-xs text-gray-400">Relation</p><p className="font-semibold">{c.relation || 'Not provided'}</p></div>
             <div><p className="text-xs text-gray-400">Phone</p><p className="font-semibold">{c.phone}</p></div>
           </div>
         ))}
@@ -311,7 +311,7 @@ export default function Profile() {
     setSavingProfile(true);
     try {
       await authAPI.updateProfile(profileForm);
-      toast.success('Profile updated!');
+      toast.success('Profile updated');
     } catch { toast.error('Failed to update'); }
     finally { setSavingProfile(false); }
   };

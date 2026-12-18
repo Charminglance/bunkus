@@ -53,10 +53,10 @@ export default function Complaints() {
     const fd = new FormData();
     Object.entries(form).forEach(([k, v]) => fd.append(k, v));
     photos.forEach(photo => fd.append('images', photo));
-    // No priority field — auto-assigned by backend
+    // The server assigns priority.
     try {
       await complaintAPI.create(fd);
-      toast.success('Complaint raised successfully!');
+      toast.success('Complaint submitted');
       setShowAdd(false);
       setForm({ category: 'maintenance', title: '', description: '' });
       setPhotos([]);
@@ -72,7 +72,7 @@ export default function Complaints() {
   const handleUpdate = async (status, resolution_note) => {
     try {
       await complaintAPI.update(showUpdate._id, { status, resolution_note });
-      toast.success('Complaint updated!');
+      toast.success('Complaint updated');
       setShowUpdate(null);
       fetch();
     } catch { toast.error('Failed'); }
@@ -81,7 +81,7 @@ export default function Complaints() {
   const handleRate = async (rating) => {
     try {
       await complaintAPI.rate(showRate._id, { rating });
-      toast.success('Thank you for your feedback!');
+      toast.success('Rating submitted');
       setShowRate(null);
       fetch();
     } catch { toast.error('Failed'); }
@@ -159,13 +159,13 @@ export default function Complaints() {
             <select className="input" required value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}>
               {Object.keys(AUTO_PRIORITY).map(c => (
                 <option key={c} value={c}>
-                  {c.charAt(0).toUpperCase() + c.slice(1)} {AUTO_PRIORITY[c] === 'urgent' ? '🚨' : AUTO_PRIORITY[c] === 'high' ? '⚠️' : ''}
+                  {c.charAt(0).toUpperCase() + c.slice(1)}
                 </option>
               ))}
             </select>
           </FormField>
           <div className={`px-3 py-2 rounded-xl text-xs font-medium ${PRIORITY_COLORS[AUTO_PRIORITY[form.category]]}`}>
-            Auto-assigned priority: <strong className="capitalize">{AUTO_PRIORITY[form.category]}</strong>
+            Priority: <strong className="capitalize">{AUTO_PRIORITY[form.category]}</strong>
           </div>
           <FormField label="Title" required>
             <input className="input" required value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Brief summary of the issue" />
@@ -243,7 +243,7 @@ export default function Complaints() {
               {[1,2,3,4,5].map(n => (
                 <button key={n} onClick={() => handleRate(n)}
                   className="w-12 h-12 rounded-xl bg-slate-50 hover:bg-primary-600 hover:text-white text-gray-700 text-xl font-bold transition-all">
-                  {'⭐'.repeat(n).slice(0,1)}{n}
+                  {n}
                 </button>
               ))}
             </div>

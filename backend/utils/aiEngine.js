@@ -40,12 +40,12 @@ const analyseComplaint = async (complaint) => {
   if (HARASSMENT_KEYWORDS.some(kw => text.includes(kw))) {
     newPriority = 'urgent';
     flags.push('harassment_keyword');
-    aiNote = '🚨 AI detected possible harassment language. Escalated to urgent.';
+    aiNote = 'Marked urgent because the complaint may describe harassment.';
 
     // Notify college admin immediately
     const admins = await User.find({ college_id: complaint.college_id, user_type: { $in: ['college_admin','warden'] }, is_active: true }).select('_id');
     for (const a of admins) {
-      await notify({ to_user: a._id, college_id: complaint.college_id, type: 'complaint_raised', title: '🚨 URGENT: Possible Harassment Complaint', body: `"${complaint.title}" — immediate attention required. Complaint ID: ${complaint._id}`, link: '/complaints' });
+      await notify({ to_user: a._id, college_id: complaint.college_id, type: 'complaint_raised', title: 'Urgent: possible harassment report', body: `"${complaint.title}" requires immediate attention. Complaint ID: ${complaint._id}`, link: '/complaints' });
     }
   }
 
@@ -53,7 +53,7 @@ const analyseComplaint = async (complaint) => {
   if (URGENCY_KEYWORDS.some(kw => text.includes(kw))) {
     newPriority = 'urgent';
     flags.push('emergency_keyword');
-    if (!aiNote) aiNote = '⚡ AI detected emergency language. Escalated to urgent.';
+    if (!aiNote) aiNote = 'Marked urgent because the complaint may describe an emergency.';
   }
 
   // Night-time complaint (between 10 PM – 6 AM) = extra weight
@@ -98,7 +98,7 @@ const runAttendanceAnalysis = async (college_id) => {
       // Notify warden
       const wardens = await User.find({ college_id, user_type: 'warden', is_active: true }).select('_id');
       for (const w of wardens) {
-        await notify({ to_user: w._id, college_id, type: 'ai_flag', title: '🤖 AI: Frequent Absence Detected', body: `A student has been absent ${a.count} times in the last 30 days.`, link: '/ai-flags' });
+        await notify({ to_user: w._id, college_id, type: 'ai_flag', title: 'Frequent absences', body: `A student has been absent ${a.count} times in the last 30 days.`, link: '/ai-flags' });
       }
     }
   }
@@ -133,11 +133,11 @@ const runFeeRiskAnalysis = async (college_id) => {
     const exists = await AIFlag.findOne({ student_id: inv.student_id, type: 'fee_overdue', status: 'open' });
     if (!exists) {
       const daysOverdue = Math.floor((today - new Date(inv.due_date)) / (1000*60*60*24));
-      flags.push({ college_id, student_id: inv.student_id, type: 'fee_overdue', severity: daysOverdue > 30 ? 'critical' : 'warning', title: `Fee overdue ₹${inv.amount} — ${daysOverdue} days`, payload: { amount: inv.amount, days_overdue: daysOverdue }, status: 'open' });
+      flags.push({ college_id, student_id: inv.student_id, type: 'fee_overdue', severity: daysOverdue > 30 ? 'critical' : 'warning', title: `Fee of ₹${inv.amount} is ${daysOverdue} days overdue`, payload: { amount: inv.amount, days_overdue: daysOverdue }, status: 'open' });
       // Notify student
       const student = await Student.findById(inv.student_id).populate('user_id','_id email');
       if (student?.user_id) {
-        await notify({ to_user: student.user_id._id, college_id, type: 'invoice_created', title: '💳 Fee Overdue Reminder', body: `Your fee of ₹${inv.amount} is ${daysOverdue} days overdue. Please pay immediately to avoid penalty.`, link: '/fees', email: student.user_id.email });
+        await notify({ to_user: student.user_id._id, college_id, type: 'invoice_created', title: 'Overdue fee reminder', body: `Your fee of ₹${inv.amount} is ${daysOverdue} days overdue. Please pay immediately to avoid penalty.`, link: '/fees', email: student.user_id.email });
       }
     }
   }
@@ -185,19 +185,19 @@ const getSmartSuggestions = async (college_id) => {
   const suggestions = [];
 
   const critical = flags.filter(f => f.severity === 'critical');
-  if (critical.length) suggestions.push(`🚨 ${critical.length} critical flag(s) need immediate attention.`);
+  if (critical.length) suggestions.push(`Review ${critical.length} critical ${critical.length === 1 ? "flag" : "flags"}.`);
 
   const absenceFlags = flags.filter(f => f.type === 'frequent_absence');
-  if (absenceFlags.length > 5) suggestions.push(`📋 ${absenceFlags.length} students have concerning absence patterns — consider a roll-call check.`);
+  if (absenceFlags.length > 5) suggestions.push(`Check the attendance records for ${absenceFlags.length} students with repeated absences.`);
 
   const feeFlags = flags.filter(f => f.type === 'fee_overdue');
-  if (feeFlags.length) suggestions.push(`💸 ${feeFlags.length} students have overdue fees — bulk reminder recommended.`);
+  if (feeFlags.length) suggestions.push(`${feeFlags.length} students have overdue fees. Consider sending a reminder.`);
 
   const messFlags = flags.filter(f => f.type === 'mess_skip_pattern');
-  if (messFlags.length) suggestions.push(`🍽️ ${messFlags.length} students frequently skip dinner — consider a wellness check.`);
+  if (messFlags.length) suggestions.push(`Consider checking in with ${messFlags.length} students who often miss dinner.`);
 
   const disciplineFlags = flags.filter(f => f.type === 'discipline_escalation');
-  if (disciplineFlags.length) suggestions.push(`⚠️ ${disciplineFlags.length} students have escalating disciplinary records.`);
+  if (disciplineFlags.length) suggestions.push(`Review the disciplinary records for ${disciplineFlags.length} students with escalating incidents.`);
 
   return suggestions;
 };

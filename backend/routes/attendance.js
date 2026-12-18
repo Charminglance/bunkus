@@ -42,7 +42,7 @@ router.post('/scan-qr', authorize('student'), async (req, res) => {
     let parsed; try { parsed = JSON.parse(qr_payload); } catch { return res.status(400).json({ success:false, message:'Invalid QR data' }); }
     if (parsed.type !== 'hostel_attendance') return res.status(400).json({ success:false, message:'Not a gate QR' });
     const qrDoc = await AttendanceQR.findOne({ token:parsed.token, is_active:true });
-    if (!qrDoc || new Date() > qrDoc.expires_at) { if (qrDoc) await AttendanceQR.findByIdAndUpdate(qrDoc._id, { is_active:false }); return res.status(400).json({ success:false, message:'QR expired — ask security to generate a new one' }); }
+    if (!qrDoc || new Date() > qrDoc.expires_at) { if (qrDoc) await AttendanceQR.findByIdAndUpdate(qrDoc._id, { is_active:false }); return res.status(400).json({ success:false, message:'This QR code expired. Ask security for a new one.' }); }
     const student = await Student.findOne({ user_id:req.user._id }).populate('user_id','name phone');
     if (!student) return res.status(404).json({ success:false, message:'Student profile not linked. Contact warden.' });
     if (!student.is_active) return res.status(403).json({ success:false, message:'Account inactive' });
@@ -53,9 +53,9 @@ router.post('/scan-qr', authorize('student'), async (req, res) => {
     const hour = new Date().getHours();
     if (parsed.direction==='out' && hour>=22) {
       const wardens = await User.find({ college_id:student.college_id, user_type:{ $in:['warden','college_admin'] }, is_active:true }).select('_id');
-      for (const w of wardens) await notify({ to_user:w._id, college_id:student.college_id, type:'attendance_absent', title:`⚠️ Late Exit — ${student.user_id?.name}`, body:`${student.user_id?.name} (${student.reg_no}) exited at ${new Date().toLocaleTimeString('en-IN')} from ${qrDoc.location}`, link:'/attendance' });
+      for (const w of wardens) await notify({ to_user:w._id, college_id:student.college_id, type:'attendance_absent', title:`Late exit: ${student.user_id?.name}`, body:`${student.user_id?.name} (${student.reg_no}) exited at ${new Date().toLocaleTimeString('en-IN')} from ${qrDoc.location}`, link:'/attendance' });
     }
-    res.json({ success:true, message:parsed.direction==='in'?'✅ Entry recorded. Welcome back!':'👋 Exit recorded. Safe journey!', data:{ direction:parsed.direction, location:qrDoc.location, timestamp:log.timestamp, student_name:student.user_id?.name, reg_no:student.reg_no } });
+    res.json({ success:true, message:parsed.direction==='in'?'Entry recorded':'Exit recorded', data:{ direction:parsed.direction, location:qrDoc.location, timestamp:log.timestamp, student_name:student.user_id?.name, reg_no:student.reg_no } });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
@@ -66,10 +66,10 @@ router.post('/scan-leave-pass', authorize('security_guard','warden','college_adm
     let decoded; try { decoded = jwt.verify(qr_payload, process.env.JWT_SECRET); } catch { return res.status(400).json({ success:false, message:'Invalid or expired leave pass QR' }); }
     const leave = await LeaveRequest.findById(decoded.leave_id).populate({ path:'student_id', populate:{ path:'user_id', select:'name phone' } });
     if (!leave) return res.status(404).json({ success:false, message:'Leave record not found' });
-    if (!['approved','departed'].includes(leave.status)) return res.status(403).json({ success:false, message:`Leave is "${leave.status}" — not an active pass` });
+    if (!['approved','departed'].includes(leave.status)) return res.status(403).json({ success:false, message:`This pass is inactive because the leave status is "${leave.status}".` });
     const now = new Date();
     const isValid = now >= new Date(new Date(leave.start_datetime).getTime()-2*60*60*1000) && now <= new Date(new Date(leave.end_datetime).getTime()+2*60*60*1000);
-    res.json({ success:true, valid:isValid, data:{ student:{ name:leave.student_id?.user_id?.name, reg_no:leave.student_id?.reg_no }, leave:{ type:leave.leave_type, destination:leave.destination, from:leave.start_datetime, to:leave.end_datetime, contact:leave.contact_at_destination }, validity:isValid?'✅ Valid leave pass':'⚠️ Outside approved date range — verify with warden' } });
+    res.json({ success:true, valid:isValid, data:{ student:{ name:leave.student_id?.user_id?.name, reg_no:leave.student_id?.reg_no }, leave:{ type:leave.leave_type, destination:leave.destination, from:leave.start_datetime, to:leave.end_datetime, contact:leave.contact_at_destination }, validity:isValid?'Valid leave pass':'Outside the approved dates. Check with the warden.' } });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
@@ -112,7 +112,7 @@ router.post('/daily', authorize('warden','college_admin','super_admin'), async (
     const absentRecords = records.filter(r => r.status==='absent');
     for (const r of absentRecords) {
       const student = await Student.findById(r.student_id).populate('user_id','_id name');
-      if (student?.user_id) await notify({ to_user:student.user_id._id, college_id:req.college_id, type:'attendance_absent', title:'📋 Attendance: Marked Absent', body:`You were marked absent for ${rollDate}. Contact the warden if incorrect.`, link:'/attendance' });
+      if (student?.user_id) await notify({ to_user:student.user_id._id, college_id:req.college_id, type:'attendance_absent', title:'Marked absent', body:`You were marked absent for ${rollDate}. Contact the warden if incorrect.`, link:'/attendance' });
     }
     res.json({ success:true, message:`${records.length} attendance records saved for ${rollDate}` });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
@@ -175,7 +175,7 @@ router.get('/export', authorize('warden','college_admin','super_admin'), async (
     const STATUS_CODE = { present:'P', absent:'A', on_leave:'L', outing:'O' };
     const rows = students.map(s => {
       const row = { 'Reg No':s.reg_no, 'Name':s.user_id?.name||'', 'Department':s.department||'', 'Year':s.year||'', 'Phone':s.user_id?.phone||'' };
-      dates.forEach(d=>{ row[d]=STATUS_CODE[attMap[s._id.toString()]?.[d]]||'—'; });
+      dates.forEach(d=>{ row[d]=STATUS_CODE[attMap[s._id.toString()]?.[d]]||'-'; });
       const present = dates.filter(d=>attMap[s._id.toString()]?.[d]==='present').length;
       row['Total Present']=present; row['Total Absent']=dates.filter(d=>attMap[s._id.toString()]?.[d]==='absent').length;
       row['Attendance %']=dates.length>0?`${((present/dates.length)*100).toFixed(1)}%`:'0%';
@@ -184,7 +184,7 @@ router.get('/export', authorize('warden','college_admin','super_admin'), async (
     const wb=XLSX.utils.book_new(); const ws=XLSX.utils.json_to_sheet(rows);
     ws['!cols']=[{ wch:12 },{ wch:25 },{ wch:20 },{ wch:10 },{ wch:14 },...dates.map(()=>({ wch:12 })),{ wch:14 },{ wch:12 },{ wch:12 }];
     XLSX.utils.book_append_sheet(wb,ws,'Attendance');
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Code','Meaning'],['P','Present'],['A','Absent'],['L','On Leave'],['O','Outing'],['—','Not Marked']]),'Legend');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Code','Meaning'],['P','Present'],['A','Absent'],['L','On Leave'],['O','Outing'],['-','Not marked']]),'Legend');
     const buf = XLSX.write(wb,{ type:'buffer', bookType:'xlsx' });
     res.setHeader('Content-Disposition',`attachment; filename="attendance_${start_date}_${end_date}.xlsx"`);
     res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

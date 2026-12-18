@@ -62,7 +62,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       await collegeAPI.create(collegeForm);
-      toast.success('College created!');
+      toast.success('College created');
       setShowAddCollege(false);
       setCollegeForm({ name:'', subdomain:'', address:'', phone:'', email:'', adminName:'', adminEmail:'', adminPassword:'' });
       fetchColleges();
@@ -74,7 +74,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       const res = await collegeAPI.update(selected._id, collegeForm);
-      toast.success('College updated!');
+      toast.success('College updated');
       setShowEditCollege(false);
       setSelected(res.data.data);
       fetchColleges();
@@ -95,7 +95,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       await campusAPI.create({ ...campusForm, college_id: selected._id });
-      toast.success('Campus added!');
+      toast.success('Campus added');
       setShowAddCampus(false); setCampusForm({ name:'', address:'' }); refreshSelected();
     } catch(err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
@@ -105,7 +105,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       await campusAPI.update(editCampus._id, campusForm);
-      toast.success('Campus updated!'); setEditCampus(null); refreshSelected();
+      toast.success('Campus updated'); setEditCampus(null); refreshSelected();
     } catch(err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
@@ -114,7 +114,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       await hostelAPI.create({ ...hostelForm, college_id: selected._id });
-      toast.success('Hostel added!');
+      toast.success('Hostel added');
       setShowAddHostel(false); setHostelForm({ name:'', gender:'female', total_capacity:'', campus_id:'' }); refreshSelected();
     } catch(err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
@@ -124,7 +124,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       await hostelAPI.update(editHostel._id, hostelForm);
-      toast.success('Hostel updated!'); setEditHostel(null); refreshSelected();
+      toast.success('Hostel updated'); setEditHostel(null); refreshSelected();
     } catch(err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
@@ -133,7 +133,7 @@ export default function Colleges() {
     e.preventDefault(); setSaving(true);
     try {
       await collegeUsersAPI.createUser(selected._id, userForm);
-      toast.success('User created!');
+      toast.success('User created');
       setShowAddUser(false); setUserForm({ name:'', email:'', password:'', phone:'', user_type:'warden' }); refreshSelected();
     } catch(err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
@@ -264,7 +264,7 @@ export default function Colleges() {
             {[['Name', selected.name],['Subdomain', selected.subdomain],['Email', selected.email],['Phone', selected.phone],['Address', selected.address]].map(([l,v]) => (
               <div key={l} className="flex justify-between py-2 border-b border-gray-50 last:border-0">
                 <span className="text-xs text-gray-400 uppercase tracking-wider">{l}</span>
-                <span className="text-sm font-medium text-gray-700 text-right max-w-[200px] truncate">{v || '—'}</span>
+                <span className="text-sm font-medium text-gray-700 text-right max-w-[200px] truncate">{v || 'Not provided'}</span>
               </div>
             ))}
           </div>
@@ -297,7 +297,7 @@ export default function Colleges() {
               <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0"><MapPin size={18} className="text-blue-600"/></div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-gray-800">{c.name}</p>
-                <p className="text-xs text-gray-500">{c.address || '—'}</p>
+                <p className="text-xs text-gray-500">{c.address || 'Not provided'}</p>
               </div>
               <button onClick={() => { setEditCampus(c); setCampusForm({ name:c.name, address:c.address||'' }); }} className="btn-secondary py-1.5 text-xs"><Edit size={12}/> Edit</button>
             </div>
@@ -317,7 +317,7 @@ export default function Colleges() {
                 <div><p className="text-xs text-gray-400">Name</p><p className="text-sm font-semibold">{h.name}</p></div>
                 <div><p className="text-xs text-gray-400">Gender</p><p className="text-sm capitalize">{h.gender}</p></div>
                 <div><p className="text-xs text-gray-400">Capacity</p><p className="text-sm">{h.total_capacity}</p></div>
-                <div><p className="text-xs text-gray-400">Campus</p><p className="text-sm">{h.campus_id?.name || '—'}</p></div>
+                <div><p className="text-xs text-gray-400">Campus</p><p className="text-sm">{h.campus_id?.name || 'Not provided'}</p></div>
               </div>
               <button onClick={() => { setEditHostel(h); setHostelForm({ name:h.name, gender:h.gender, total_capacity:h.total_capacity, campus_id:h.campus_id?._id||'' }); }} className="btn-secondary py-1.5 text-xs"><Edit size={12}/> Edit</button>
             </div>
@@ -345,7 +345,7 @@ export default function Colleges() {
                     <td className="table-cell font-medium">{u.name}</td>
                     <td className="table-cell text-sm text-gray-500">{u.email}</td>
                     <td className="table-cell"><span className="badge badge-blue capitalize">{u.user_type?.replace('_',' ')}</span></td>
-                    <td className="table-cell text-sm">{u.phone || '—'}</td>
+                    <td className="table-cell text-sm">{u.phone || 'Not provided'}</td>
                     <td className="table-cell"><StatusBadge status={u.is_active ? 'active' : 'inactive'}/></td>
                   </tr>
                 ))}
@@ -360,7 +360,7 @@ export default function Colleges() {
         <div className="card max-w-lg">
           <h3 className="text-sm font-semibold text-gray-700 mb-4">College Settings</h3>
           <EditSettingsForm college={selected} onSave={async (data) => {
-            try { await collegeAPI.update(selected._id, { settings: data }); toast.success('Settings saved!'); refreshSelected(); }
+            try { await collegeAPI.update(selected._id, { settings: data }); toast.success('Settings saved'); refreshSelected(); }
             catch { toast.error('Failed'); }
           }}/>
         </div>

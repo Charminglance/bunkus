@@ -38,7 +38,7 @@ router.post('/', authorize('student'), requireCompleteProfile, async (req, res) 
     await notifyMany(approvers.map(u => u._id), {
       college_id: student.college_id, from_user: req.user._id,
       type: 'outing_submitted',
-      title: `Outing Request — ${student.user_id?.name}`,
+      title: `Outing request from ${student.user_id?.name}`,
       body: `${student.user_id?.name} wants to go to ${destination} (${destination_type || 'other'}) from ${new Date(expected_out).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})} to ${new Date(expected_return).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}.`,
       link: '/outings',
     });
@@ -47,7 +47,7 @@ router.post('/', authorize('student'), requireCompleteProfile, async (req, res) 
     if (assigned_staff_id) {
       const staffUser = await User.findById(assigned_staff_id);
       if (staffUser) {
-        await notify({ to_user: staffUser._id, from_user: req.user._id, type: 'outing_submitted', title: `Incoming — ${student.user_id?.name}`, body: `${student.user_id?.name} is requesting to visit ${destination}. Please verify on arrival.`, link: '/outings' });
+        await notify({ to_user: staffUser._id, from_user: req.user._id, type: 'outing_submitted', title: `Expected visitor: ${student.user_id?.name}`, body: `${student.user_id?.name} is requesting to visit ${destination}. Please verify on arrival.`, link: '/outings' });
       }
     }
 
@@ -113,7 +113,7 @@ router.put('/:id/review', authorize('warden', 'security_guard', 'college_admin',
       to_user: outing.student_id.user_id._id,
       from_user: req.user._id,
       type: status === 'approved' ? 'outing_approved' : 'outing_rejected',
-      title: status === 'approved' ? '✅ Outing Approved' : '❌ Outing Rejected',
+      title: status === 'approved' ? 'Outing approved' : 'Outing rejected',
       body:  status === 'approved'
         ? `Your outing to ${outing.destination} is approved. You may leave at ${new Date(outing.expected_out).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})} and must return by ${new Date(outing.expected_return).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}.`
         : `Outing to ${outing.destination} was rejected. Reason: ${rejected_reason || 'Not specified'}`,
@@ -159,7 +159,7 @@ router.put('/:id/staff-arrive', authorize('staff', 'warden', 'college_admin', 's
     outing.staff_notes        = req.body.notes || '';
     await outing.save();
 
-    await notify({ to_user: outing.student_id.user_id._id, type: 'outing_staff_verified', title: '📍 Arrival Verified', body: `Your arrival at ${outing.destination} has been recorded by staff.`, link: '/outings' });
+    await notify({ to_user: outing.student_id.user_id._id, type: 'outing_staff_verified', title: 'Arrival verified', body: `Your arrival at ${outing.destination} has been recorded by staff.`, link: '/outings' });
 
     res.json({ success: true, data: outing });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -203,10 +203,10 @@ router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin',
 
     if (late) {
       const lateHours = Math.ceil(lateMins / 60);
-      await Fine.create({ student_id: student._id, college_id: student.college_id, reason: `Late return from outing to ${outing.destination} — ${lateHours}h ${lateMins%60}m late`, category: 'late_return', amount: lateHours * 25, imposed_by: req.user._id });
-      await notify({ to_user: outing.student_id.user_id._id, type: 'outing_overdue', title: `⚠️ Late Outing Return — ₹${Math.ceil(lateMins/60)*25} Fine`, body: `You returned ${lateHours}h late from your outing to ${outing.destination}.`, link: '/fees' });
+      await Fine.create({ student_id: student._id, college_id: student.college_id, reason: `Late return from outing to ${outing.destination}, ${lateHours}h ${lateMins%60}m late`, category: 'late_return', amount: lateHours * 25, imposed_by: req.user._id });
+      await notify({ to_user: outing.student_id.user_id._id, type: 'outing_overdue', title: `Late outing return fine of ₹${Math.ceil(lateMins/60)*25}`, body: `You returned ${lateHours}h late from your outing to ${outing.destination}.`, link: '/fees' });
     } else {
-      await notify({ to_user: outing.student_id.user_id._id, type: 'outing_returned', title: '✅ Outing Return Recorded', body: `Your return from ${outing.destination} has been recorded. On time!`, link: '/outings' });
+      await notify({ to_user: outing.student_id.user_id._id, type: 'outing_returned', title: 'Outing return recorded', body: `Your return from ${outing.destination} was recorded on time.`, link: '/outings' });
     }
 
     res.json({ success: true, data: outing, late, late_by_minutes: lateMins });
@@ -246,7 +246,7 @@ router.get('/export', authorize('warden','college_admin','super_admin'), async (
     const outings = await OutingRequest.find(filter)
       .populate({ path:'student_id', populate:{ path:'user_id', select:'name' }, select:'reg_no user_id' })
       .populate('approved_by','name').sort({ createdAt:-1 });
-    const rows = outings.map(o => ({ 'Student':o.student_id?.user_id?.name, 'Reg No':o.student_id?.reg_no, 'Destination':o.destination, 'Type':o.destination_type, 'Purpose':o.purpose, 'Expected Out':o.expected_out?new Date(o.expected_out).toLocaleString('en-IN'):'', 'Expected Return':o.expected_return?new Date(o.expected_return).toLocaleString('en-IN'):'', 'Actual Out':o.actual_out_time?new Date(o.actual_out_time).toLocaleString('en-IN'):'—', 'Actual Return':o.actual_return_time?new Date(o.actual_return_time).toLocaleString('en-IN'):'—', 'Status':o.status, 'Late':o.is_late?`Yes (${o.late_by_minutes}m)`:'No', 'Approved By':o.approved_by?.name||'—' }));
+    const rows = outings.map(o => ({ 'Student':o.student_id?.user_id?.name, 'Reg No':o.student_id?.reg_no, 'Destination':o.destination, 'Type':o.destination_type, 'Purpose':o.purpose, 'Expected Out':o.expected_out?new Date(o.expected_out).toLocaleString('en-IN'):'', 'Expected Return':o.expected_return?new Date(o.expected_return).toLocaleString('en-IN'):'', 'Actual Out':o.actual_out_time?new Date(o.actual_out_time).toLocaleString('en-IN'):'Not recorded', 'Actual Return':o.actual_return_time?new Date(o.actual_return_time).toLocaleString('en-IN'):'Not recorded', 'Status':o.status, 'Late':o.is_late?`Yes (${o.late_by_minutes}m)`:'No', 'Approved By':o.approved_by?.name||'Not recorded' }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Outings');
     const buf = XLSX.write(wb, { type:'buffer', bookType:'xlsx' });

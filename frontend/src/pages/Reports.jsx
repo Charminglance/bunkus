@@ -73,7 +73,7 @@ export default function Reports() {
 
   return (
     <div className="animate-fade-in space-y-6">
-      <PageHeader title="Reports & Analytics" subtitle="All modules — exportable" />
+      <PageHeader title="Reports" />
 
       {/* Date range filter */}
       <div className="card flex flex-wrap gap-3 items-end">

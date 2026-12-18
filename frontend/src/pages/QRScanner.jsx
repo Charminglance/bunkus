@@ -88,7 +88,7 @@ function DisplayQRView({ hostels }) {
             </div>
           </div>
           <img src={qrData.qr_image} alt="Gate QR" className="w-64 h-64 rounded-2xl shadow-lg border-4 border-slate-100 mx-auto"/>
-          <p className="text-xs text-gray-400 bg-slate-50 rounded-xl px-3 py-2">📱 Students open their app → QR Scanner → scan this screen</p>
+          <p className="text-xs text-gray-400 bg-slate-50 rounded-xl px-3 py-2">Students can open the QR scanner and scan this screen.</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-green-50 rounded-xl p-3 text-center">
               <p className="text-xl font-bold text-green-700">{liveCount.in}</p>
@@ -188,7 +188,7 @@ function StudentScanView() {
             <X size={16}/> Close Scanner
           </button>
         )}
-        {(cameraActive || loading) && <p className="text-sm text-gray-400 animate-pulse">{cameraActive?'📷 Scanning...':'Processing...'}</p>}
+        {(cameraActive || loading) && <p className="text-sm text-gray-400 animate-pulse">{cameraActive?'Scanning...':'Processing...'}</p>}
       </div>
 
       <div className="card space-y-2">
@@ -280,14 +280,14 @@ export default function QRScanner() {
   useEffect(()=>{ hostelAPI.list().then(r=>setHostels(r.data.data)).catch(()=>{}); },[]);
 
   const tabs = [
-    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'display', label:'📺 Display Gate QR (Guard)' }] : []),
-    ...(isRole('student') ? [{ id:'scan', label:'📷 Scan Gate QR (Student)' }] : []),
-    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'leave', label:'🎫 Verify Leave Pass' }] : []),
+    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'display', label:'Display gate QR' }] : []),
+    ...(isRole('student') ? [{ id:'scan', label:'Scan gate QR' }] : []),
+    ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'leave', label:'Verify Leave Pass' }] : []),
   ];
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="QR System" subtitle="Reversed anti-cheat attendance — guard displays, students scan"/>
+      <PageHeader title="QR scanner"/>
       <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {tabs.map(t=>(
           <button key={t.id} onClick={()=>setTab(t.id)}

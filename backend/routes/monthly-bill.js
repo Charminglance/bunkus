@@ -130,7 +130,7 @@ router.post('/generate', authorize('college_admin','super_admin','warden'), asyn
           const invoice = await Invoice.create({
             college_id, student_id: student._id,
             ledger_id: ledger._id,
-            description: `Hostel Monthly Bill — ${month_label}`,
+            description: `Hostel bill for ${month_label}`,
             amount: total,
             due_date: new Date(year, month-1, tpl.last_date_without_fine),
             period: month_label,
@@ -145,7 +145,7 @@ router.post('/generate', authorize('college_admin','super_admin','warden'), asyn
               to_user:    student.user_id._id,
               college_id,
               type:       'invoice_created',
-              title:      `💳 Monthly Bill — ${month_label}`,
+              title:      `Monthly hostel bill for ${month_label}`,
               body:       `Your hostel bill for ${month_label} is ₹${total.toLocaleString('en-IN')}. Due by ${tpl.last_date_without_fine}${MONTH_NAMES[month-1].slice(0,3)}.`,
               link:       '/fees',
               email:      student.user_id?.email,
@@ -228,7 +228,7 @@ router.post('/upload-excel', authorize('college_admin','super_admin','warden'), 
 
           const invoice = await Invoice.create({
             college_id, student_id: student._id, ledger_id: ledger._id,
-            description: `Hostel Monthly Bill — ${month_label}`,
+            description: `Hostel bill for ${month_label}`,
             amount: total,
             due_date: new Date(parseInt(year), parseInt(month)-1, tpl.last_date_without_fine),
             period: month_label, status: 'unpaid',
@@ -240,7 +240,7 @@ router.post('/upload-excel', authorize('college_admin','super_admin','warden'), 
             await notify({
               to_user: student.user_id._id, college_id,
               type: 'invoice_created',
-              title: `💳 Monthly Bill — ${month_label}`,
+              title: `Monthly hostel bill for ${month_label}`,
               body: `Your hostel bill is ₹${total.toLocaleString('en-IN')}. Due by ${tpl.last_date_without_fine} ${MONTH_NAMES[parseInt(month)-1].slice(0,3)}.`,
               link: '/fees', email: student.user_id?.email,
             });

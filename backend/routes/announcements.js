@@ -63,7 +63,7 @@ router.post('/', authorize('warden', 'college_admin', 'super_admin', 'mess_admin
           college_id: req.college_id,
           from_user:  req.user._id,
           type:       'general',
-          title:      `📢 ${req.body.type === 'urgent' ? '🚨 URGENT: ' : ''}${req.body.title}`,
+          title:      `${req.body.type === 'urgent' ? 'Urgent: ' : ''}${req.body.title}`,
           body:       req.body.body.slice(0, 200),
           link:       '/announcements',
         }).catch(() => {});

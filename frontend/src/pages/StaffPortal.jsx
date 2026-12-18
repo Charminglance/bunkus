@@ -24,7 +24,7 @@ export default function StaffPortal() {
   const handleArrive = async (id) => {
     try {
       await outingAPI.staffArrive(id, { notes: '' });
-      toast.success('Arrival marked!');
+      toast.success('Arrival marked');
       fetch();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
@@ -32,7 +32,7 @@ export default function StaffPortal() {
   const handleDepart = async (id) => {
     try {
       await outingAPI.staffDepart(id, { notes: '' });
-      toast.success('Departure marked!');
+      toast.success('Departure marked');
       fetch();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
@@ -63,7 +63,7 @@ export default function StaffPortal() {
 
       {/* Tabs */}
       <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
-        {[{ id: 'incoming', label: '⏳ Incoming' }, { id: 'history', label: '📋 Today\'s History' }].map(t => (
+        {[{ id: 'incoming', label: 'Incoming' }, { id: 'history', label: 'Today\'s History' }].map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`px-5 py-2 rounded-xl text-sm font-medium transition-all ${tab === t.id ? 'bg-primary-600 text-white shadow' : 'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
@@ -73,7 +73,7 @@ export default function StaffPortal() {
 
       {loading ? <div className="flex justify-center py-12"><Spinner /></div> : (
         <div className="space-y-3">
-          {/* Incoming — needs arrival mark */}
+          {/* Awaiting arrival */}
           {tab === 'incoming' && (
             <>
               {incoming.length > 0 && (
@@ -103,7 +103,7 @@ export default function StaffPortal() {
                 </div>
               )}
 
-              {/* Present — needs departure mark */}
+              {/* Awaiting departure */}
               {present.length > 0 && (
                 <div className="space-y-3 mt-4">
                   <h3 className="text-xs font-bold text-green-700 uppercase tracking-wider flex items-center gap-2">

@@ -32,7 +32,7 @@ router.post('/', requireCompleteProfile, async (req, res) => {
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const leave = await LeaveRequest.create({ student_id, college_id: student.college_id, leave_type: req.body.leave_type, reason: req.body.reason, destination: req.body.destination, contact_at_destination: req.body.contact_at_destination, start_datetime: req.body.start_datetime, end_datetime: req.body.end_datetime, status: 'pending' });
     const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
-    await notifyMany(wardens.map(w => w._id), { college_id: student.college_id, from_user: req.user._id, type: 'leave_submitted', title: `Leave Request — ${student.user_id?.name}`, body: `${student.user_id?.name} (${student.reg_no}) applied for ${req.body.leave_type} leave from ${new Date(req.body.start_datetime).toLocaleDateString('en-IN')} to ${new Date(req.body.end_datetime).toLocaleDateString('en-IN')}.`, link: '/leave' });
+    await notifyMany(wardens.map(w => w._id), { college_id: student.college_id, from_user: req.user._id, type: 'leave_submitted', title: `Leave request from ${student.user_id?.name}`, body: `${student.user_id?.name} (${student.reg_no}) applied for ${req.body.leave_type} leave from ${new Date(req.body.start_datetime).toLocaleDateString('en-IN')} to ${new Date(req.body.end_datetime).toLocaleDateString('en-IN')}.`, link: '/leave' });
     res.status(201).json({ success: true, data: leave });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -87,7 +87,7 @@ router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), a
 
     await leave.save();
 
-    await notify({ college_id: leave.college_id, to_user: leave.student_id.user_id._id, from_user: req.user._id, type: status === 'approved' ? 'leave_approved' : 'leave_rejected', title: status === 'approved' ? '✅ Leave Approved — Pass QR Ready' : '❌ Leave Rejected', body: status === 'approved' ? `Your ${leave.leave_type} leave (${new Date(leave.start_datetime).toLocaleDateString('en-IN')} – ${new Date(leave.end_datetime).toLocaleDateString('en-IN')}) is approved. Collect your leave pass.` : `Your leave was rejected. Reason: ${rejection_reason || 'Not specified'}`, link: '/leave', email: leave.student_id.user_id.email });
+    await notify({ college_id: leave.college_id, to_user: leave.student_id.user_id._id, from_user: req.user._id, type: status === 'approved' ? 'leave_approved' : 'leave_rejected', title: status === 'approved' ? 'Leave approved. QR pass ready.' : 'Leave rejected', body: status === 'approved' ? `Your ${leave.leave_type} leave (${new Date(leave.start_datetime).toLocaleDateString('en-IN')} to ${new Date(leave.end_datetime).toLocaleDateString('en-IN')}) is approved. Collect your leave pass.` : `Your leave was rejected. Reason: ${rejection_reason || 'Not specified'}`, link: '/leave', email: leave.student_id.user_id.email });
 
     res.json({ success: true, data: leave });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -99,7 +99,7 @@ router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin',
     const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: '_id name email' } });
     if (!leave) return res.status(404).json({ success: false, message: 'Leave not found' });
-    if (!['approved','departed'].includes(leave.status)) return res.status(400).json({ success:false, message:`Cannot mark return — leave is ${leave.status}` });
+    if (!['approved','departed'].includes(leave.status)) return res.status(400).json({ success:false, message:`Cannot record a return while leave is ${leave.status}.` });
 
     const actual_return  = new Date();
     const expected_return = new Date(leave.end_datetime);
@@ -122,10 +122,10 @@ router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin',
 
     if (late && lateHours > 0) {
       const sDoc = await Student.findById(leave.student_id._id);
-      await Fine.create({ student_id: leave.student_id._id, college_id: sDoc.college_id, reason: `Late return from ${leave.leave_type} leave — ${lateHours}h ${lateMins%60}m late (Expected: ${expected_return.toLocaleString('en-IN')}, Returned: ${actual_return.toLocaleString('en-IN')})`, category: 'late_return', amount: lateHours * 50, imposed_by: req.user._id });
-      await notify({ college_id: sDoc.college_id, to_user: leave.student_id.user_id._id, type: 'leave_late_return', title: `⚠️ Late Return — ₹${lateHours*50} Fine Imposed`, body: `You returned ${lateHours}h ${lateMins%60}m late from ${leave.leave_type} leave. A fine of ₹${lateHours*50} has been automatically imposed.`, link: '/fees', email: leave.student_id.user_id.email });
+      await Fine.create({ student_id: leave.student_id._id, college_id: sDoc.college_id, reason: `Late return from ${leave.leave_type} leave, ${lateHours}h ${lateMins%60}m late (Expected: ${expected_return.toLocaleString('en-IN')}, Returned: ${actual_return.toLocaleString('en-IN')})`, category: 'late_return', amount: lateHours * 50, imposed_by: req.user._id });
+      await notify({ college_id: sDoc.college_id, to_user: leave.student_id.user_id._id, type: 'leave_late_return', title: `Late return fine of ₹${lateHours*50}`, body: `You returned ${lateHours}h ${lateMins%60}m late from ${leave.leave_type} leave. A fine of ₹${lateHours*50} has been automatically imposed.`, link: '/fees', email: leave.student_id.user_id.email });
     } else {
-      await notify({ to_user: leave.student_id.user_id._id, type: 'general', title: '✅ Return Recorded — On Time', body: 'Your on-time return has been recorded. Welcome back!', link: '/leave' });
+      await notify({ to_user: leave.student_id.user_id._id, type: 'general', title: 'On-time return recorded', body: 'Your return was recorded on time.', link: '/leave' });
     }
 
     res.json({ success: true, data: leave, late, late_by_minutes: lateMins });
@@ -140,7 +140,7 @@ router.put('/:id/depart', authorize('security_guard','warden','college_admin','s
     const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
     const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope });
     if (!leave) return res.status(404).json({ success:false, message:'Leave not found' });
-    if (leave.status !== 'approved') return res.status(400).json({ success:false, message:`Cannot mark departure — leave is ${leave.status}` });
+    if (leave.status !== 'approved') return res.status(400).json({ success:false, message:`Cannot record a departure while leave is ${leave.status}.` });
     leave.status = 'departed';
     leave.actual_out_time = new Date();
     await leave.save();

@@ -66,7 +66,7 @@ export default function Students() {
     setSaving(true);
     try {
       await studentAPI.create(form);
-      toast.success('Student registered!');
+      toast.success('Student registered');
       setShowAdd(false);
       setForm({ name:'',email:'',phone:'',reg_no:'',hostel_admission_no:'',college_id:'',course:'',department:'',year:'',blood_group:'',address:'',city:'',state:'',pincode:'',dob:'',parentName:'',parentPhone:'',parentEmail:'',parentRelation:'father' });
       fetchStudents();
@@ -101,7 +101,7 @@ export default function Students() {
         <div><p className="text-sm font-semibold">{u?.name}</p><p className="text-xs text-gray-400">{row.reg_no}</p></div>
       </div>
     )},
-    { key:'department', label:'Course / Year', render:(d,row)=><div><p className="text-sm">{d||'—'}</p><p className="text-xs text-gray-400">{row.year}</p></div> },
+    { key:'department', label:'Course / Year', render:(d,row)=><div><p className="text-sm">{d||'Not provided'}</p><p className="text-xs text-gray-400">{row.year}</p></div> },
     { key:'hostel_id', label:'Room', render:(h,row)=><div><p className="text-sm">{h?.name||'Not allocated'}</p><p className="text-xs text-gray-400">{row.room_id?.room_number?`Room ${row.room_id.room_number}`:''}</p></div> },
     { key:'user_id', label:'Contact', render:u=><div><p className="text-xs text-gray-600 truncate max-w-[140px]">{u?.email}</p><p className="text-xs text-gray-400">{u?.phone}</p></div> },
     { key:'is_active', label:'Status', render:v=><StatusBadge status={v?'active':'inactive'}/> },

@@ -191,7 +191,7 @@ router.post('/scan-qr', authorize('student'), async (req, res) => {
       { upsert: true, new: true }
     );
 
-    res.json({ success: true, message: `Meal marked! Enjoy your ${parsed.meal} 🍽️` });
+    res.json({ success: true, message: `Attendance recorded for ${parsed.meal}.` });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 

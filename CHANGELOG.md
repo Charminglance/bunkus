@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Website copy
+
+- Simplified labels, instructions, notifications and receipts. Removed decorative emojis and replaced em dashes with plain language or clearer missing-value labels.
+
 ### HostelOS brand, document privacy and deployment checks
 
 - Added a navy and teal theme and a HostelOS mark for sign-in, navigation, and the browser tab. Removed demo credential controls from the sign-in page.

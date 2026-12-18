@@ -44,7 +44,7 @@ const notify = async (opts) => {
         html: `
           <div style="font-family:Outfit,Arial,sans-serif;max-width:560px;margin:0 auto">
             <div style="background:linear-gradient(135deg,#7c3aed,#e11d48);padding:20px 24px;border-radius:12px 12px 0 0">
-              <h2 style="color:#fff;margin:0;font-size:18px">🏫 HostelOS</h2>
+              <h2 style="color:#fff;margin:0;font-size:18px">HostelOS</h2>
             </div>
             <div style="background:#fafafa;padding:24px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb">
               <p style="font-weight:600;color:#1f2937;font-size:15px">${opts.title}</p>

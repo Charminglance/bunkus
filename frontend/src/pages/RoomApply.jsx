@@ -55,7 +55,7 @@ export default function RoomApply() {
           preferred_room_id: form.preferred_room_id || undefined,
         });
         setSubmitted(true);
-        toast.success('Room change request submitted! Warden will review it.');
+        toast.success('Room change request sent to the warden');
       } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
       finally { setSaving(false); }
       return;
@@ -65,7 +65,7 @@ export default function RoomApply() {
     try {
       await roomRequestAPI.submitApp(form);
       setSubmitted(true);
-      toast.success('Room application submitted! Warden will review and allocate.');
+      toast.success('Room application sent to the warden');
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
@@ -101,7 +101,7 @@ export default function RoomApply() {
           <h3 className="font-semibold text-gray-800 mb-2">Current Room</h3>
           {currentRoom?.room_id ? (
             <p className="text-sm text-gray-600">
-              {currentRoom.hostel_id?.name || 'Hostel'} · Room <strong>#{currentRoom.room_id?.room_number || '—'}</strong>
+              {currentRoom.hostel_id?.name || 'Hostel'} · Room <strong>{currentRoom.room_id?.room_number || 'Not provided'}</strong>
               {currentRoom.bed_id?.bed_label ? ` · Bed ${currentRoom.bed_id.bed_label}` : ''}
             </p>
           ) : currentRoom ? (
@@ -112,7 +112,7 @@ export default function RoomApply() {
         </div>
       )}
 
-      {/* Progress — 3 steps only */}
+      {/* Application progress */}
       <div className="flex gap-2 items-center">
         {[['1','Hostel'], ['2','Room'], ['3','Details']].map(([n, l]) => (
           <React.Fragment key={n}>
@@ -147,7 +147,7 @@ export default function RoomApply() {
       {step === 2 && (
         <div className="card space-y-4">
           <div>
-            <h3 className="font-semibold text-gray-800">Available Rooms — {selectedHostel?.name}</h3>
+            <h3 className="font-semibold text-gray-800">Available rooms in {selectedHostel?.name}</h3>
             <p className="text-xs text-gray-400 mt-0.5">Select a specific room, or skip to let the warden assign one</p>
           </div>
 
@@ -216,7 +216,7 @@ export default function RoomApply() {
             <p className="font-semibold text-gray-800 mb-2">{isChange ? 'Change Request Summary' : 'Application Summary'}</p>
             <p><strong>Hostel:</strong> {selectedHostel?.name}</p>
             {selectedRoom
-              ? <p><strong>Room:</strong> #{selectedRoom.room_number} ({selectedRoom.room_type_id?.name}) — {selectedRoom.capacity - selectedRoom.occupied} beds free</p>
+              ? <p><strong>Room:</strong> #{selectedRoom.room_number} ({selectedRoom.room_type_id?.name}). {selectedRoom.capacity - selectedRoom.occupied} beds free.</p>
               : <p className="text-gray-400">Room: Warden will assign</p>
             }
             <p className="text-xs text-gray-400 mt-2">{isChange ? 'The warden will review your change request. You will be notified.' : 'The warden will review and confirm your allocation. You\'ll be notified.'}</p>

@@ -51,7 +51,7 @@ export function StatCard({ label, value, icon: Icon, color = 'purple', sub, tren
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-gray-500 mb-0.5">{label}</p>
-        <p className="text-2xl font-bold text-gray-800 leading-none">{value ?? '—'}</p>
+        <p className="text-2xl font-bold text-gray-800 leading-none">{value ?? 'Unavailable'}</p>
         {sub && <p className="text-xs text-gray-400 mt-1">{sub}</p>}
       </div>
     </div>

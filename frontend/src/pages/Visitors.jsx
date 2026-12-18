@@ -30,7 +30,7 @@ export default function Visitors() {
     setSaving(true);
     try {
       await visitorAPI.create(form);
-      toast.success('Visitor logged in!');
+      toast.success('Visitor logged in');
       setShowAdd(false);
       fetch();
     } catch { toast.error('Failed'); }

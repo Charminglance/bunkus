@@ -16,7 +16,6 @@ export default function Login() {
     setLoading(true);
     try {
       await login(form.email, form.password);
-      toast.success('Welcome back!');
       navigate('/dashboard');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Invalid credentials');
@@ -32,7 +31,7 @@ export default function Login() {
         </div>
         <p className="max-w-md text-5xl xl:text-6xl font-bold leading-[1.08] tracking-tight">Campus residence management</p>
         <p className="mt-6 max-w-sm text-lg leading-relaxed text-slate-300">
-          Manage rooms, attendance, meals, fees, and student requests in one place.
+          Sign in to manage hostel records or access student services.
         </p>
       </div>
 

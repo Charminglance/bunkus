@@ -7,7 +7,6 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 
 const MEALS = ['breakfast','lunch','snacks','dinner'];
-const MEAL_ICONS = { breakfast:'🌅', lunch:'☀️', snacks:'🍎', dinner:'🌙' };
 const MEAL_TIMES = { breakfast:'8:00 AM', lunch:'12:30 PM', snacks:'4:00 PM', dinner:'7:30 PM' };
 
 export default function MessAdmin() {
@@ -50,7 +49,7 @@ export default function MessAdmin() {
       setCountdown(120);
       if (countdownRef.current) clearInterval(countdownRef.current);
       countdownRef.current = setInterval(() => setCountdown(c => { if (c <= 1) { clearInterval(countdownRef.current); return 0; } return c - 1; }), 1000);
-      toast.success('Mess QR generated!');
+      toast.success('Meal QR ready');
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
 
@@ -64,7 +63,7 @@ export default function MessAdmin() {
 
   // Build chart data from counts
   const chartData = counts ? MEALS.map(m => ({
-    meal: MEAL_ICONS[m] + ' ' + m.charAt(0).toUpperCase() + m.slice(1),
+    meal: m.charAt(0).toUpperCase() + m.slice(1),
     'Opted In': counts[m]?.opted_in || 0,
     'Attended': counts[m]?.attended || 0,
     'No Shows': counts[m]?.no_shows || 0,
@@ -83,7 +82,7 @@ export default function MessAdmin() {
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="Mess Admin Dashboard" subtitle={`Today — ${format(new Date(), 'EEEE, dd MMM yyyy')}`} />
+      <PageHeader title="Mess Admin Dashboard" subtitle={`Today, ${format(new Date(), 'EEEE, dd MMM yyyy')}`} />
 
       {/* Hostel selector */}
       <div className="card flex items-center gap-3 flex-wrap">
@@ -104,7 +103,6 @@ export default function MessAdmin() {
               <div key={meal} className="card space-y-3 hover:shadow-card-hover transition-shadow">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-2xl">{MEAL_ICONS[meal]}</span>
                     <p className="text-sm font-bold text-gray-800 capitalize mt-0.5">{meal}</p>
                     <p className="text-xs text-gray-400">{MEAL_TIMES[meal]}</p>
                   </div>
@@ -173,7 +171,7 @@ export default function MessAdmin() {
             {MEALS.map(m => (
               <button key={m} onClick={() => setQrMeal(m)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${qrMeal === m ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
-                {MEAL_ICONS[m]} {m}
+                {m}
               </button>
             ))}
           </div>
@@ -196,7 +194,7 @@ export default function MessAdmin() {
       {/* Tomorrow Forecast */}
       <div className="card">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-gray-700">🔮 Tomorrow's Forecast — {format(new Date(Date.now()+24*60*60*1000),'dd MMM yyyy')}</h3>
+          <h3 className="text-sm font-semibold text-gray-700">Meal forecast for {format(new Date(Date.now()+24*60*60*1000),'dd MMM yyyy')}</h3>
           <button onClick={async()=>{ try{ const r=await messTomorrowAPI.get(hostelId?{hostel_id:hostelId}:{}); setTomorrowData(r.data.data); }catch{} }} className="btn-secondary text-xs py-1.5">Load</button>
         </div>
         {tomorrowData&&(
@@ -205,7 +203,6 @@ export default function MessAdmin() {
               const d=tomorrowData[meal]||{};
               return (
                 <div key={meal} className="bg-amber-50 rounded-xl p-3">
-                  <p className="text-xl mb-1">{{'breakfast':'🌅','lunch':'☀️','snacks':'🍎','dinner':'🌙'}[meal]}</p>
                   <p className="text-xs font-semibold text-gray-700 capitalize">{meal}</p>
                   <p className="text-lg font-bold text-amber-700">{d.opted_in||0}</p>
                   <p className="text-xs text-gray-400">will eat</p>
@@ -224,14 +221,14 @@ export default function MessAdmin() {
       {noShows && (
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-gray-700">No-show Students — {noShowMeal} ({noShows.length})</h3>
+            <h3 className="text-sm font-semibold text-gray-700">Students who missed {noShowMeal} ({noShows.length})</h3>
             <button onClick={() => setNoShows(null)} className="text-xs text-gray-400 hover:text-gray-600">Close ×</button>
           </div>
           <Table
             columns={[
               { key: 'name', label: 'Name', render: (v, r) => <div><p className="font-medium text-sm">{v || r.user_id?.name}</p></div> },
               { key: 'reg_no', label: 'Reg No' },
-              { key: 'phone', label: 'Phone', render: (v, r) => r.user_id?.phone || v || '—' },
+              { key: 'phone', label: 'Phone', render: (v, r) => r.user_id?.phone || v || 'Not provided' },
             ]}
             data={noShows}
             emptyText="No no-shows recorded"

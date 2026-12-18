@@ -61,7 +61,7 @@ export default function StudentDetail() {
   const handleAllocate = async () => {
     if (!allocForm.hostel_id||!allocForm.room_id) return toast.error('Select hostel and room');
     setSaving(true);
-    try { await studentAPI.allocate(id, allocForm); toast.success('Room allocated!'); setShowAllocate(false); fetchStudent(); }
+    try { await studentAPI.allocate(id, allocForm); toast.success('Room allocated'); setShowAllocate(false); fetchStudent(); }
     catch(err) { toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
@@ -80,13 +80,13 @@ export default function StudentDetail() {
 
   const handleAddParent = async (e) => {
     e.preventDefault(); setSaving(true);
-    try { await studentDetailAPI.addParent(id, parentForm); toast.success('Parent added!'); setShowAddParent(false); setParentForm({name:'',relation:'father',phone:'',email:''}); fetchStudent(); }
+    try { await studentDetailAPI.addParent(id, parentForm); toast.success('Parent added'); setShowAddParent(false); setParentForm({name:'',relation:'father',phone:'',email:''}); fetchStudent(); }
     catch(err) { toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
   const handleAddEmerg = async (e) => {
     e.preventDefault(); setSaving(true);
-    try { await studentDetailAPI.addEmergencyContact(id, emergForm); toast.success('Contact added!'); setShowAddEmerg(false); setEmergForm({name:'',relation:'',phone:''}); fetchStudent(); }
+    try { await studentDetailAPI.addEmergencyContact(id, emergForm); toast.success('Contact added'); setShowAddEmerg(false); setEmergForm({name:'',relation:'',phone:''}); fetchStudent(); }
     catch(err) { toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
@@ -97,14 +97,14 @@ export default function StudentDetail() {
 
   const handleAddDisc = async (e) => {
     e.preventDefault(); setSaving(true);
-    try { await studentDetailAPI.addDisciplinary(id, discForm); toast.success('Record added!'); setShowAddDisc(false); setDiscForm({date_of_incident:'',description:'',severity:'low',action_taken:''}); fetchStudent(); }
+    try { await studentDetailAPI.addDisciplinary(id, discForm); toast.success('Record added'); setShowAddDisc(false); setDiscForm({date_of_incident:'',description:'',severity:'low',action_taken:''}); fetchStudent(); }
     catch(err) { toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
   const handleUpdateMed = async (e) => {
     e.preventDefault(); setSaving(true);
     const payload = { ...medForm, allergies: medForm.allergies.split(',').map(s=>s.trim()).filter(Boolean), medications: medForm.medications.split(',').map(s=>s.trim()).filter(Boolean) };
-    try { await studentDetailAPI.updateMedical(id, payload); toast.success('Medical updated!'); setShowEditMed(false); fetchStudent(); }
+    try { await studentDetailAPI.updateMedical(id, payload); toast.success('Medical updated'); setShowEditMed(false); fetchStudent(); }
     catch(err) { toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
@@ -112,7 +112,7 @@ export default function StudentDetail() {
     e.preventDefault(); if (!docForm.file) return toast.error('Select a file');
     setSaving(true);
     const fd = new FormData(); fd.append('file', docForm.file); fd.append('doc_type', docForm.doc_type);
-    try { await studentDetailAPI.uploadDoc(id, fd); toast.success('Document uploaded!'); setShowUploadDoc(false); setDocForm({doc_type:'aadhaar',file:null}); fetchStudent(); }
+    try { await studentDetailAPI.uploadDoc(id, fd); toast.success('Document uploaded'); setShowUploadDoc(false); setDocForm({doc_type:'aadhaar',file:null}); fetchStudent(); }
     catch(err) { toast.error(err.response?.data?.message||'Failed'); } finally { setSaving(false); }
   };
 
@@ -160,8 +160,8 @@ export default function StudentDetail() {
         {tab==='Profile'&&(
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-              {[['College',student.college_id?.name||'—'],['Full Name',user?.name],['Email',user?.email],['Phone',user?.phone],['Reg No.',student.reg_no],['Hostel Admission No.',student.hostel_admission_no||'—'],['Course',student.course],['Department',student.department],['Year',student.year],['Blood Group',student.blood_group],['Date of Birth',student.dob?format(new Date(student.dob),'dd MMM yyyy'):null],['Address',student.address],['City',student.city],['State',student.state],['Pincode',student.pincode],['Last Login',user?.last_login?format(new Date(user.last_login),'dd MMM yyyy, HH:mm'):'Never']].map(([l,v])=>(
-                <div key={l}><p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{l}</p><p className="text-sm text-gray-800 mt-0.5">{v||<span className="text-gray-300">—</span>}</p></div>
+              {[['College',student.college_id?.name||'Not provided'],['Full Name',user?.name],['Email',user?.email],['Phone',user?.phone],['Reg No.',student.reg_no],['Hostel Admission No.',student.hostel_admission_no||'Not provided'],['Course',student.course],['Department',student.department],['Year',student.year],['Blood Group',student.blood_group],['Date of Birth',student.dob?format(new Date(student.dob),'dd MMM yyyy'):null],['Address',student.address],['City',student.city],['State',student.state],['Pincode',student.pincode],['Last Login',user?.last_login?format(new Date(user.last_login),'dd MMM yyyy, HH:mm'):'Never']].map(([l,v])=>(
+                <div key={l}><p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{l}</p><p className="text-sm text-gray-800 mt-0.5">{v||<span className="text-gray-300">Not provided</span>}</p></div>
               ))}
             </div>
             <div className="flex justify-end">
@@ -172,7 +172,7 @@ export default function StudentDetail() {
 
         {/* Room */}
         {tab==='Room'&&(
-          allocation?<div className="grid grid-cols-2 sm:grid-cols-3 gap-4">{[['Hostel',allocation.hostel_id?.name],['Room',allocation.room_id?.room_number],['Bed',allocation.bed_id?.bed_label||'—'],['Year',allocation.academic_year],['Allocated',format(new Date(allocation.createdAt),'dd MMM yyyy')],['Active',allocation.active?'Yes':'No']].map(([l,v])=><div key={l} className="bg-slate-50 rounded-xl p-4"><p className="text-xs text-gray-400 mb-1">{l}</p><p className="text-sm font-semibold">{v||'—'}</p></div>)}</div>
+          allocation?<div className="grid grid-cols-2 sm:grid-cols-3 gap-4">{[['Hostel',allocation.hostel_id?.name],['Room',allocation.room_id?.room_number],['Bed',allocation.bed_id?.bed_label||'Not provided'],['Year',allocation.academic_year],['Allocated',format(new Date(allocation.createdAt),'dd MMM yyyy')],['Active',allocation.active?'Yes':'No']].map(([l,v])=><div key={l} className="bg-slate-50 rounded-xl p-4"><p className="text-xs text-gray-400 mb-1">{l}</p><p className="text-sm font-semibold">{v||'Not provided'}</p></div>)}</div>
           :<div className="text-center py-12"><BedDouble size={36} className="mx-auto text-gray-200 mb-3"/><p className="text-gray-400 mb-4">No room allocated</p><button onClick={()=>setShowAllocate(true)} className="btn-primary mx-auto"><Plus size={15}/> Allocate Room</button></div>
         )}
 
@@ -183,7 +183,7 @@ export default function StudentDetail() {
             {parents.length===0&&<p className="text-gray-400 text-center py-8">No parents added</p>}
             {parents.map(p=>(
               <div key={p._id} className="bg-slate-50 rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[['Name',p.name],['Relation',p.relation],['Phone',p.phone],['Email',p.email||'—']].map(([l,v])=><div key={l}><p className="text-xs text-gray-400">{l}</p><p className="text-sm font-semibold capitalize">{v}</p></div>)}
+                {[['Name',p.name],['Relation',p.relation],['Phone',p.phone],['Email',p.email||'Not provided']].map(([l,v])=><div key={l}><p className="text-xs text-gray-400">{l}</p><p className="text-sm font-semibold capitalize">{v}</p></div>)}
               </div>
             ))}
           </div>
@@ -197,7 +197,7 @@ export default function StudentDetail() {
             {emergency.map(c=>(
               <div key={c._id} className="flex items-center justify-between bg-red-50 rounded-xl p-4">
                 <div className="grid grid-cols-3 gap-4 flex-1">
-                  {[['Name',c.name],['Relation',c.relation||'—'],['Phone',c.phone]].map(([l,v])=><div key={l}><p className="text-xs text-gray-400">{l}</p><p className="text-sm font-semibold">{v}</p></div>)}
+                  {[['Name',c.name],['Relation',c.relation||'Not provided'],['Phone',c.phone]].map(([l,v])=><div key={l}><p className="text-xs text-gray-400">{l}</p><p className="text-sm font-semibold">{v}</p></div>)}
                 </div>
                 <button onClick={()=>handleDeleteEmerg(c._id)} className="ml-3 text-red-400 hover:text-red-600"><Trash2 size={15}/></button>
               </div>
@@ -209,7 +209,7 @@ export default function StudentDetail() {
         {tab==='Medical'&&(
           <div className="space-y-4">
             <div className="flex justify-end"><button onClick={()=>setShowEditMed(true)} className="btn-secondary text-xs">{medical?'Edit Medical':'Add Medical'}</button></div>
-            {medical?<div className="grid grid-cols-1 sm:grid-cols-2 gap-5">{[['Conditions',medical.condition_summary],['Allergies',(medical.allergies||[]).join(', ')],['Medications',(medical.medications||[]).join(', ')],['Insurance No.',medical.insurance_no],['Doctor',medical.doctor_name],['Doctor Phone',medical.doctor_phone]].map(([l,v])=><div key={l}><p className="text-xs text-gray-400 uppercase tracking-wider mb-1">{l}</p><p className="text-sm text-gray-800">{v||<span className="text-gray-300">—</span>}</p></div>)}</div>
+            {medical?<div className="grid grid-cols-1 sm:grid-cols-2 gap-5">{[['Conditions',medical.condition_summary],['Allergies',(medical.allergies||[]).join(', ')],['Medications',(medical.medications||[]).join(', ')],['Insurance No.',medical.insurance_no],['Doctor',medical.doctor_name],['Doctor Phone',medical.doctor_phone]].map(([l,v])=><div key={l}><p className="text-xs text-gray-400 uppercase tracking-wider mb-1">{l}</p><p className="text-sm text-gray-800">{v||<span className="text-gray-300">Not provided</span>}</p></div>)}</div>
             :<p className="text-gray-400 text-center py-8">No medical records</p>}
           </div>
         )}
@@ -276,7 +276,7 @@ export default function StudentDetail() {
       {/* Checkout Modal */}
       <Modal open={showCheckout} onClose={()=>{setShowCheckout(false);setDuesWarning(null);}} title="Student Checkout" size="md">
         <div className="space-y-4">
-          {duesWarning&&<div className="bg-red-50 border border-red-200 rounded-xl p-4"><p className="text-sm font-semibold text-red-800">⚠️ Pending Dues: ₹{duesWarning.dues?.toLocaleString('en-IN')}</p><FormField label="Override Reason (required)"><textarea className="input mt-2" rows={2} value={checkoutForm.override_reason} onChange={e=>setCheckoutForm(f=>({...f,override_reason:e.target.value}))} placeholder="Reason to proceed despite dues..."/></FormField></div>}
+          {duesWarning&&<div className="bg-red-50 border border-red-200 rounded-xl p-4"><p className="text-sm font-semibold text-red-800">Pending Dues: ₹{duesWarning.dues?.toLocaleString('en-IN')}</p><FormField label="Override Reason (required)"><textarea className="input mt-2" rows={2} value={checkoutForm.override_reason} onChange={e=>setCheckoutForm(f=>({...f,override_reason:e.target.value}))} placeholder="Reason to proceed despite dues..."/></FormField></div>}
           {!duesWarning&&<><div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700">This frees the bed/room, deactivates the student account, and closes all allocations.</div><FormField label="Reason"><select className="input" value={checkoutForm.reason} onChange={e=>setCheckoutForm(f=>({...f,reason:e.target.value}))}>{['graduated','transferred','disciplinary','voluntary'].map(r=><option key={r} value={r} className="capitalize">{r}</option>)}</select></FormField><FormField label="Remarks"><textarea className="input" rows={2} value={checkoutForm.remarks} onChange={e=>setCheckoutForm(f=>({...f,remarks:e.target.value}))}/></FormField></>}
           <div className="flex justify-end gap-3"><button onClick={()=>{setShowCheckout(false);setDuesWarning(null);}} className="btn-secondary">Cancel</button><button onClick={()=>handleCheckout(!!duesWarning)} disabled={saving||(duesWarning&&!checkoutForm.override_reason)} className="btn-danger">{saving?<Spinner size="sm"/>:<LogOut size={15}/>}{duesWarning?'Override & Checkout':'Confirm Checkout'}</button></div>
         </div>
@@ -355,10 +355,10 @@ export default function StudentDetail() {
 
       {/* Edit Profile Modal */}
       <Modal open={showEditProfile} onClose={()=>setShowEditProfile(false)} title="Edit Student Profile" size="md">
-        <form onSubmit={async(e)=>{ e.preventDefault(); setSaving(true); try{ await studentAPI.update(id, profileEditForm); toast.success('Profile updated!'); setShowEditProfile(false); fetchStudent(); }catch(err){toast.error(err.response?.data?.message||'Failed');}finally{setSaving(false); }}} className="space-y-4">
+        <form onSubmit={async(e)=>{ e.preventDefault(); setSaving(true); try{ await studentAPI.update(id, profileEditForm); toast.success('Profile updated'); setShowEditProfile(false); fetchStudent(); }catch(err){toast.error(err.response?.data?.message||'Failed');}finally{setSaving(false); }}} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Phone"><input className="input" value={profileEditForm.phone||''} onChange={e=>setProfileEditForm(f=>({...f,phone:e.target.value}))}/></FormField>
-            <FormField label="Blood Group"><select className="input" value={profileEditForm.blood_group||''} onChange={e=>setProfileEditForm(f=>({...f,blood_group:e.target.value}))}><option value="">—</option>{withCurrent(BLOOD_GROUPS, profileEditForm.blood_group).map(b=><option key={b} value={b}>{b}</option>)}</select></FormField>
+            <FormField label="Blood Group"><select className="input" value={profileEditForm.blood_group||''} onChange={e=>setProfileEditForm(f=>({...f,blood_group:e.target.value}))}><option value="">Select blood group</option>{withCurrent(BLOOD_GROUPS, profileEditForm.blood_group).map(b=><option key={b} value={b}>{b}</option>)}</select></FormField>
             <FormField label="Course">
               <select className="input" value={profileEditForm.course||''} onChange={e=>setProfileEditForm(f=>({...f,course:e.target.value}))}>
                 <option value="">Select Course</option>

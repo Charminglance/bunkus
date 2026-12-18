@@ -79,7 +79,7 @@ export default function Fees() {
         handler: async (resp) => {
           try {
             await feesAPI.verifyPayment(invoice._id, resp);
-            toast.success('✅ Payment successful!');
+            toast.success('Payment received');
             fetchAll();
           } catch { toast.error('Payment verification failed'); }
         },
@@ -95,7 +95,7 @@ export default function Fees() {
     setSaving(true);
     try {
       await feesExtraAPI.addTransaction({ invoice_id: showCash._id, amount: showCash.amount - showCash.paid_amount, ...cashForm });
-      toast.success('Payment recorded!');
+      toast.success('Payment recorded');
       setShowCash(null);
       setCashForm({ method:'cash', reference_no:'', remarks:'' });
       fetchAll();
@@ -109,7 +109,7 @@ export default function Fees() {
     setSaving(true);
     try {
       await feesAPI.createInvoice(invoiceForm);
-      toast.success('Invoice created!');
+      toast.success('Invoice created');
       setShowInvoice(false);
       setInvoiceForm({ student_id:'', ledger_id:'', amount:'', description:'', due_date:'', period:'' });
       fetchAll();
@@ -129,7 +129,7 @@ export default function Fees() {
       const student_ids = res.data.data.map(s => s._id);
       if (!student_ids.length) return toast.error('No students found');
       await feesExtraAPI.bulkInvoice({ student_ids, ledger_id:bulkForm.ledger_id, amount:parseFloat(bulkForm.amount), description:bulkForm.description, due_date:bulkForm.due_date, period:bulkForm.period });
-      toast.success(`✅ ${student_ids.length} invoices generated!`);
+      toast.success(`${student_ids.length} invoices created`);
       setShowBulk(false);
       setBulkForm({ ledger_id:'', amount:'', description:'', due_date:'', period:'', hostel_id:'', scope:'all' });
       fetchAll();
@@ -143,7 +143,7 @@ export default function Fees() {
     setSaving(true);
     try {
       await feesAPI.createFine(fineForm);
-      toast.success('Fine imposed!');
+      toast.success('Fine imposed');
       setShowFine(false);
       setFineForm({ student_id:'', reason:'', category:'other', amount:'' });
       fetchAll();
@@ -156,7 +156,7 @@ export default function Fees() {
     setSaving(true);
     try {
       await feesExtraAPI.createLedger(ledgerForm);
-      toast.success('Ledger created!');
+      toast.success('Ledger created');
       setShowLedger(false);
       setLedgerForm({ name:'', type:'income' });
       fetchAll();
@@ -177,7 +177,7 @@ export default function Fees() {
         {row.paid_amount>0&&row.paid_amount<row.amount&&<p className="text-xs text-orange-600">Due: ₹{(row.amount-row.paid_amount).toLocaleString('en-IN')}</p>}
       </div>
     )},
-    { key:'due_date', label:'Due', render:v=>v?<span className={`text-xs ${new Date(v)<new Date()?'text-red-600 font-semibold':''}`}>{format(new Date(v),'dd MMM yyyy')}</span>:'—' },
+    { key:'due_date', label:'Due', render:v=>v?<span className={`text-xs ${new Date(v)<new Date()?'text-red-600 font-semibold':''}`}>{format(new Date(v),'dd MMM yyyy')}</span>:'Not provided' },
     { key:'status', label:'Status', render:v=><StatusBadge status={v}/> },
     { key:'_id', label:'', render:(id,row)=>(
       <div className="flex gap-1.5 flex-wrap">
@@ -269,7 +269,7 @@ export default function Fees() {
             <FormField label="Amount (₹)" required><input className="input" type="number" required value={bulkForm.amount} onChange={e=>setBulkForm(f=>({...f,amount:e.target.value}))} placeholder="5500"/></FormField>
             <FormField label="Due Date" required><input className="input" type="date" required value={bulkForm.due_date} onChange={e=>setBulkForm(f=>({...f,due_date:e.target.value}))}/></FormField>
           </div>
-          <FormField label="Description" required><input className="input" required value={bulkForm.description} onChange={e=>setBulkForm(f=>({...f,description:e.target.value}))} placeholder="Room Rent — June 2026"/></FormField>
+          <FormField label="Description" required><input className="input" required value={bulkForm.description} onChange={e=>setBulkForm(f=>({...f,description:e.target.value}))} placeholder="Room rent for June 2026"/></FormField>
           <FormField label="Period"><input className="input" value={bulkForm.period} onChange={e=>setBulkForm(f=>({...f,period:e.target.value}))} placeholder="June 2026"/></FormField>
           <FormField label="Generate For">
             <select className="input" value={bulkForm.scope} onChange={e=>setBulkForm(f=>({...f,scope:e.target.value,hostel_id:''}))}>
@@ -307,7 +307,7 @@ export default function Fees() {
               {ledgers.map(l=><option key={l._id} value={l._id}>{l.name}</option>)}
             </select>
           </FormField>
-          <FormField label="Description" required><input className="input" required value={invoiceForm.description} onChange={e=>setInvoiceForm(f=>({...f,description:e.target.value}))} placeholder="e.g. Room Rent — June 2026"/></FormField>
+          <FormField label="Description" required><input className="input" required value={invoiceForm.description} onChange={e=>setInvoiceForm(f=>({...f,description:e.target.value}))} placeholder="e.g. Room rent for June 2026"/></FormField>
           <div className="grid grid-cols-2 gap-3">
             <FormField label="Amount (₹)" required><input className="input" type="number" required value={invoiceForm.amount} onChange={e=>setInvoiceForm(f=>({...f,amount:e.target.value}))}/></FormField>
             <FormField label="Due Date"><input className="input" type="date" value={invoiceForm.due_date} onChange={e=>setInvoiceForm(f=>({...f,due_date:e.target.value}))}/></FormField>

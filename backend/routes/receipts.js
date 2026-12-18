@@ -42,7 +42,7 @@ router.get('/receipt/:invoiceId', async (req, res) => {
 <html>
 <head>
 <meta charset="UTF-8"/>
-<title>Fee Receipt — ${invoice.invoice_no}</title>
+<title>Fee receipt ${invoice.invoice_no}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Arial', sans-serif; font-size: 13px; color: #1a1a1a; background: #fff; }
@@ -75,7 +75,7 @@ router.get('/receipt/:invoiceId', async (req, res) => {
   <div class="header">
     <div class="college-name">${college?.name || 'Hostel Management System'}</div>
     <div class="college-sub">${college?.address || ''}</div>
-    ${college?.phone ? `<div class="college-sub">📞 ${college.phone} | ✉️ ${college.email}</div>` : ''}
+    ${college?.phone ? `<div class="college-sub">Phone: ${college.phone} | Email: ${college.email || "Not provided"}</div>` : ''}
   </div>
 
   <div class="receipt-title">HOSTEL FEE RECEIPT</div>
@@ -83,19 +83,19 @@ router.get('/receipt/:invoiceId', async (req, res) => {
   <div class="meta">
     <div class="meta-box">
       <p class="meta-label">Student Name</p>
-      <p class="meta-val">${student.user_id?.name || '—'}</p>
+      <p class="meta-val">${student.user_id?.name || 'Not provided'}</p>
       <p style="margin-top:8px" class="meta-label">Admission / Reg No.</p>
       <p class="meta-val">${student.hostel_admission_no || student.reg_no}</p>
       <p style="margin-top:8px" class="meta-label">Department / Year</p>
-      <p class="meta-val">${student.department || '—'} / ${student.year || '—'}</p>
+      <p class="meta-val">${student.department || 'Not provided'} / ${student.year || 'Not provided'}</p>
     </div>
     <div class="meta-box" style="text-align:right">
       <p class="meta-label">Receipt No.</p>
       <p class="meta-val">${invoice.invoice_no}</p>
       <p style="margin-top:8px" class="meta-label">Hostel / Room</p>
-      <p class="meta-val">${student.hostel_id?.name || '—'} / ${student.room_id?.room_number || '—'}</p>
+      <p class="meta-val">${student.hostel_id?.name || 'Not provided'} / ${student.room_id?.room_number || 'Not provided'}</p>
       <p style="margin-top:8px" class="meta-label">Period</p>
-      <p class="meta-val">${invoice.period || '—'}</p>
+      <p class="meta-val">${invoice.period || 'Not provided'}</p>
     </div>
   </div>
 
@@ -105,15 +105,15 @@ router.get('/receipt/:invoiceId', async (req, res) => {
       <tr><th>Code</th><th>Description</th><th>Days/Qty</th><th style="text-align:right">Amount (₹)</th></tr>
     </thead>
     <tbody>
-      ${monthlyBill.HEF_extra_fine > 0 ? `<tr><td>HEF</td><td>Hostel Extra Fine</td><td>—</td><td style="text-align:right;color:#dc2626">${monthlyBill.HEF_extra_fine}</td></tr>` : ''}
-      <tr><td>HCE</td><td>Common Expense</td><td>—</td><td style="text-align:right">${monthlyBill.HCE_common_expense}</td></tr>
-      <tr><td>HEC</td><td>Establishment Charges</td><td>—</td><td style="text-align:right">${monthlyBill.HEC_establishment}</td></tr>
+      ${monthlyBill.HEF_extra_fine > 0 ? `<tr><td>HEF</td><td>Hostel Extra Fine</td><td></td><td style="text-align:right;color:#dc2626">${monthlyBill.HEF_extra_fine}</td></tr>` : ''}
+      <tr><td>HCE</td><td>Common Expense</td><td></td><td style="text-align:right">${monthlyBill.HCE_common_expense}</td></tr>
+      <tr><td>HEC</td><td>Establishment Charges</td><td></td><td style="text-align:right">${monthlyBill.HEC_establishment}</td></tr>
       <tr><td>HMCH</td><td>Mess Charge</td><td>${monthlyBill.attendance} days</td><td style="text-align:right">${monthlyBill.HMCH_mess_charge}</td></tr>
-      ${monthlyBill.HGCH_guest_charge > 0 ? `<tr><td>HGCH</td><td>Guest Charge</td><td>—</td><td style="text-align:right">${monthlyBill.HGCH_guest_charge}</td></tr>` : ''}
-      ${monthlyBill.HTC_telephone > 0 ? `<tr><td>HTC</td><td>Telephone Charges</td><td>—</td><td style="text-align:right">${monthlyBill.HTC_telephone}</td></tr>` : ''}
-      <tr><td>HRR</td><td>Room Rent</td><td>—</td><td style="text-align:right">${monthlyBill.HRR_room_rent}</td></tr>
-      <tr><td>HSW</td><td>Staff Wages</td><td>—</td><td style="text-align:right">${monthlyBill.HSW_staff_wages}</td></tr>
-      <tr><td>HELC</td><td>Electricity Charges</td><td>—</td><td style="text-align:right">${monthlyBill.HELC_electricity}</td></tr>
+      ${monthlyBill.HGCH_guest_charge > 0 ? `<tr><td>HGCH</td><td>Guest Charge</td><td></td><td style="text-align:right">${monthlyBill.HGCH_guest_charge}</td></tr>` : ''}
+      ${monthlyBill.HTC_telephone > 0 ? `<tr><td>HTC</td><td>Telephone Charges</td><td></td><td style="text-align:right">${monthlyBill.HTC_telephone}</td></tr>` : ''}
+      <tr><td>HRR</td><td>Room Rent</td><td></td><td style="text-align:right">${monthlyBill.HRR_room_rent}</td></tr>
+      <tr><td>HSW</td><td>Staff Wages</td><td></td><td style="text-align:right">${monthlyBill.HSW_staff_wages}</td></tr>
+      <tr><td>HELC</td><td>Electricity Charges</td><td></td><td style="text-align:right">${monthlyBill.HELC_electricity}</td></tr>
       <tr class="total-row"><td colspan="3"><strong>TOTAL</strong></td><td style="text-align:right">₹${monthlyBill.total?.toLocaleString('en-IN')}</td></tr>
     </tbody>
   </table>` : `
@@ -129,7 +129,7 @@ router.get('/receipt/:invoiceId', async (req, res) => {
     <div>
       <p class="meta-label">Payment Status</p>
       <p class="${invoice.status === 'paid' ? 'status-paid' : 'status-unpaid'}" style="font-size:16px">
-        ${invoice.status === 'paid' ? '✅ PAID' : invoice.status === 'partial' ? '⚠️ PARTIAL' : '❌ UNPAID'}
+        ${invoice.status === 'paid' ? 'PAID' : invoice.status === 'partial' ? 'PARTIALLY PAID' : 'UNPAID'}
       </p>
     </div>
     <div style="text-align:right">
@@ -143,12 +143,12 @@ router.get('/receipt/:invoiceId', async (req, res) => {
   <table>
     <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th style="text-align:right">Amount</th></tr></thead>
     <tbody>
-      ${txns.map(t => `<tr><td>${new Date(t.createdAt).toLocaleDateString('en-IN')}</td><td class="meta-val">${t.method?.replace('_',' ')?.toUpperCase()}</td><td>${t.razorpay_payment_id || t.reference_no || '—'}</td><td style="text-align:right;color:#059669">₹${t.amount?.toLocaleString('en-IN')}</td></tr>`).join('')}
+      ${txns.map(t => `<tr><td>${new Date(t.createdAt).toLocaleDateString('en-IN')}</td><td class="meta-val">${t.method?.replace('_',' ')?.toUpperCase()}</td><td>${t.razorpay_payment_id || t.reference_no || 'Not provided'}</td><td style="text-align:right;color:#059669">₹${t.amount?.toLocaleString('en-IN')}</td></tr>`).join('')}
     </tbody>
   </table>` : ''}
 
   <div class="notice">
-    <strong>Due Dates:</strong> Without Fine — as per hostel rules | With Fine — as per hostel rules<br/>
+    <strong>Due Dates:</strong> See hostel rules for deadlines and late fees.<br/>
     This is a computer-generated receipt. No signature required.
   </div>
 
@@ -158,10 +158,10 @@ router.get('/receipt/:invoiceId', async (req, res) => {
     <div class="sig-box"><div class="sig-line">Warden</div></div>
   </div>
 
-  <p style="text-align:center;margin-top:20px;font-size:10px;color:#999">Generated on ${new Date().toLocaleString('en-IN')} — HostelOS</p>
+  <p style="text-align:center;margin-top:20px;font-size:10px;color:#999">Generated on ${new Date().toLocaleString('en-IN')} by HostelOS</p>
 
   <div class="no-print" style="text-align:center;margin-top:20px">
-    <button onclick="window.print()" style="background:#7c3aed;color:#fff;padding:10px 24px;border:none;border-radius:8px;font-size:14px;cursor:pointer">🖨️ Print / Save as PDF</button>
+    <button onclick="window.print()" style="background:#7c3aed;color:#fff;padding:10px 24px;border:none;border-radius:8px;font-size:14px;cursor:pointer">Print or save as PDF</button>
   </div>
 </div>
 </body>

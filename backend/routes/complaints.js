@@ -62,14 +62,14 @@ router.post('/', requireCompleteProfile, upload.complaint.array('images', 3), as
       description: req.body.description, priority, images,
     });
 
-    // 🤖 AI: immediate analysis
+    // Check whether the complaint needs escalation.
     const aiResult = await analyseComplaint(complaint);
 
     // Notify wardens (if not already done by AI for urgent)
     if (aiResult.priority !== 'urgent') {
       const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');
       for (const w of wardens) {
-        await notify({ to_user: w._id, college_id: student.college_id, from_user: req.user._id, type: 'complaint_raised', title: `New Complaint — ${req.body.category}`, body: `"${req.body.title}" raised by ${student.reg_no}. Priority: ${aiResult.priority}`, link: '/complaints' });
+        await notify({ to_user: w._id, college_id: student.college_id, from_user: req.user._id, type: 'complaint_raised', title: `New ${req.body.category} complaint`, body: `"${req.body.title}" raised by ${student.reg_no}. Priority: ${aiResult.priority}`, link: '/complaints' });
       }
     }
 
@@ -89,7 +89,7 @@ router.put('/:id', authorize('warden', 'mess_admin', 'staff', 'college_admin', '
     if (!complaint) return res.status(404).json({ success: false, message: 'Complaint not found' });
 
     if (req.body.status === 'resolved' && complaint?.student_id?.user_id) {
-      await notify({ to_user: complaint.student_id.user_id._id, from_user: req.user._id, type: 'complaint_resolved', title: '✅ Complaint Resolved', body: `Your complaint "${complaint.title}" has been resolved. Please rate the resolution.`, link: '/complaints' });
+      await notify({ to_user: complaint.student_id.user_id._id, from_user: req.user._id, type: 'complaint_resolved', title: 'Complaint resolved', body: `Your complaint "${complaint.title}" has been resolved. Please rate the resolution.`, link: '/complaints' });
     }
 
     res.json({ success: true, data: complaint });

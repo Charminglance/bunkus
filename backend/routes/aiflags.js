@@ -38,7 +38,7 @@ router.post('/analyze', authorize('super_admin','college_admin','warden'), async
     if (!college_id) return res.status(400).json({ success: false, message: 'College context required' });
     const flags = await runFullAnalysis(college_id);
     const suggestions = await getSmartSuggestions(college_id);
-    res.json({ success: true, message: `Analysis complete — ${flags.length} new flag(s) raised.`, data: flags, suggestions });
+    res.json({ success: true, message: `Checks complete. ${flags.length} new ${flags.length === 1 ? "flag" : "flags"}.`, data: flags, suggestions });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
