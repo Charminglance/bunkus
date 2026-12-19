@@ -5,7 +5,7 @@
 ## [Unreleased]
 
 - Make the room assignment action visible in request reviews and explain when rooms are unavailable.
-- Keep the sign-in campus looping without a pause button. Add shifting window light behind the form and make the campus more visible on phones. Reduced-motion settings keep both scenes still.
+- Keep the sign-in campus looping without a pause button. Use a cool animated gradient and soft dot texture behind the form on desktop and mobile. Reduced-motion settings keep both scenes still.
 - Show the latest saved room application status in My Room. Students can apply again after a rejection.
 - Fixed room application submission to use the signed-in student's profile and handle missing or out-of-college student records without crashing.
 

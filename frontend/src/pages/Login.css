@@ -34,33 +34,38 @@
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 100% 90%, #f3dfb7 0%, transparent 55%),
-    linear-gradient(155deg, #e2eafa, #f3f6fc 50%, #f6efdf);
+    radial-gradient(ellipse at 3% 0%, #e0e8fc, transparent 58%),
+    #f5f7fe;
+}
+
+.sign-in-form-side::before,
+.sign-in-form-side::after {
+  position: absolute;
+  pointer-events: none;
+  content: '';
 }
 
 .sign-in-form-side::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: auto -7% 0 auto;
-  width: clamp(20rem, 74%, 39rem);
-  aspect-ratio: 1.25;
-  pointer-events: none;
+  inset: -16% -20% -24%;
+  z-index: -2;
   background:
-    linear-gradient(90deg, transparent 48%, #dae4f5b3 49% 51%, transparent 52%),
-    linear-gradient(0deg, transparent 48%, #dae4f5b3 49% 51%, transparent 52%),
-    linear-gradient(140deg, #fffdf5 12%, #ffe6ae 100%);
-  border: 0.5rem solid #d9e3f6b3;
-  box-shadow: 0 0 3rem #ffedc6ab;
-  filter: blur(5px);
-  transform: translate3d(0, 0, 0) rotate(-23deg) skewX(-18deg);
-  animation: sign-in-window-light 18s ease-in-out infinite alternate;
+    radial-gradient(ellipse at 82% 70%, #8bc9eeaa, transparent 48%),
+    radial-gradient(ellipse at 46% 84%, #a3e2dfd9, transparent 46%),
+    radial-gradient(ellipse at 76% 30%, #babcf6a8, transparent 45%);
+  animation: sign-in-aurora 15s ease-in-out infinite alternate;
+}
+
+.sign-in-form-side::after {
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle, #38548c2e 0.8px, transparent 1.25px) 50% 50% / 17px 17px;
+  mask-image: radial-gradient(ellipse at 71% 80%, black 4%, transparent 75%);
 }
 
 .sign-in-form-side .sign-in-card {
   background: #fcfdff;
-  border-color: #ccd9ee;
-  box-shadow: 0 1px 3px #172e6210, 0 18px 44px -16px #172e6240;
+  border-color: #d5dff1;
+  box-shadow: 0 1px 2px #172e620d, 0 24px 60px -20px #2c4d873b;
 }
 
 @media (min-width: 1024px) {
@@ -94,11 +99,6 @@
     margin-top: 0.75rem;
     opacity: 1;
   }
-
-  .sign-in-form-side::before {
-    right: -4%;
-    bottom: 5%;
-  }
 }
 
 .campus-cloud {
@@ -131,9 +131,9 @@
   animation-delay: -0.37s;
 }
 
-@keyframes sign-in-window-light {
-  from { transform: translate3d(0, 0, 0) rotate(-23deg) skewX(-18deg); }
-  to { transform: translate3d(-10%, -12%, 0) rotate(-18deg) skewX(-15deg); }
+@keyframes sign-in-aurora {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-11%, -8%, 0) scale(1.1); }
 }
 
 @keyframes campus-cloud-drift {
