@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { roomRequestAPI, hostelAPI, roomAPI, studentAPI } from '../api';
 import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileGate';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
+import { Meteors } from '../components/magicui/meteors';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { BedDouble, ArrowLeft, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, withCurrent } from '../constants/options';
@@ -12,6 +14,7 @@ export default function RoomApply() {
   const location = useLocation();
   const isChange = location.pathname.includes('/change');
   const { canProceed, handleProfileError } = useProfileGate();
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [hostels, setHostels]     = useState([]);
   const [rooms,   setRooms]       = useState([]);
   const [step,    setStep]        = useState(isChange ? 3 : 1); // 1=hostel, 2=room, 3=details
@@ -69,13 +72,21 @@ export default function RoomApply() {
   };
 
   if (submitted) return (
-    <div className="max-w-md mx-auto text-center py-20 animate-fade-in">
-      <div className="w-20 h-20 bg-green-100 rounded-3xl flex items-center justify-center mx-auto mb-5">
-        <CheckCircle size={40} className="text-green-500" />
+    <div className="relative isolate overflow-hidden rounded-3xl">
+      {!reduceMotion && (
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <Meteors number={12} minDelay={0.15} maxDelay={0.7}
+            minDuration={2} maxDuration={4} angle={42} className="room-submit-meteor" />
+        </div>
+      )}
+      <div className="relative max-w-md mx-auto text-center px-4 py-20 animate-fade-in">
+        <div className="w-20 h-20 bg-green-100 rounded-3xl flex items-center justify-center mx-auto mb-5">
+          <CheckCircle size={40} className="text-green-500" aria-hidden="true" />
+        </div>
+        <h2 className="text-xl font-display font-bold text-gray-800 mb-2">{isChange ? 'Change Request Submitted!' : 'Application Submitted!'}</h2>
+        <p className="text-gray-500 mb-6">{isChange ? 'The warden will review your room change request. You will get a notification when it is processed.' : 'The warden will review your application and allocate a room. You\'ll receive a notification once processed.'}</p>
+        <button onClick={() => navigate('/dashboard')} className="btn-primary mx-auto">Back to Dashboard</button>
       </div>
-      <h2 className="text-xl font-display font-bold text-gray-800 mb-2">{isChange ? 'Change Request Submitted!' : 'Application Submitted!'}</h2>
-      <p className="text-gray-500 mb-6">{isChange ? 'The warden will review your room change request. You will get a notification when it is processed.' : 'The warden will review your application and allocate a room. You\'ll receive a notification once processed.'}</p>
-      <button onClick={() => navigate('/dashboard')} className="btn-primary mx-auto">Back to Dashboard</button>
     </div>
   );
 

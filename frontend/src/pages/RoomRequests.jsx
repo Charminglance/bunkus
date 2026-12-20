@@ -159,49 +159,36 @@ export default function RoomRequests() {
   };
 
   const isApp    = tab === 'applications';
-  const isChange = tab === 'changes';
 
   const pendingApps    = applications.filter(a => a.status === 'pending').length;
   const pendingChanges = changes.filter(c => c.status === 'pending').length;
 
-  const appColumns = [
-    { key: 'student_id', label: 'Student', render: s => (
-      <div>
-        <p className="text-sm font-semibold">{s?.user_id?.name}</p>
-        <p className="text-xs text-gray-400">{s?.reg_no}</p>
-      </div>
-    )},
+  const rows = isApp ? applications : changes;
+  const studentColumn = { key: 'student_id', label: 'Student', render: student => (
+    <div>
+      <p className="break-words text-sm font-semibold text-slate-900">{student?.user_id?.name || 'Student'}</p>
+      <p className="break-words text-xs text-slate-600">{student?.reg_no}</p>
+    </div>
+  ) };
+  const statusColumn = { key: 'status', label: 'Status', render: status => <StatusBadge status={status} /> };
+  const detailColumns = isApp ? [
     { key: 'preferred_hostel_id', label: 'Preferred Hostel', render: h => h?.name || 'Not provided' },
     { key: 'preferred_room_type_id', label: 'Room Type', render: rt => rt?.name || 'Not provided' },
-    { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
     { key: 'createdAt', label: 'Date', render: d => format(new Date(d), 'dd MMM yyyy') },
-    { key: '_id', label: 'Actions', render: (_, row) => (
-      <div className="flex space-x-2">
-        <button onClick={() => openReview(row)} className="p-1 text-primary-700 hover:bg-primary-50 rounded" title="Review">
-          <Eye size={16} />
-        </button>
-      </div>
-    )},
-  ];
-
-  const changeColumns = [
-    { key: 'student_id', label: 'Student', render: s => (
-      <div>
-        <p className="text-sm font-semibold">{s?.user_id?.name}</p>
-        <p className="text-xs text-gray-400">{s?.reg_no}</p>
-      </div>
-    )},
+  ] : [
     { key: 'current_room_id', label: 'Current Room', render: r => r?.room_number || 'Not provided' },
     { key: 'preferred_room_id', label: 'Requested Room', render: r => r?.room_number || 'Any' },
-    { key: 'reason', label: 'Reason', render: r => <span className="truncate max-w-xs block">{r}</span> },
-    { key: 'status', label: 'Status', render: st => <StatusBadge status={st} /> },
+    { key: 'reason', label: 'Reason', render: r => <span className="xl:block xl:max-w-xs xl:truncate">{r || 'Not provided'}</span> },
+  ];
+  const columns = [
+    studentColumn,
+    ...detailColumns.slice(0, 2),
+    ...(isApp ? [statusColumn, detailColumns[2]] : [detailColumns[2], statusColumn]),
     { key: '_id', label: 'Actions', render: (_, row) => (
-      <div className="flex space-x-2">
-        <button onClick={() => openReview(row)} className="p-1 text-primary-700 hover:bg-primary-50 rounded" title="Review">
-          <Eye size={16} />
-        </button>
-      </div>
-    )},
+      <button type="button" onClick={() => openReview(row)} className="toolbar-control" aria-label="Review request">
+        <Eye size={16} aria-hidden="true" />
+      </button>
+    ) },
   ];
 
   return (
@@ -232,7 +219,7 @@ export default function RoomRequests() {
       <div className="flex border-b border-gray-200">
         <button
           onClick={() => { setTab('applications'); setSelected(null); }}
-          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${
+          className={`py-3 px-2 sm:px-6 font-medium text-sm border-b-2 transition-colors ${
             tab === 'applications' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
@@ -240,7 +227,7 @@ export default function RoomRequests() {
         </button>
         <button
           onClick={() => { setTab('changes'); setSelected(null); }}
-          className={`py-3 px-6 font-medium text-sm border-b-2 transition-colors ${
+          className={`py-3 px-2 sm:px-6 font-medium text-sm border-b-2 transition-colors ${
             tab === 'changes' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
           }`}
         >
@@ -251,6 +238,7 @@ export default function RoomRequests() {
       {/* Filters */}
       <div className="flex space-x-4 items-center">
         <select
+          aria-label="Filter by status"
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value)}
           className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
@@ -266,13 +254,34 @@ export default function RoomRequests() {
       {loading ? (
         <div className="flex justify-center py-20"><Spinner /></div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-          {isApp ? (
-            <Table columns={appColumns} data={applications} />
-          ) : (
-            <Table columns={changeColumns} data={changes} />
+        <>
+          <div className={rows.length ? 'hidden xl:block' : ''}>
+            <Table columns={columns} data={rows} />
+          </div>
+          {rows.length > 0 && (
+            <ul aria-label={isApp ? 'Room applications' : 'Room change requests'} className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white xl:hidden">
+              {rows.map(row => (
+                <li key={row._id} className="space-y-3 px-3.5 py-4 sm:px-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">{studentColumn.render(row.student_id)}</div>
+                    <div className="shrink-0">{statusColumn.render(row.status)}</div>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                    {detailColumns.map(({ key, label, render }) => (
+                      <div key={key} className={key === 'preferred_hostel_id' || key === 'reason' ? 'col-span-2 min-w-0' : 'min-w-0'}>
+                        <dt className="text-xs text-slate-600">{label}</dt>
+                        <dd className="break-words text-slate-900">{render(row[key])}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <button type="button" onClick={() => openReview(row)} className="btn-secondary min-h-11">
+                    <Eye size={16} aria-hidden="true" /> Review request
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </>
       )}
 
       {/* Review Modal */}

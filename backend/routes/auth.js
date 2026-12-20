@@ -25,6 +25,9 @@ router.post('/login', [
     user.last_login = new Date();
     await user.save({ validateBeforeSave: false });
 
+    const collegeId = user.college_id;
+    await user.populate('college_id', 'name');
+
     const token = user.generateToken();
     res.json({
       success: true,
@@ -34,7 +37,8 @@ router.post('/login', [
         name: user.name,
         email: user.email,
         user_type: user.user_type,
-        college_id: user.college_id,
+        college_id: collegeId,
+        college_name: user.college_id?.name,
         avatar: user.avatar,
       }
     });

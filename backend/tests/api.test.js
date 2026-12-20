@@ -354,6 +354,8 @@ test('changing a password revokes earlier sessions and allows a fresh login', as
   const login = await request(app).post('/api/auth/login')
     .send({ email: user.email, password: 'Updated-test-456' });
   assert.equal(login.status, 200);
+  assert.equal(login.body.user.college_id, String(ctx.collegeA._id));
+  assert.equal(login.body.user.college_name, ctx.collegeA.name);
   const fresh = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${login.body.token}`);
   assert.equal(fresh.status, 200);
 });

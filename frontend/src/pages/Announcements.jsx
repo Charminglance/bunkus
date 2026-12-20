@@ -1,23 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { announcementAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { PageHeader, Modal, FormField, Spinner, StatusBadge } from '../components/common/UI';
-import { Megaphone, Plus, Pin, Trash2, Edit, AlertCircle, ChefHat, Wrench, Calendar, IndianRupee } from 'lucide-react';
+import { PageHeader, Modal, FormField, Spinner } from '../components/common/UI';
+import { Megaphone, Plus, Pin, Trash2, Edit } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import toast from 'react-hot-toast';
 
 const TYPE_META = {
-  general:     { color:'bg-blue-50 border-blue-200',   badge:'bg-blue-100 text-blue-700' },
-  urgent:      { color:'bg-red-50 border-red-300',     badge:'bg-red-100 text-red-700' },
-  mess:        { color:'bg-amber-50 border-amber-200',  badge:'bg-amber-100 text-amber-700' },
-  maintenance: { color:'bg-gray-50 border-gray-200',   badge:'bg-gray-100 text-gray-700' },
-  holiday:     { color:'bg-green-50 border-green-200', badge:'bg-green-100 text-green-700' },
-  event:       { color:'bg-slate-50 border-slate-200',badge:'bg-slate-100 text-slate-700' },
-  fees:        { color:'bg-rose-50 border-rose-200',   badge:'bg-rose-100 text-rose-700' },
+  general: 'bg-slate-100 text-slate-700',
+  urgent: 'bg-red-100 text-red-800',
+  mess: 'bg-amber-100 text-amber-800',
+  maintenance: 'bg-gray-100 text-gray-700',
+  holiday: 'bg-green-100 text-green-800',
+  event: 'bg-indigo-100 text-indigo-800',
+  fees: 'bg-rose-100 text-rose-800',
 };
 
 export default function Announcements() {
-  const { user, isRole, selectedCollegeId } = useAuth();
+  const { isRole, selectedCollegeId } = useAuth();
+  const canManage = isRole('warden', 'college_admin', 'super_admin', 'mess_admin');
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading]  = useState(true);
   const [showAdd, setShowAdd]  = useState(false);
@@ -75,7 +76,7 @@ export default function Announcements() {
   return (
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Notice Board" subtitle="Hostel announcements for all"
-        actions={isRole('warden','college_admin','super_admin','mess_admin') && (
+        actions={canManage && (
           <button onClick={()=>{ setEditing(null); setShowAdd(true); }} className="btn-primary">
             <Plus size={16}/> Post Announcement
           </button>
@@ -91,37 +92,48 @@ export default function Announcements() {
       </div>
 
       {loading ? <div className="flex justify-center py-12"><Spinner /></div> : (
-        <div className="space-y-3">
+        <div aria-label="Announcements" role="region" className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {announcements.length === 0 && (
-            <div className="card flex items-center gap-3 text-sm text-slate-600" role="status">
+            <div className="flex items-center gap-3 p-4 text-sm text-slate-600" role="status">
               <Megaphone size={20} className="shrink-0 text-blue-700" aria-hidden="true" />
               <p>{typeFilter ? 'No notices in this category.' : 'No notices posted yet.'}</p>
             </div>
           )}
           {announcements.map(ann => {
-            const meta = TYPE_META[ann.type] || TYPE_META.general;
+            const author = ann.posted_by?.name?.trim();
+            const date = new Date(ann.createdAt);
+            const badgeClass = TYPE_META[ann.type] || TYPE_META.general;
+
             return (
-              <article key={ann._id} className={`card ${ann.pinned || ann.type === 'urgent' ? meta.color : ''}`}>
-                <div className="flex items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                      {ann.pinned && <span className="badge-blue"><Pin size={12} aria-hidden="true" /> Pinned</span>}
-                      <span className={`badge text-xs ${meta.badge} capitalize`}>{ann.type}</span>
+              <article key={ann._id} className="px-3.5 py-4 sm:px-5"
+                aria-labelledby={`notice-title-${ann._id}`}>
+                <div className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2.5 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-x-3">
+                  <span className="grid aspect-square w-full place-items-center rounded-full bg-slate-100 text-sm font-bold text-slate-800" aria-hidden="true">
+                    {author ? author[0].toUpperCase() : <Megaphone size={17} />}
+                  </span>
+                  <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-slate-900">{author || 'Hostel staff'}</p>
+                      <time dateTime={date.toISOString()} className="block text-xs leading-relaxed text-slate-600">
+                        {formatDistanceToNow(date, { addSuffix: true })}
+                      </time>
                     </div>
-                    <h2 className="break-words text-lg font-semibold tracking-tight text-slate-950">{ann.title}</h2>
-                    <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">{ann.body}</p>
+                    {canManage && (
+                      <div className="flex">
+                        <button type="button" aria-label="Edit notice" onClick={() => openEdit(ann)} className="toolbar-control"><Edit size={15} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Delete notice" onClick={() => handleDelete(ann._id)} className="toolbar-control"><Trash2 size={15} aria-hidden="true" /></button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="col-start-2 min-w-0">
+                    <h2 id={`notice-title-${ann._id}`} className="mt-2 break-words text-base font-semibold text-slate-950">{ann.title}</h2>
+                    <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">{ann.body}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                      {ann.posted_by?.name && <span>Posted by {ann.posted_by.name}</span>}
-                      <span>{formatDistanceToNow(new Date(ann.createdAt), { addSuffix:true })}</span>
-                      {ann.expires_at && <span>Expires: {format(new Date(ann.expires_at),'dd MMM yyyy')}</span>}
+                      <span className={`badge text-xs capitalize ${badgeClass}`}>{ann.type}</span>
+                      {ann.pinned && <span className="inline-flex items-center gap-1"><Pin size={12} aria-hidden="true" /> Pinned</span>}
+                      {ann.expires_at && <span>Expires {format(new Date(ann.expires_at), 'dd MMM yyyy')}</span>}
                     </div>
                   </div>
-                  {isRole('warden','college_admin','super_admin','mess_admin') && (
-                    <div className="flex gap-1.5 flex-shrink-0">
-                      <button type="button" aria-label="Edit notice" onClick={()=>openEdit(ann)} className="toolbar-control"><Edit size={15} aria-hidden="true" /></button>
-                      <button type="button" aria-label="Delete notice" onClick={()=>handleDelete(ann._id)} className="toolbar-control"><Trash2 size={15} aria-hidden="true" /></button>
-                    </div>
-                  )}
                 </div>
               </article>
             );

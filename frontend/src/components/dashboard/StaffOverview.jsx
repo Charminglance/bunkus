@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, BedDouble, Brain, CalendarCheck, DoorOpen, MessageSquareWarning, PlaneTakeoff, Wallet } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAuth } from '../../context/AuthContext';
+import AnimatedMetric from '../effects/AnimatedMetric';
 
 const REVIEW_ITEMS = [
   { key: 'pendingLeaves', label: 'Pending leave', to: '/leave', icon: PlaneTakeoff, roles: ['warden', 'college_admin'] },
@@ -24,7 +25,7 @@ function ResidencePanel({ stats, showRooms }) {
         {showRooms && <Link to="/rooms" className="residence-link">View rooms <ArrowRight size={15} aria-hidden="true" /></Link>}
       </div>
       <div className="relative z-10 my-5">
-        <p className="text-5xl font-semibold leading-none tracking-tight tabular-nums sm:text-6xl">{stats.availableRooms ?? 0}</p>
+        <p className="text-5xl font-semibold leading-none tracking-tight tabular-nums sm:text-6xl"><AnimatedMetric value={stats.availableRooms ?? 0} /></p>
         <p className="mt-1.5 text-sm font-medium text-blue-100">Rooms available</p>
       </div>
       <div className="relative z-10">

@@ -5,6 +5,7 @@ import { dashboardAPI, announcementAPI, roomRequestAPI, feesAPI, leaveAPI, hoste
 import { Spinner, StatusBadge, WorkspaceArtwork } from '../components/common/UI';
 import { useProfileGate } from '../components/common/ProfileGate';
 import StaffOverview from '../components/dashboard/StaffOverview';
+import AnimatedMetric from '../components/effects/AnimatedMetric';
 import './Dashboard.css';
 import { ArrowRight, BedDouble, Wallet, PlaneTakeoff, Megaphone, Plus, Users, RefreshCw, Building2 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -43,7 +44,7 @@ function DashboardHeader({ name, children, student = false }) {
   );
 }
 
-function DashboardShortcut({ to, label, value, icon: Icon, tone }) {
+function DashboardShortcut({ to, label, value, icon: Icon, tone, animateCount }) {
   return (
     <Link to={to} className="dashboard-shortcut">
       <div className="flex items-center justify-between gap-1">
@@ -54,7 +55,9 @@ function DashboardShortcut({ to, label, value, icon: Icon, tone }) {
       </div>
       <div>
         <p className="text-xs font-medium leading-tight text-slate-600">{label}</p>
-        <p className="mt-1 text-lg font-semibold leading-none tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">{value}</p>
+        <p className="mt-1 text-lg font-semibold leading-none tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
+          {animateCount ? <AnimatedMetric value={value} /> : value}
+        </p>
       </div>
     </Link>
   );
@@ -160,9 +163,9 @@ function StudentDashboard() {
       <nav aria-label="Student shortcuts" className="student-dashboard-shortcuts grid grid-cols-3 gap-2 sm:gap-4">
         <DashboardShortcut to="/fees" label="Fees due" value={`₹${totalDue.toLocaleString('en-IN')}`}
           icon={Wallet} tone={totalDue > 0 ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'} />
-        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves}
+        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves} animateCount
           icon={PlaneTakeoff} tone="bg-blue-100 text-blue-900" />
-        <DashboardShortcut to="/announcements" label="Recent notices" value={announcements.length}
+        <DashboardShortcut to="/announcements" label="Recent notices" value={announcements.length} animateCount
           icon={Megaphone} tone="bg-slate-100 text-slate-800" />
       </nav>
 

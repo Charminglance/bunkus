@@ -8,7 +8,7 @@ import {
   UtensilsCrossed, Wallet, MessageSquareWarning, UserCheck2,
   BarChart3, Brain, Building2, QrCode, User2, LogOut, Menu, X,
   Bell, ChevronDown, ChefHat, FileText, Megaphone,
-  Star, MapPin
+  Star, MapPin, ArrowRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collegeAPI } from '../../api';
@@ -122,6 +122,7 @@ export default function Layout() {
 
   const visibleNav = NAV.filter(n => n.roles.includes('all') || n.roles.includes(user?.user_type));
   const roleMeta   = ROLE_META[user?.user_type] || {};
+  const collegeName = user?.college_id?.name || user?.college_name;
   const currentPage = visibleNav.find(item => location.pathname === item.to)
     ?? visibleNav.find(item => location.pathname.startsWith(item.to + '/'));
   const pageKey = location.pathname === '/profile'
@@ -142,10 +143,10 @@ export default function Layout() {
       </div>
 
       {/* College badge */}
-      {user?.college_id && (
+      {collegeName && (
         <div className="app-rail-college mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5">
           <Building2 size={15} aria-hidden="true" className="shrink-0" />
-          <p className="truncate text-xs font-semibold">{user.college_id?.name || 'Hostel'}</p>
+          <p className="min-w-0 break-words text-xs font-semibold leading-snug">{collegeName}</p>
         </div>
       )}
 
@@ -297,23 +298,26 @@ export default function Layout() {
             tabIndex={-1}
             aria-labelledby="profile-requirement-title"
             aria-describedby="profile-requirement-description"
-            className={`flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 border-b shrink-0 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-600 ${activeAttempt ? 'bg-amber-100 border-amber-400' : 'bg-amber-50 border-amber-200'}`}
+            className="profile-completion"
           >
-            <div className="flex-1 min-w-[10rem] text-amber-950">
-              <h2 id="profile-requirement-title" className="text-sm font-semibold">Complete your profile first</h2>
-              <p id="profile-requirement-description" className="text-xs">
-                {activeAttempt ? 'This action requires a 100% complete profile.' : 'A 100% complete profile is required to submit requests and feedback.'}
-              </p>
-            </div>
-            <div className="order-last sm:order-none w-full sm:w-32">
-              <p className="text-xs font-semibold text-amber-900">{completion.percentage}% complete</p>
-              <div role="progressbar" aria-label="Profile completion" aria-valuenow={completion.percentage} aria-valuemin={0} aria-valuemax={100}
-                className="mt-1 h-2 overflow-hidden rounded-full bg-amber-200">
-                <div className="h-full rounded-full bg-amber-600 motion-safe:transition-all" style={{ width: `${completion.percentage}%` }} />
+            <div className="profile-completion-copy">
+              <span className="profile-completion-icon" aria-hidden="true"><User2 size={18} /></span>
+              <div>
+                <h2 id="profile-requirement-title">Complete your profile</h2>
+                <p id="profile-requirement-description">
+                  {activeAttempt ? 'Finish your profile before continuing.' : 'Finish your profile to send requests and feedback.'}
+                </p>
               </div>
             </div>
-            <button type="button" onClick={() => navigate('/profile')} className="btn-secondary px-3 py-2">
-              Complete profile
+            <div className="profile-completion-progress">
+              <span aria-hidden="true">{completion.percentage}% complete</span>
+              <div className="profile-completion-meter" role="progressbar" aria-label="Profile completion"
+                aria-valuenow={completion.percentage} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ width: `${completion.percentage}%` }} />
+              </div>
+            </div>
+            <button type="button" onClick={() => navigate('/profile')} className="profile-completion-action">
+              Edit profile <ArrowRight size={15} aria-hidden="true" />
             </button>
           </section>
         )}

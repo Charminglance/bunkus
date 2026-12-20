@@ -2,10 +2,20 @@
   --login-ink: #13223d;
   --login-muted: #475871;
   --login-accent: #1d4ed8;
+  position: relative;
+  isolation: isolate;
   display: grid;
   min-height: 100svh;
   color: var(--login-ink);
   background: #fbfcff;
+}
+
+.sign-in-particles {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .sign-in-shell {
@@ -109,37 +119,43 @@
 
 .sign-in-visual { display: none; }
 
+@media (width < 860px) {
+  .sign-in-form .sign-in-submit { background-color: #000; }
+  .sign-in-form .sign-in-submit:hover:enabled { background-color: #262626; }
+}
+
 @media (min-width: 860px) {
   .sign-in-page {
-    place-items: center;
-    padding: clamp(1.25rem, 3vw, 2.5rem);
+    place-items: start center;
+    overflow: hidden;
+    padding: clamp(2rem, 6svh, 4rem) 2rem 4rem;
     background:
-      radial-gradient(ellipse at 13% 90%, #24485a 0%, transparent 47%),
-      radial-gradient(ellipse at 93% 3%, #203669 0%, transparent 42%),
-      #0e182e;
+      radial-gradient(ellipse at 50% 65%, #234b7c 0%, transparent 63%),
+      linear-gradient(#0b1530 15%, #111e41 65%, #09142c);
   }
 
   .sign-in-shell {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    width: min(100%, 84rem);
-    min-height: max(38rem, min(50rem, calc(100svh - 5rem)));
+    width: min(100%, 65rem);
+    min-height: 35rem;
     padding: 0.875rem;
     border-radius: 2rem;
     background: #fbfcff;
-    box-shadow: 0 1.5rem 5rem #040b1d73;
+    box-shadow: 0 1.5rem 4rem #030a23a8, 0 0 2.5rem #587ecb2c;
   }
 
-  .sign-in-form-side { padding: clamp(1.5rem, 3vw, 3.5rem); }
-  .sign-in-form { margin: auto; padding-block: 2.5rem; }
+  .sign-in-form-side { padding: clamp(1.5rem, 3vw, 2.5rem); }
+  .sign-in-form { margin: auto; padding-block: 1.75rem; }
+  .sign-in-form h1 { font-size: clamp(1.9rem, 3.1vw, 2.4rem); }
 
   .sign-in-visual {
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-rows: auto minmax(18rem, 1fr);
+    grid-template-rows: auto minmax(15rem, 1fr);
     min-width: 0;
     overflow: hidden;
-    padding: clamp(1.625rem, 3.3vw, 3.5rem);
+    padding: clamp(1.6rem, 3vw, 2.25rem);
     border: 1px solid #36558a;
     border-radius: 1.375rem;
     color: #f7faff;
@@ -149,23 +165,10 @@
       #101e3d;
   }
 
-  .sign-in-visual::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    background:
-      linear-gradient(90deg, #bddeff20 1px, transparent 1px),
-      linear-gradient(#bddeff20 1px, transparent 1px);
-    background-size: 2.75rem 2.75rem;
-    mask-image: radial-gradient(ellipse at 93% 70%, black, transparent 75%);
-    pointer-events: none;
-    content: '';
-  }
-
   .sign-in-visual-copy { position: relative; z-index: 1; }
 
   .sign-in-visual-copy h2 {
-    font-size: clamp(2.125rem, 4.2vw, 4.25rem);
+    font-size: clamp(2.2rem, 4vw, 3.4rem);
     font-weight: 650;
     line-height: 0.99;
     letter-spacing: -0.055em;
@@ -190,7 +193,7 @@
 
   .sign-in-campus {
     display: block;
-    width: min(112%, 39rem);
+    width: min(112%, 32rem);
     max-width: none;
     max-height: 100%;
     margin-bottom: 1rem;

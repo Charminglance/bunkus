@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { ArrowRight, BedDouble, Eye, EyeOff, Lock, Mail, PlaneTakeoff } from 'lucide-react';
 import SignInCampus from '../components/common/SignInCampus';
 import './Login.css';
+
+const SignInParticles = lazy(() => import('../components/effects/SignInParticles'));
 
 function SignInVisual() {
   return (
@@ -49,6 +51,7 @@ export default function Login() {
 
   return (
     <div className="sign-in-page">
+      <Suspense fallback={null}><SignInParticles /></Suspense>
       <main className="sign-in-shell">
         <div className="sign-in-form-side">
           <div className="sign-in-brand">
@@ -72,7 +75,7 @@ export default function Login() {
                 <label className="label" htmlFor="login-password">Password</label>
                 <div className="relative">
                   <Lock size={18} className="sign-in-field-icon" aria-hidden="true" />
-                  <input id="login-password" className="input sign-in-password" type={showPw ? 'text' : 'password'} autoComplete="current-password" required
+                  <input id="login-password" className="input sign-in-password" type={showPw ? 'text' : 'password'} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} required
                     value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
                   <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} className="sign-in-password-toggle">
                     {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
