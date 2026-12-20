@@ -21,6 +21,35 @@
   content: '';
 }
 
+.residence-panel::after {
+  position: absolute;
+  z-index: -1;
+  top: 12%;
+  right: -1rem;
+  width: min(42%, 15rem);
+  height: 68%;
+  border: 1px solid #a8d5f77a;
+  border-radius: 0.875rem;
+  background:
+    linear-gradient(90deg, #bfdfff42 1px, transparent 1px),
+    linear-gradient(#bfdfff42 1px, transparent 1px),
+    linear-gradient(145deg, #5185b946, #1e3b7430);
+  background-size: 1.65rem 1.65rem, 1.65rem 1.65rem, auto;
+  box-shadow: 0.625rem 0.625rem 0 #b9d9ff1c, 1.25rem 1.25rem 0 #b9d9ff0f;
+  transform: perspective(460px) rotateY(-24deg) rotateX(15deg);
+  transform-origin: right center;
+  pointer-events: none;
+  content: '';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .residence-panel::after { animation: residence-depth 620ms var(--app-ease) both; }
+}
+
+@keyframes residence-depth {
+  from { opacity: 0; transform: perspective(460px) translateX(1rem) rotateY(-36deg) rotateX(19deg); }
+}
+
 .residence-track {
   height: 0.45rem;
   margin-top: 0.5rem;
