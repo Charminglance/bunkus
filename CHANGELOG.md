@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Pointed the README's live app and health links to `https://bunkus.app` and documented the production frontend origin.
+
 - Documented the updated portal workflows in the README and made README updates part of every project change.
 
 - Simplified the student profile completion bar with a segmented progress meter and removed the animated underline. The sign-in password field preserves typed capitalization when revealed.

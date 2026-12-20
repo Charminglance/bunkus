@@ -2,7 +2,7 @@
 
 Smart hostel management for colleges and hostels. Bunkus helps staff manage students, rooms, attendance, fees, complaints, visitors, leave, outings, mess, announcements, and reports in one place. Students get a self-service portal for their own profile, room, attendance, fees, and requests.
 
-Live app: http://172.198.141.214
+Live app: [bunkus.app](https://bunkus.app)
 
 ## What Bunkus Does
 
@@ -136,7 +136,7 @@ Run backend tests:
 npm test
 ```
 
-The tests use a separate test database named `hostel_mgmt_test`. MongoDB must be running.
+The tests use `hostel_mgmt_test` by default. MongoDB must be running. If you set `MONGO_URI_TEST`, use a disposable database because the suite clears it.
 
 Build the frontend:
 
@@ -157,8 +157,9 @@ GitHub Actions runs the backend API suite against an isolated MongoDB service an
 
 Live details:
 
-- App: http://172.198.141.214
-- API health: http://172.198.141.214/api/health
+- App: [bunkus.app](https://bunkus.app)
+- API health: [bunkus.app/api/health](https://bunkus.app/api/health)
+- Production frontend origin: `FRONTEND_URL=https://bunkus.app`
 - Server folder: `/var/www/hostelos`
 - Backend process: `hostel-backend`
 - Nginx serves `frontend/dist`, proxies `/api`, and exposes only complaint photos under `/uploads/complaints/`.
