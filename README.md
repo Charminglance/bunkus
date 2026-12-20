@@ -18,7 +18,7 @@ Live app: [bunkus.app](https://bunkus.app)
 
 ## Using the Portals
 
-- Sign-in has a light, single-column layout on phones and a campus illustration on larger screens. Decorative motion respects the device's reduced-motion setting.
+- Sign-in has a light, single-column layout on phones and a campus illustration on larger screens. The Sign in button is black at every width. Decorative motion respects the device's reduced-motion setting.
 - The Notice Board shows each announcement's author, time, and category. Staff can post, pin, and edit notices.
 - Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
 - Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it.

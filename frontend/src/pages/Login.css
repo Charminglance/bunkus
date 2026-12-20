@@ -106,10 +106,12 @@
   justify-content: center;
   min-height: 3.25rem;
   margin-top: 0.375rem;
+  background-color: #000;
   font-size: 1rem;
   font-weight: 600;
 }
 
+.sign-in-form .sign-in-submit:hover:enabled { background-color: #262626; }
 .sign-in-submit:disabled { cursor: wait; }
 .sign-in-form .input:focus-visible,
 .sign-in-password-toggle:focus-visible {
@@ -118,11 +120,6 @@
 }
 
 .sign-in-visual { display: none; }
-
-@media (width < 860px) {
-  .sign-in-form .sign-in-submit { background-color: #000; }
-  .sign-in-form .sign-in-submit:hover:enabled { background-color: #262626; }
-}
 
 @media (min-width: 860px) {
   .sign-in-page {

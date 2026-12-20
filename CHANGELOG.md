@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Made the desktop Sign in button black to match mobile.
+
 - Pointed the README's live app and health links to `https://bunkus.app` and documented the production frontend origin.
 
 - Documented the updated portal workflows in the README and made README updates part of every project change.
