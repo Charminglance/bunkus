@@ -3,7 +3,7 @@ const router  = express.Router();
 const { Complaint } = require('../models/Operations');
 const { Student }   = require('../models/Student');
 const User          = require('../models/User');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { requireCompleteProfile } = require('../middleware/profile');
 const upload = require('../middleware/upload');
 const { notify }           = require('../utils/notify');
@@ -50,7 +50,7 @@ router.post('/', requireCompleteProfile, upload.complaint.array('images', 3), as
       if (!s) return res.status(400).json({ success: false, message: 'Your student profile is not linked. Contact the warden to fix this.' });
       student_id = s._id;
     }
-    const student = await Student.findById(student_id);
+    const student = await Student.findOne({ _id: student_id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
 
     const images   = (req.files || []).map(upload.relativePath);

@@ -29,6 +29,7 @@ export default api;
 export const authAPI = {
   login: (d) => api.post('/auth/login', d),
   me: () => api.get('/auth/me'),
+  portal: () => api.get('/portal'),
   changePassword: (d) => api.put('/auth/change-password', d),
   updateProfile: (d) => api.put('/auth/profile', d),
 };

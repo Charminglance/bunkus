@@ -5,7 +5,7 @@ const { MonthlyBillTemplate, MonthlyBill } = require('../models/MonthlyBill');
 const { Student }           = require('../models/Student');
 const { DailyAttendance }   = require('../models/Attendance');
 const { Invoice, AccountsLedger } = require('../models/Operations');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { notify }            = require('../utils/notify');
 const upload                = require('../middleware/upload');
 
@@ -393,9 +393,10 @@ router.get('/upload-template', authorize('college_admin','super_admin','warden')
 // ── Mark bill as paid manually ────────────────────────────────────────────────
 router.put('/:id/pay', authorize('college_admin','super_admin','warden'), async (req, res) => {
   try {
-    const bill = await MonthlyBill.findByIdAndUpdate(req.params.id, { paid: true, paid_at: new Date() }, { new: true });
+    const bill = await MonthlyBill.findOneAndUpdate({ _id: req.params.id, ...collegeScope(req) }, { paid: true, paid_at: new Date() }, { new: true });
+    if (!bill) return res.status(404).json({ success: false, message: 'Monthly bill not found' });
     if (bill?.invoice_id) {
-      await Invoice.findByIdAndUpdate(bill.invoice_id, { status: 'paid', paid_amount: bill.total });
+      await Invoice.findOneAndUpdate({ _id: bill.invoice_id, college_id: bill.college_id }, { status: 'paid', paid_amount: bill.total });
     }
     res.json({ success:true, data:bill });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }

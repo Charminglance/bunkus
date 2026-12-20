@@ -7,7 +7,7 @@ const XLSX    = require('xlsx');
 const { AttendanceLog, DailyAttendance, LeaveRequest } = require('../models/Attendance');
 const { AttendanceQR } = require('../models/NewFeatures');
 const { Student }      = require('../models/Student');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { notify } = require('../utils/notify');
 const User = require('../models/User');
 
@@ -19,13 +19,11 @@ router.post('/generate-qr', authorize('security_guard','warden','college_admin',
     const { hostel_id, location, direction } = req.body;
     if (!hostel_id) return res.status(400).json({ success:false, message:'hostel_id required' });
     // Resolve college_id from hostel if super_admin has none
-    let college_id = req.college_id || req.body.college_id;
-    if (!college_id) {
-      const { Hostel } = require('../models/Infrastructure');
-      const hostel = await Hostel.findById(hostel_id).select('college_id');
-      college_id = hostel?.college_id;
-    }
-    await AttendanceQR.updateMany({ hostel_id, is_active:true }, { is_active:false });
+    const { Hostel } = require('../models/Infrastructure');
+    const hostel = await Hostel.findOne({ _id: hostel_id, ...collegeScope(req) }).select('college_id');
+    if (!hostel) return res.status(404).json({ success:false, message:'Hostel not found' });
+    const college_id = hostel.college_id;
+    await AttendanceQR.updateMany({ hostel_id, college_id, is_active:true }, { is_active:false });
     const token = crypto.randomBytes(32).toString('hex');
     const expires_at = new Date(Date.now() + 2*60*1000);
     await AttendanceQR.create({ college_id, hostel_id, token, location:location||'Main Gate', direction:direction||'in', created_by:req.user._id, expires_at, is_active:true });
@@ -41,7 +39,7 @@ router.post('/scan-qr', authorize('student'), async (req, res) => {
     const { qr_payload } = req.body;
     let parsed; try { parsed = JSON.parse(qr_payload); } catch { return res.status(400).json({ success:false, message:'Invalid QR data' }); }
     if (parsed.type !== 'hostel_attendance') return res.status(400).json({ success:false, message:'Not a gate QR' });
-    const qrDoc = await AttendanceQR.findOne({ token:parsed.token, is_active:true });
+    const qrDoc = await AttendanceQR.findOne({ token:parsed.token, college_id:req.college_id, is_active:true });
     if (!qrDoc || new Date() > qrDoc.expires_at) { if (qrDoc) await AttendanceQR.findByIdAndUpdate(qrDoc._id, { is_active:false }); return res.status(400).json({ success:false, message:'This QR code expired. Ask security for a new one.' }); }
     const student = await Student.findOne({ user_id:req.user._id }).populate('user_id','name phone');
     if (!student) return res.status(404).json({ success:false, message:'Student profile not linked. Contact warden.' });
@@ -64,7 +62,7 @@ router.post('/scan-leave-pass', authorize('security_guard','warden','college_adm
   try {
     const { qr_payload } = req.body;
     let decoded; try { decoded = jwt.verify(qr_payload, process.env.JWT_SECRET); } catch { return res.status(400).json({ success:false, message:'Invalid or expired leave pass QR' }); }
-    const leave = await LeaveRequest.findById(decoded.leave_id).populate({ path:'student_id', populate:{ path:'user_id', select:'name phone' } });
+    const leave = await LeaveRequest.findOne({ _id:decoded.leave_id, ...collegeScope(req) }).populate({ path:'student_id', populate:{ path:'user_id', select:'name phone' } });
     if (!leave) return res.status(404).json({ success:false, message:'Leave record not found' });
     if (!['approved','departed'].includes(leave.status)) return res.status(403).json({ success:false, message:`This pass is inactive because the leave status is "${leave.status}".` });
     const now = new Date();
@@ -77,7 +75,7 @@ router.post('/scan-leave-pass', authorize('security_guard','warden','college_adm
 router.post('/log', authorize('warden','security_guard','college_admin','super_admin'), async (req, res) => {
   try {
     const { student_id, direction, timestamp, location } = req.body;
-    const student = await Student.findById(student_id);
+    const student = await Student.findOne({ _id:student_id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success:false, message:'Student not found' });
     const log = await AttendanceLog.create({ student_id, college_id:student.college_id, hostel_id:student.hostel_id, direction, timestamp:timestamp||new Date(), source:'manual', recorded_by:req.user._id, location });
     res.status(201).json({ success:true, data:log });
@@ -107,7 +105,11 @@ router.post('/daily', authorize('warden','college_admin','super_admin'), async (
   try {
     const { records, date, hostel_id } = req.body;
     const rollDate = date || new Date().toISOString().split('T')[0];
-    const ops = records.map(r => ({ updateOne: { filter:{ student_id:r.student_id, date:rollDate }, update:{ $set:{ student_id:r.student_id, college_id:req.college_id, hostel_id, date:rollDate, status:r.status, remarks:r.remarks||'', marked_by:req.user._id } }, upsert:true } }));
+    if (!req.college_id) return res.status(400).json({ success:false, message:'Select a college first' });
+    const studentIds = [...new Set(records.map(record => record.student_id))];
+    const students = await Student.countDocuments({ _id: { $in: studentIds }, college_id:req.college_id, ...(hostel_id ? { hostel_id } : {}) });
+    if (students !== studentIds.length) return res.status(400).json({ success:false, message:'Select students from this college and hostel' });
+    const ops = records.map(r => ({ updateOne: { filter:{ student_id:r.student_id, college_id:req.college_id, date:rollDate }, update:{ $set:{ student_id:r.student_id, college_id:req.college_id, hostel_id, date:rollDate, status:r.status, remarks:r.remarks||'', marked_by:req.user._id } }, upsert:true } }));
     await DailyAttendance.bulkWrite(ops);
     const absentRecords = records.filter(r => r.status==='absent');
     for (const r of absentRecords) {

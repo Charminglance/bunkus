@@ -7,6 +7,7 @@ const { RoomAllocation, HostelHistory } = require('../models/Allocation');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
 const { requireCompleteProfile } = require('../middleware/profile');
 const { notify } = require('../utils/notify');
+const { findCollegeAllocationRoom, validRoomPreferences } = require('../utils/collegeRooms');
 const User = require('../models/User');
 
 router.use(protect, tenantGuard);
@@ -29,13 +30,17 @@ router.post('/smart-allocate', authorize('warden', 'college_admin', 'super_admin
 // Student submits room change request
 router.post('/change-request', authorize('student'), requireCompleteProfile, async (req, res) => {
   try {
-    const student = await Student.findOne({ user_id: req.user._id }).populate('user_id', 'name');
+    const student = await Student.findOne({ user_id: req.user._id, college_id: req.college_id }).populate('user_id', 'name');
     if (!student) return res.status(404).json({ success: false, message: 'Student profile not linked' });
     if (!student.room_id) return res.status(400).json({ success: false, message: 'You are not currently allocated a room' });
 
     // Check for pending request
     const existing = await RoomChangeRequest.findOne({ student_id: student._id, status: 'pending' });
     if (existing) return res.status(400).json({ success: false, message: 'You already have a pending room change request' });
+
+    if (!await validRoomPreferences(student.college_id, req.body)) {
+      return res.status(400).json({ success: false, message: 'Choose room preferences from your college' });
+    }
 
     const req_doc = await RoomChangeRequest.create({
       student_id: student._id,
@@ -107,7 +112,10 @@ router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_a
       rcr.new_bed_id  = new_bed_id;
 
       // Free old bed/room
-      const student = await Student.findById(rcr.student_id._id);
+      const student = await Student.findOne({ _id: rcr.student_id?._id, college_id: rcr.college_id });
+      if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+      const newRoom = await findCollegeAllocationRoom(student.college_id, new_room_id, new_bed_id);
+      if (!newRoom) return res.status(400).json({ success: false, message: 'Choose a room and bed from this college' });
       if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
       if (student.room_id) {
         const oldRoom = await Room.findById(student.room_id);
@@ -119,7 +127,6 @@ router.put('/change-requests/:id', authorize('warden', 'college_admin', 'super_a
 
       // Allocate new
       if (new_bed_id) await Bed.findByIdAndUpdate(new_bed_id, { occupied: true });
-      const newRoom = await Room.findById(new_room_id);
       if (newRoom) {
         const newOcc = newRoom.occupied + 1;
         await Room.findByIdAndUpdate(new_room_id, { occupied: newOcc, status: newOcc >= newRoom.capacity ? 'full' : 'available' });
@@ -184,6 +191,10 @@ router.post('/applications', requireCompleteProfile, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Student profile not found' });
     }
 
+    if (!await validRoomPreferences(student.college_id, req.body)) {
+      return res.status(400).json({ success: false, message: 'Choose room preferences from your college' });
+    }
+
     const app = await RoomApplication.create({
       student_id: student._id, college_id: student.college_id,
       preferred_hostel_id:    req.body.preferred_hostel_id,
@@ -239,54 +250,56 @@ router.put('/applications/:id', authorize('warden', 'college_admin', 'super_admi
     const existingApp = await RoomApplication.findOne({ _id: req.params.id, ...scope });
     if (!existingApp) return res.status(404).json({ success: false, message: 'Application not found' });
 
-    let updateData = { ...req.body, reviewed_by: req.user._id, reviewed_at: new Date() };
+    const updateData = { status, rejection_reason: req.body.rejection_reason, reviewed_by: req.user._id, reviewed_at: new Date() };
 
     // If approved (or status is approved/allocated) and a room/bed is provided, update student record and room/bed occupancy
     if ((status === 'approved' || status === 'allocated') && allocated_room_id) {
-      const student = await Student.findById(existingApp.student_id);
-      if (student) {
-        // Free old bed/room if any
-        if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
-        if (student.room_id) {
-          const oldRoom = await Room.findById(student.room_id);
-          if (oldRoom) {
-            const newOcc = Math.max(0, oldRoom.occupied - 1);
-            await Room.findByIdAndUpdate(oldRoom._id, { occupied: newOcc, status: newOcc < oldRoom.capacity ? 'available' : 'full' });
-          }
+      const student = await Student.findOne({ _id: existingApp.student_id, college_id: existingApp.college_id });
+      if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+      const newRoom = await findCollegeAllocationRoom(student.college_id, allocated_room_id, allocated_bed_id);
+      if (!newRoom) return res.status(400).json({ success: false, message: 'Choose a room and bed from this college' });
+      updateData.allocated_room_id = newRoom._id;
+      updateData.allocated_bed_id = allocated_bed_id || null;
+      // Free old bed/room if any
+      if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
+      if (student.room_id) {
+        const oldRoom = await Room.findById(student.room_id);
+        if (oldRoom) {
+          const newOcc = Math.max(0, oldRoom.occupied - 1);
+          await Room.findByIdAndUpdate(oldRoom._id, { occupied: newOcc, status: newOcc < oldRoom.capacity ? 'available' : 'full' });
         }
-
-        // Allocate new bed/room
-        if (allocated_bed_id) await Bed.findByIdAndUpdate(allocated_bed_id, { occupied: true });
-        const newRoom = await Room.findById(allocated_room_id);
-        if (newRoom) {
-          const newOcc = newRoom.occupied + 1;
-          await Room.findByIdAndUpdate(allocated_room_id, { occupied: newOcc, status: newOcc >= newRoom.capacity ? 'full' : 'available' });
-        }
-
-        // Update student profile
-        await Student.findByIdAndUpdate(student._id, {
-          hostel_id: newRoom?.hostel_id || existingApp.preferred_hostel_id,
-          room_id: allocated_room_id,
-          bed_id: allocated_bed_id || null,
-        });
-
-        // Create RoomAllocation record
-        await RoomAllocation.updateMany({ student_id: student._id, active: true }, { active: false });
-        await RoomAllocation.create({
-          student_id: student._id,
-          college_id: existingApp.college_id,
-          hostel_id: newRoom?.hostel_id || existingApp.preferred_hostel_id,
-          room_id: allocated_room_id,
-          bed_id: allocated_bed_id || null,
-          allocated_by: req.user._id,
-          active: true,
-        });
-
-        updateData.status = 'allocated';
       }
+
+      // Allocate new bed/room
+      if (allocated_bed_id) await Bed.findByIdAndUpdate(allocated_bed_id, { occupied: true });
+      if (newRoom) {
+        const newOcc = newRoom.occupied + 1;
+        await Room.findByIdAndUpdate(allocated_room_id, { occupied: newOcc, status: newOcc >= newRoom.capacity ? 'full' : 'available' });
+      }
+
+      // Update student profile
+      await Student.findByIdAndUpdate(student._id, {
+        hostel_id: newRoom?.hostel_id || existingApp.preferred_hostel_id,
+        room_id: allocated_room_id,
+        bed_id: allocated_bed_id || null,
+      });
+
+      // Create RoomAllocation record
+      await RoomAllocation.updateMany({ student_id: student._id, active: true }, { active: false });
+      await RoomAllocation.create({
+        student_id: student._id,
+        college_id: existingApp.college_id,
+        hostel_id: newRoom?.hostel_id || existingApp.preferred_hostel_id,
+        room_id: allocated_room_id,
+        bed_id: allocated_bed_id || null,
+        allocated_by: req.user._id,
+        active: true,
+      });
+
+      updateData.status = 'allocated';
     }
 
-    const app = await RoomApplication.findByIdAndUpdate(req.params.id, updateData, { new: true });
+    const app = await RoomApplication.findOneAndUpdate({ _id: existingApp._id, college_id: existingApp.college_id }, updateData, { new: true, runValidators: true });
 
     // Notify student
     if (app && app.student_id) {

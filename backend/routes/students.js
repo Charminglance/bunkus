@@ -9,7 +9,8 @@ const { Student, Parent, EmergencyContact, StudentDocument, StudentMedical, Disc
 const { RoomAllocation, RoomRequest, HostelHistory } = require('../models/Allocation');
 const { Room, Bed } = require('../models/Infrastructure');
 const User = require('../models/User');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
+const { findCollegeAllocationRoom, validRoomPreferences } = require('../utils/collegeRooms');
 const { requireCompleteProfile } = require('../middleware/profile');
 const { getCompletionForStudent } = require('../utils/profileCompletion');
 const upload = require('../middleware/upload');
@@ -365,8 +366,13 @@ router.post('/:id/allocate', authorize('super_admin', 'college_admin', 'warden')
     const { hostel_id, room_id, bed_id, academic_year } = req.body;
     const student_id = req.params.id;
 
-    const student = await Student.findById(student_id);
+    const student = await Student.findOne({ _id: student_id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    const room = await findCollegeAllocationRoom(student.college_id, room_id, bed_id, hostel_id);
+    if (!room) return res.status(400).json({ success: false, message: 'Choose a room and bed from this college' });
+    if (bed_id && String(bed_id) !== String(student.bed_id) && await Bed.exists({ _id: bed_id, occupied: true })) {
+      return res.status(400).json({ success: false, message: 'Bed already occupied' });
+    }
 
     // Deactivate old allocation
     await RoomAllocation.updateMany({ student_id, active: true }, { active: false });
@@ -378,15 +384,10 @@ router.post('/:id/allocate', authorize('super_admin', 'college_admin', 'warden')
     }
 
     // Check bed availability
-    if (bed_id) {
-      const bed = await Bed.findById(bed_id);
-      if (bed.occupied) return res.status(400).json({ success: false, message: 'Bed already occupied' });
-      await Bed.findByIdAndUpdate(bed_id, { occupied: true });
-    }
+    if (bed_id) await Bed.findByIdAndUpdate(bed_id, { occupied: true });
 
     // Update room occupancy
-    const room = await Room.findById(room_id);
-    const newOccupied = room.occupied + 1;
+    const newOccupied = room.occupied + (String(student.room_id) === String(room_id) ? 0 : 1);
     await Room.findByIdAndUpdate(room_id, {
       occupied: newOccupied,
       status: newOccupied >= room.capacity ? 'full' : 'available'
@@ -462,7 +463,8 @@ router.post('/:id/documents', async (req, res, next) => {
 // ── Add parent ───────────────────────────────────────────────────────────────
 router.post('/:id/parents', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const parent = await Parent.create({ ...req.body, student_id: req.params.id, college_id: student.college_id });
     res.status(201).json({ success: true, data: parent });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -471,7 +473,8 @@ router.post('/:id/parents', authorize('super_admin', 'college_admin', 'warden'),
 // ── Add medical ──────────────────────────────────────────────────────────────
 router.put('/:id/medical', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const medical = await StudentMedical.findOneAndUpdate(
       { student_id: req.params.id },
       { ...req.body, student_id: req.params.id, college_id: student.college_id },
@@ -484,7 +487,8 @@ router.put('/:id/medical', authorize('super_admin', 'college_admin', 'warden'), 
 // ── Add disciplinary record ──────────────────────────────────────────────────
 router.post('/:id/disciplinary', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const record = await DisciplinaryRecord.create({
       ...req.body,
       student_id: req.params.id,
@@ -547,19 +551,28 @@ router.post('/room-requests', requireCompleteProfile, async (req, res) => {
   try {
     const student = await Student.findOne({ user_id: req.user._id });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
-    const request = await RoomRequest.create({ ...req.body, student_id: student._id, college_id: student.college_id });
+    if (!await validRoomPreferences(student.college_id, req.body)) {
+      return res.status(400).json({ success: false, message: 'Choose room preferences from your college' });
+    }
+    const { preferred_hostel_id, preferred_room_id, preferred_room_type_id, preferred_bed_id, remarks } = req.body;
+    const request = await RoomRequest.create({
+      preferred_hostel_id, preferred_room_id, preferred_room_type_id, preferred_bed_id, remarks,
+      student_id: student._id, college_id: student.college_id,
+    });
     res.status(201).json({ success: true, data: request });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
 router.put('/room-requests/:id', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const request = await RoomRequest.findByIdAndUpdate(req.params.id, {
-      ...req.body,
+    const request = await RoomRequest.findOneAndUpdate({ _id: req.params.id, ...collegeScope(req) }, {
+      status: req.body.status,
+      remarks: req.body.remarks,
       reviewed_by: req.user._id,
       reviewed_at: new Date()
-    }, { new: true });
-    res.json({ success: true, data: request });
+    }, { new: true, runValidators: true });
+    if (!request) return res.status(404).json({ success: false, message: 'Request not found' });
+    return res.json({ success: true, data: request });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
@@ -571,7 +584,7 @@ const { CheckoutLog } = require('../models/NewFeatures');
 router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
     const { Invoice } = require('../models/Operations');
-    const student = await Student.findById(req.params.id).populate('user_id', 'name');
+    const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) }).populate('user_id', 'name');
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     if (!student.is_active) return res.status(400).json({ success: false, message: 'Student already checked out' });
 
@@ -624,14 +637,18 @@ router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'),
 // ── Emergency contacts ────────────────────────────────────────────────────────
 router.get('/:id/emergency-contacts', async (req, res) => {
   try {
-    const contacts = await EmergencyContact.find({ student_id: req.params.id });
+    const filter = { _id: req.params.id, ...collegeScope(req) };
+    if (req.user.user_type === 'student') filter.user_id = req.user._id;
+    const student = await Student.findOne(filter).select('college_id');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    const contacts = await EmergencyContact.find({ student_id: student._id, college_id: student.college_id });
     res.json({ success: true, data: contacts });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
 router.post('/:id/emergency-contacts', authorize('super_admin','college_admin','warden'), async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success:false, message:'Student not found' });
     const contact = await EmergencyContact.create({ ...req.body, student_id: req.params.id, college_id: student.college_id });
     res.status(201).json({ success:true, data:contact });
@@ -640,7 +657,10 @@ router.post('/:id/emergency-contacts', authorize('super_admin','college_admin','
 
 router.delete('/:id/emergency-contacts/:contactId', authorize('super_admin','college_admin','warden'), async (req, res) => {
   try {
-    await EmergencyContact.findOneAndDelete({ _id: req.params.contactId, student_id: req.params.id });
+    const contact = await EmergencyContact.findOneAndDelete({
+      _id: req.params.contactId, student_id: req.params.id, ...collegeScope(req),
+    });
+    if (!contact) return res.status(404).json({ success: false, message: 'Contact not found' });
     res.json({ success:true, message:'Deleted' });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });

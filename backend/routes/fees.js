@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const razorpay = require('../config/razorpay');
 const { AccountsLedger, Invoice, Transaction, Fine } = require('../models/Operations');
 const { Student } = require('../models/Student');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 
 router.use(protect, tenantGuard);
 
@@ -33,8 +33,9 @@ router.get('/invoices', async (req, res) => {
     if (req.query.status) filter.status = req.query.status;
 
     if (req.user.user_type === 'student') {
-      const student = await Student.findOne({ user_id: req.user._id });
-      if (student) filter.student_id = student._id;
+      const student = await Student.findOne({ user_id: req.user._id, college_id: req.college_id });
+      if (!student) return res.json({ success: true, data: [] });
+      filter.student_id = student._id;
     }
 
     const invoices = await Invoice.find(filter)
@@ -47,7 +48,12 @@ router.get('/invoices', async (req, res) => {
 
 router.post('/invoices', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const invoice = await Invoice.create({ ...req.body, college_id: req.college_id || req.body.college_id });
+    const student = await Student.findOne({ _id: req.body.student_id, ...collegeScope(req) }).select('college_id');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    if (req.body.ledger_id && !await AccountsLedger.exists({ _id: req.body.ledger_id, college_id: student.college_id })) {
+      return res.status(400).json({ success: false, message: 'Choose a ledger from this college' });
+    }
+    const invoice = await Invoice.create({ ...req.body, student_id: student._id, college_id: student.college_id });
     res.status(201).json({ success: true, data: invoice });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -56,6 +62,12 @@ router.post('/invoices', authorize('super_admin', 'college_admin', 'warden'), as
 router.post('/invoices/bulk', authorize('super_admin', 'college_admin'), async (req, res) => {
   try {
     const { student_ids, ledger_id, amount, description, due_date, period } = req.body;
+    if (!req.college_id) return res.status(400).json({ success: false, message: 'Select a college first' });
+    const students = await Student.countDocuments({ _id: { $in: student_ids }, college_id: req.college_id });
+    const ledger = !ledger_id || await AccountsLedger.exists({ _id: ledger_id, college_id: req.college_id });
+    if (students !== new Set(student_ids).size || !ledger) {
+      return res.status(400).json({ success: false, message: 'Choose students and a ledger from this college' });
+    }
     const invoices = student_ids.map(sid => ({
       college_id: req.college_id,
       student_id: sid, ledger_id, amount, description, due_date, period, status: 'unpaid'
@@ -197,14 +209,17 @@ router.get('/fines', async (req, res) => {
 
 router.post('/fines', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const fine = await Fine.create({ ...req.body, college_id: req.college_id, imposed_by: req.user._id });
+    const student = await Student.findOne({ _id: req.body.student_id, ...collegeScope(req) }).select('college_id');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    const fine = await Fine.create({ ...req.body, student_id: student._id, college_id: student.college_id, imposed_by: req.user._id });
     res.status(201).json({ success: true, data: fine });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
 router.put('/fines/:id/pay', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const fine = await Fine.findByIdAndUpdate(req.params.id, { paid: true, paid_at: new Date() }, { new: true });
+    const fine = await Fine.findOneAndUpdate({ _id: req.params.id, ...collegeScope(req) }, { paid: true, paid_at: new Date() }, { new: true });
+    if (!fine) return res.status(404).json({ success: false, message: 'Fine not found' });
     res.json({ success: true, data: fine });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

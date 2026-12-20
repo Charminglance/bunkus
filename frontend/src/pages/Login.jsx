@@ -1,6 +1,7 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { authAPI } from '../api';
 import toast from 'react-hot-toast';
 import { ArrowRight, BedDouble, Eye, EyeOff, Lock, Mail, PlaneTakeoff } from 'lucide-react';
 import SignInCampus from '../components/common/SignInCampus';
@@ -37,9 +38,26 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [portal, setPortal] = useState({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    authAPI.portal()
+      .then(({ data }) => {
+        if (active) setPortal({ status: 'ready', college: data.data });
+      })
+      .catch(error => {
+        if (!active) return;
+        const unavailable = error.response?.data?.code === 'COLLEGE_PORTAL_NOT_FOUND';
+        setPortal({ status: unavailable ? 'unavailable' : 'error' });
+      });
+
+    return () => { active = false; };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading || portal.status !== 'ready') return;
     setLoading(true);
     try {
       await login(form.email, form.password);
@@ -59,40 +77,53 @@ export default function Login() {
             <span>Bunkus</span>
           </div>
           <div className="sign-in-form">
-            <h1>Sign in to Bunkus</h1>
-            <p>Access your hostel account.</p>
-
-            <form onSubmit={handleSubmit} aria-busy={loading}>
-              <div>
-                <label className="label" htmlFor="login-email">Email address</label>
-                <div className="relative">
-                  <Mail size={18} className="sign-in-field-icon" aria-hidden="true" />
-                  <input id="login-email" className="input" type="email" autoComplete="username" required placeholder="you@college.edu"
-                    value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-                </div>
-              </div>
-              <div>
-                <label className="label" htmlFor="login-password">Password</label>
-                <div className="relative">
-                  <Lock size={18} className="sign-in-field-icon" aria-hidden="true" />
-                  <input id="login-password" className="input sign-in-password" type={showPw ? 'text' : 'password'} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} required
-                    value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
-                  <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} className="sign-in-password-toggle">
-                    {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            <h1>{portal.status === 'unavailable' ? 'College portal unavailable' : 'Sign in to Bunkus'}</h1>
+            {portal.status === 'unavailable' ? (
+              <>
+                <p>Check your college’s sign-in address.</p>
+                <a href="https://bunkus.app/login" className="sign-in-portal-link">Go to Bunkus</a>
+              </>
+            ) : portal.status === 'error' ? (
+              <>
+                <p>We couldn’t load sign-in. Reload the page to try again.</p>
+                <button type="button" className="sign-in-portal-link" onClick={() => window.location.reload()}>Reload page</button>
+              </>
+            ) : (
+              <>
+                <p>{portal.college?.name || 'Access your hostel account.'}</p>
+                <form onSubmit={handleSubmit} aria-busy={loading || portal.status === 'loading'}>
+                  <div>
+                    <label className="label" htmlFor="login-email">Email address</label>
+                    <div className="relative">
+                      <Mail size={18} className="sign-in-field-icon" aria-hidden="true" />
+                      <input id="login-email" className="input" type="email" autoComplete="username" required placeholder="you@college.edu"
+                        value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="label" htmlFor="login-password">Password</label>
+                    <div className="relative">
+                      <Lock size={18} className="sign-in-field-icon" aria-hidden="true" />
+                      <input id="login-password" className="input sign-in-password" type={showPw ? 'text' : 'password'} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} required
+                        value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
+                      <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} className="sign-in-password-toggle">
+                        {showPw ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+                  <button type="submit" disabled={loading || portal.status !== 'ready'} className="btn-primary sign-in-submit">
+                    {loading ? (
+                      <span className="flex items-center gap-2">
+                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>Signing in...
+                      </span>
+                    ) : <>Sign in <ArrowRight size={16} aria-hidden="true" /></>}
                   </button>
-                </div>
-              </div>
-              <button type="submit" disabled={loading} className="btn-primary sign-in-submit">
-                {loading ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                    </svg>Signing in...
-                  </span>
-                ) : <>Sign in <ArrowRight size={16} aria-hidden="true" /></>}
-              </button>
-            </form>
+                </form>
+              </>
+            )}
           </div>
         </div>
         <SignInVisual />

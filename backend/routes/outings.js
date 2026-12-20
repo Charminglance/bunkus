@@ -15,7 +15,7 @@ router.use(protect, tenantGuard);
 // ── Student: submit outing request ────────────────────────────────────────────
 router.post('/', authorize('student'), requireCompleteProfile, async (req, res) => {
   try {
-    const student = await Student.findOne({ user_id: req.user._id }).populate('user_id','name email');
+    const student = await Student.findOne({ user_id: req.user._id, college_id: req.college_id }).populate('user_id','name email');
     if (!student) return res.status(400).json({ success: false, message: 'Student profile not linked. Contact warden.' });
 
     const { purpose, destination, destination_type, expected_out, expected_return } = req.body;
@@ -26,6 +26,13 @@ router.post('/', authorize('student'), requireCompleteProfile, async (req, res) 
 
     if (new Date(expected_return) <= new Date(expected_out))
       return res.status(400).json({ success: false, message: 'Return time must be after departure time.' });
+
+    const staffUser = assigned_staff_id
+      ? await User.findOne({ _id: assigned_staff_id, college_id: student.college_id, user_type: 'staff', is_active: true }).select('_id')
+      : null;
+    if (assigned_staff_id && !staffUser) {
+      return res.status(400).json({ success: false, message: 'Choose a staff member from your college' });
+    }
 
     const outing = await OutingRequest.create({
       student_id: student._id, college_id: student.college_id, hostel_id: student.hostel_id,
@@ -44,11 +51,8 @@ router.post('/', authorize('student'), requireCompleteProfile, async (req, res) 
     });
 
     // Notify assigned staff if specified
-    if (assigned_staff_id) {
-      const staffUser = await User.findById(assigned_staff_id);
-      if (staffUser) {
-        await notify({ to_user: staffUser._id, from_user: req.user._id, type: 'outing_submitted', title: `Expected visitor: ${student.user_id?.name}`, body: `${student.user_id?.name} is requesting to visit ${destination}. Please verify on arrival.`, link: '/outings' });
-      }
+    if (staffUser) {
+      await notify({ to_user: staffUser._id, college_id: student.college_id, from_user: req.user._id, type: 'outing_submitted', title: `Expected visitor: ${student.user_id?.name}`, body: `${student.user_id?.name} is requesting to visit ${destination}. Please verify on arrival.`, link: '/outings' });
     }
 
     res.status(201).json({ success: true, data: outing });

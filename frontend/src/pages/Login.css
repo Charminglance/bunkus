@@ -61,6 +61,14 @@
   color: var(--login-muted);
 }
 
+.sign-in-portal-link {
+  display: inline-block;
+  margin-top: 1rem;
+  color: var(--login-accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .sign-in-form form {
   display: grid;
   gap: 1.125rem;

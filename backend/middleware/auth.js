@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { canAccessCollegePortal } = require('../utils/collegePortal');
 
 // Verify JWT token
 exports.protect = async (req, res, next) => {
@@ -18,6 +19,9 @@ exports.protect = async (req, res, next) => {
     if ((decoded.session_version ?? 0) !== req.user.session_version) {
       return res.status(401).json({ success: false, message: 'Session expired' });
     }
+    if (!await canAccessCollegePortal(req, req.user)) {
+      return res.status(403).json({ success: false, message: 'This account cannot access this college portal' });
+    }
     next();
   } catch (err) {
     return res.status(401).json({ success: false, message: 'Token invalid or expired' });
@@ -35,6 +39,8 @@ exports.authorize = (...roles) => (req, res, next) => {
   next();
 };
 
+exports.collegeScope = req => req.college_id ? { college_id: req.college_id } : {};
+
 // Ensure same college (multi-tenant isolation)
 exports.tenantGuard = (req, res, next) => {
   // Super admin can access everything. A chosen college in the query or body
@@ -46,6 +52,9 @@ exports.tenantGuard = (req, res, next) => {
   }
 
   // Attach college_id from user to all queries
+  if (!req.user.college_id) {
+    return res.status(403).json({ success: false, message: 'No college assigned to this account' });
+  }
   req.college_id = req.user.college_id;
   next();
 };

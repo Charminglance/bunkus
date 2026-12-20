@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { collegeAPI, campusAPI, hostelAPI } from '../api';
 import { collegeUsersAPI } from '../api';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner } from '../components/common/UI';
@@ -11,8 +11,33 @@ import toast from 'react-hot-toast';
 const TABS = ['Overview', 'Campuses', 'Hostels', 'Staff', 'Settings'];
 const GENDERS = ['female','male','co-ed'];
 
+function CollegeSubdomainField({ value, onChange, domain }) {
+  const previewId = useId();
+  return (
+    <div>
+      <FormField label="College subdomain" required>
+        <input className="input" required maxLength={63} autoCapitalize="none" spellCheck={false}
+          aria-describedby={previewId} value={value} onChange={e => onChange(e.target.value.toLowerCase())}
+          placeholder="mes" pattern="[a-z0-9](?:[a-z0-9\x2d]{0,61}[a-z0-9])?" />
+      </FormField>
+      <p id={previewId} className="mt-1 break-all text-xs text-slate-600">
+        {value || 'mes'}.{domain}
+      </p>
+    </div>
+  );
+}
+
+function collegePortalUrl(subdomain, domain) {
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(subdomain || '')) return null;
+  const origin = domain === 'localhost'
+    ? `http://${subdomain}.localhost${window.location.port ? ':' + window.location.port : ''}`
+    : `https://${subdomain}.${domain}`;
+  return origin + '/login';
+}
+
 export default function Colleges() {
   const [colleges,  setColleges]  = useState([]);
+  const [portalDomain, setPortalDomain] = useState('bunkus.app');
   const [loading,   setLoading]   = useState(true);
   const [search,    setSearch]    = useState('');
   const [selected,  setSelected]  = useState(null);
@@ -38,7 +63,10 @@ export default function Colleges() {
 
   const fetchColleges = () => {
     setLoading(true);
-    collegeAPI.list().then(r => setColleges(r.data.data)).finally(() => setLoading(false));
+    collegeAPI.list().then(({ data }) => {
+      setColleges(data.data);
+      setPortalDomain(data.portal_base_domain || 'bunkus.app');
+    }).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchColleges(); }, []);
@@ -207,7 +235,7 @@ export default function Colleges() {
         <form onSubmit={handleAddCollege} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <FormField label="College Name" required><input className="input" required value={collegeForm.name} onChange={e=>setC('name',e.target.value)}/></FormField>
-            <FormField label="Subdomain" required><input className="input" required value={collegeForm.subdomain} onChange={e=>setC('subdomain',e.target.value)} placeholder="mesce"/></FormField>
+            <CollegeSubdomainField value={collegeForm.subdomain} onChange={value => setC('subdomain', value)} domain={portalDomain} />
             <FormField label="Email" required><input className="input" type="email" required value={collegeForm.email} onChange={e=>setC('email',e.target.value)}/></FormField>
             <FormField label="Phone"><input className="input" value={collegeForm.phone} onChange={e=>setC('phone',e.target.value)}/></FormField>
           </div>
@@ -239,6 +267,10 @@ export default function Colleges() {
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl font-display font-bold text-gray-900">{selected.name}</h1>
             <span className="badge badge-purple">{selected.subdomain}</span>
+            {selected.is_active && collegePortalUrl(selected.subdomain, portalDomain) && (
+              <a className="text-sm font-medium text-blue-700 underline" href={collegePortalUrl(selected.subdomain, portalDomain)}
+                target="_blank" rel="noopener noreferrer">Open college sign-in</a>
+            )}
             <StatusBadge status={selected.is_active ? 'active' : 'inactive'}/>
           </div>
           <p className="text-sm text-gray-500">{selected.email} · {selected.phone}</p>
@@ -371,7 +403,7 @@ export default function Colleges() {
         <form onSubmit={handleEditCollege} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <FormField label="College Name" required><input className="input" required value={collegeForm.name} onChange={e=>setC('name',e.target.value)}/></FormField>
-            <FormField label="Subdomain" required><input className="input" required value={collegeForm.subdomain} onChange={e=>setC('subdomain',e.target.value)}/></FormField>
+            <CollegeSubdomainField value={collegeForm.subdomain} onChange={value => setC('subdomain', value)} domain={portalDomain} />
             <FormField label="Email"><input className="input" type="email" value={collegeForm.email} onChange={e=>setC('email',e.target.value)}/></FormField>
             <FormField label="Phone"><input className="input" value={collegeForm.phone} onChange={e=>setC('phone',e.target.value)}/></FormField>
           </div>

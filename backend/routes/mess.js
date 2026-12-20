@@ -6,7 +6,8 @@ const { MessMenu, MessAttendance } = require('../models/Operations');
 const { MealOptOut, MessQR } = require('../models/NewFeatures');
 const { Student } = require('../models/Student');
 const { LeaveRequest } = require('../models/Attendance');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { Hostel } = require('../models/Infrastructure');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 
 router.use(protect, tenantGuard);
 
@@ -151,12 +152,14 @@ router.post('/generate-qr', authorize('mess_admin', 'warden', 'college_admin', '
   try {
     const { hostel_id, meal } = req.body;
     const date = new Date().toISOString().split('T')[0];
-    await MessQR.updateMany({ hostel_id, date, meal, is_active: true }, { is_active: false });
+    const hostel = await Hostel.findOne({ _id: hostel_id, ...collegeScope(req) }).select('college_id');
+    if (!hostel) return res.status(404).json({ success: false, message: 'Hostel not found' });
+    await MessQR.updateMany({ hostel_id, college_id: hostel.college_id, date, meal, is_active: true }, { is_active: false });
 
     const token = crypto.randomBytes(32).toString('hex');
     const expires_at = new Date(Date.now() + 2 * 60 * 1000);
 
-    await MessQR.create({ college_id: req.college_id, hostel_id, token, meal, date, created_by: req.user._id, expires_at, is_active: true });
+    await MessQR.create({ college_id: hostel.college_id, hostel_id, token, meal, date, created_by: req.user._id, expires_at, is_active: true });
 
     const payload = JSON.stringify({ type: 'mess_attendance', token, hostel_id, meal, date, expires_at: expires_at.toISOString() });
     const qr_image = await QRCode.toDataURL(payload, { width: 400, margin: 2 });
@@ -173,7 +176,7 @@ router.post('/scan-qr', authorize('student'), async (req, res) => {
     try { parsed = JSON.parse(qr_payload); } catch { return res.status(400).json({ success: false, message: 'Invalid QR' }); }
     if (parsed.type !== 'mess_attendance') return res.status(400).json({ success: false, message: 'Not a mess QR' });
 
-    const qrDoc = await MessQR.findOne({ token: parsed.token, is_active: true });
+    const qrDoc = await MessQR.findOne({ token: parsed.token, college_id: req.college_id, is_active: true });
     if (!qrDoc || new Date() > qrDoc.expires_at) return res.status(400).json({ success: false, message: 'QR expired' });
 
     const student = await Student.findOne({ user_id: req.user._id });
@@ -199,7 +202,12 @@ router.post('/scan-qr', authorize('student'), async (req, res) => {
 router.post('/attendance', authorize('mess_admin', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
   try {
     const { student_ids, date, meal, present } = req.body;
-    const ops = student_ids.map(id => ({ updateOne: { filter: { student_id: id, date, meal }, update: { $set: { student_id: id, college_id: req.college_id, date, meal, present: present !== false } }, upsert: true } }));
+    if (!req.college_id) return res.status(400).json({ success: false, message: 'Select a college first' });
+    const students = await Student.countDocuments({ _id: { $in: student_ids }, college_id: req.college_id });
+    if (students !== new Set(student_ids).size) {
+      return res.status(400).json({ success: false, message: 'Choose students from this college' });
+    }
+    const ops = student_ids.map(id => ({ updateOne: { filter: { student_id: id, college_id: req.college_id, date, meal }, update: { $set: { student_id: id, college_id: req.college_id, date, meal, present: present !== false } }, upsert: true } }));
     await MessAttendance.bulkWrite(ops);
     res.json({ success: true, message: 'Attendance updated' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }

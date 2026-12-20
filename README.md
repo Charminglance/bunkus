@@ -23,6 +23,27 @@ Live app: [bunkus.app](https://bunkus.app)
 - Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
 - Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it.
 
+## College portals
+
+Bunkus uses one application and database, with college records scoped by `college_id`. Each college has its own sign-in address and name. Super admins use [bunkus.app](https://bunkus.app) for platform administration.
+
+From **Colleges → Add College**, choose a short subdomain such as `mes`. Saving creates the college and its initial administrator. The college detail page links to `https://mes.bunkus.app/login`. Subdomains are unique and use letters, numbers, and internal hyphens. Changing the subdomain changes the sign-in link. Deactivating a college makes its portal unavailable and blocks the linked accounts.
+
+College sign-in checks the account's college against the requested hostname. Signed-in API access also checks that match and existing role and record permissions. The main site remains available for existing sign-in links.
+
+### Local checks
+
+Set `BUNKUS_BASE_DOMAIN=localhost` in `backend/.env` and restart the API. Open `http://localhost:5173` for the main sign-in and `http://mes.localhost:5173/login` after creating a local college with the `mes` subdomain. Use a separate local database for test colleges. Vite preserves the browser host on API requests.
+
+### Enable subdomains in production
+
+1. At the authoritative DNS provider, add a wildcard `*` record that points at the same public ingress as `bunkus.app`. Keep the existing apex and any explicit DNS records. This single wildcard is what makes new college URLs work without a separate DNS operation for each college.
+2. Configure HTTPS for `bunkus.app` and `*.bunkus.app`. For a Let's Encrypt wildcard certificate, use DNS-01 and configure renewal. Keep DNS credentials in the renewal environment.
+3. Add `*.bunkus.app` to the Bunkus Nginx HTTPS site's hostnames and serve the same frontend. In its existing API proxy location, forward the requested hostname with `proxy_set_header Host $host;`. Keep the backend port private and reject unrelated hostnames at the edge. Set `BUNKUS_BASE_DOMAIN=bunkus.app` and preserve the HTTPS main-site origin in `FRONTEND_URL`.
+4. Validate Nginx, then test the apex, a configured college, an unused subdomain, and sign-in for accounts from two different colleges before sharing links. Verify the wildcard certificate renews successfully. Use explicit DNS records and a certificate covering each hostname if you choose to provision a smaller set of college URLs manually.
+
+References: [Name.com DNS record types](https://iframe.name.com/support/articles/205516858-understanding-dns-record-types), [Let's Encrypt DNS-01](https://letsencrypt.org/docs/challenge-types/), and [Nginx proxy headers](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header).
+
 ## Built With
 
 - Frontend: React 18, Vite, Tailwind CSS, React Router, Axios, Recharts.

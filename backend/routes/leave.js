@@ -7,7 +7,7 @@ const { MealOptOut }   = require('../models/NewFeatures');
 const { Student }      = require('../models/Student');
 const { Fine }         = require('../models/Operations');
 const User = require('../models/User');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { requireCompleteProfile } = require('../middleware/profile');
 const { notify, notifyMany } = require('../utils/notify');
 
@@ -28,7 +28,7 @@ router.post('/', requireCompleteProfile, async (req, res) => {
       if (!s) return res.status(400).json({ success: false, message: 'Your student profile is not linked. Contact warden.' });
       student_id = s._id;
     }
-    const student = await Student.findById(student_id).populate('user_id', 'name email');
+    const student = await Student.findOne({ _id: student_id, ...collegeScope(req) }).populate('user_id', 'name email');
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const leave = await LeaveRequest.create({ student_id, college_id: student.college_id, leave_type: req.body.leave_type, reason: req.body.reason, destination: req.body.destination, contact_at_destination: req.body.contact_at_destination, start_datetime: req.body.start_datetime, end_datetime: req.body.end_datetime, status: 'pending' });
     const wardens = await User.find({ college_id: student.college_id, user_type: { $in: ['warden','college_admin'] }, is_active: true }).select('_id');

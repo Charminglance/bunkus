@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Added college subdomain provisioning and branded sign-in, with college membership checked at login and on protected requests. Documented the wildcard DNS and HTTPS setup and tightened college scoping in residence, student, attendance, and billing workflows.
+
 - Made the desktop Sign in button black to match mobile.
 
 - Pointed the README's live app and health links to `https://bunkus.app` and documented the production frontend origin.

@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const path = require('path');
 const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
+const { resolveCollegePortal } = require('./utils/collegePortal');
 
 const app = express();
 
@@ -17,6 +18,14 @@ app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 1000 }));
 // Complaint images are public. Student documents are private and use authenticated API routes.
 app.use('/uploads/complaints', express.static(path.join(__dirname, 'uploads', 'complaints')));
 app.use('/uploads', (req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
+
+// Keep tenant routing on the request's Host, including through the reverse proxy.
+app.use('/api', resolveCollegePortal);
+app.get('/api/portal', (req, res) => {
+  const college = req.portalCollege;
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: college ? { name: college.name, subdomain: college.subdomain } : null });
+});
 
 // Core routes
 app.use('/api/auth',           require('./routes/auth'));

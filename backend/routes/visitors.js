@@ -3,7 +3,8 @@ const XLSX = require('xlsx');
 const express = require('express');
 const router = express.Router();
 const { Visitor } = require('../models/Operations');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { Student } = require('../models/Student');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 
 router.use(protect, tenantGuard);
 
@@ -26,14 +27,19 @@ router.get('/', authorize('warden','college_admin','super_admin','security_guard
 
 router.post('/', authorize('security_guard','warden','college_admin','super_admin'), async (req, res) => {
   try {
-    const visitor = await Visitor.create({ ...req.body, college_id: req.college_id || req.body.college_id, logged_by: req.user._id });
+    const student = await Student.findOne({ _id: req.body.visiting_for_student_id, ...collegeScope(req) }).select('college_id');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    const visitor = await Visitor.create({
+      ...req.body, visiting_for_student_id: student._id, college_id: student.college_id, logged_by: req.user._id,
+    });
     res.status(201).json({ success: true, data: visitor });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
 router.put('/:id/checkout', authorize('security_guard','warden','college_admin','super_admin'), async (req, res) => {
   try {
-    const visitor = await Visitor.findByIdAndUpdate(req.params.id, { time_out: new Date() }, { new: true });
+    const visitor = await Visitor.findOneAndUpdate({ _id: req.params.id, ...collegeScope(req) }, { time_out: new Date() }, { new: true });
+    if (!visitor) return res.status(404).json({ success: false, message: 'Visitor not found' });
     res.json({ success: true, data: visitor });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

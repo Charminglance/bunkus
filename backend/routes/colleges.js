@@ -3,85 +3,138 @@ const router = express.Router();
 const College = require('../models/College');
 const User = require('../models/User');
 const { protect, authorize } = require('../middleware/auth');
+const { baseDomain, isCollegeSubdomain, normalizeSubdomain } = require('../utils/collegePortal');
 
-// All college routes protected
+const collegeRoles = new Set(['college_admin', 'warden', 'mess_admin', 'security_guard', 'staff', 'student']);
+const profileFields = ['name', 'address', 'phone', 'email', 'logo'];
+const settingFields = [
+  'currency', 'timezone', 'academic_year_start', 'enable_parent_portal',
+  'enable_qr_attendance', 'attendance_grace_minutes', 'night_curfew_time', 'morning_roll_call',
+];
+
+function invalidSubdomain(res) {
+  return res.status(400).json({
+    success: false,
+    message: 'Choose an available subdomain using 1–63 letters, numbers or hyphens. Start and end with a letter or number.',
+  });
+}
+
+function respondToWriteError(res, err) {
+  if (err.code === 11000) return res.status(409).json({ success: false, message: 'Subdomain or email already exists' });
+  if (err.name === 'ValidationError' || err.name === 'CastError') {
+    return res.status(400).json({ success: false, message: 'Check the required fields and their values.' });
+  }
+  return res.status(500).json({ success: false, message: 'Could not save the college details.' });
+}
+
+function requireCollegeAccess(req, res, next) {
+  if (req.user.user_type === 'super_admin' || String(req.user.college_id) === req.params.id) return next();
+  return res.status(403).json({ success: false, message: 'Not authorized for this college' });
+}
+
 router.use(protect);
 
-// GET all colleges (super_admin only)
-router.get('/', authorize('super_admin'), async (req, res) => {
+router.get('/', authorize('super_admin'), async (req, res, next) => {
   try {
     const colleges = await College.find().sort({ createdAt: -1 });
-    res.json({ success: true, data: colleges });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+    res.json({ success: true, data: colleges, portal_base_domain: baseDomain() });
+  } catch (err) { next(err); }
 });
 
-// POST create college + college admin
 router.post('/', authorize('super_admin'), async (req, res) => {
+  const { name, address, phone, email, adminName, adminEmail, adminPassword, settings } = req.body;
+  const subdomain = normalizeSubdomain(req.body.subdomain);
+  if (!isCollegeSubdomain(subdomain)) return invalidSubdomain(res);
+  const college = new College({ name, subdomain, address, phone, email, settings });
+  const adminUser = new User({
+    college_id: college._id,
+    name: adminName,
+    email: adminEmail,
+    password: adminPassword,
+    user_type: 'college_admin',
+  });
+
   try {
-    const { name, subdomain, address, phone, email, adminName, adminEmail, adminPassword, settings } = req.body;
-
-    // Create college
-    const college = await College.create({ name, subdomain, address, phone, email, settings });
-
-    // Create college admin user
-    const adminUser = await User.create({
-      college_id: college._id,
-      name: adminName,
-      email: adminEmail,
-      password: adminPassword,
-      user_type: 'college_admin',
-    });
-
-    res.status(201).json({ success: true, data: { college, adminUser } });
+    await adminUser.validate();
+    await college.save();
   } catch (err) {
-    if (err.code === 11000) return res.status(400).json({ success: false, message: 'Subdomain or email already exists' });
-    res.status(500).json({ success: false, message: err.message });
+    return respondToWriteError(res, err);
+  }
+
+  try {
+    await adminUser.save();
+    res.status(201).json({
+      success: true,
+      data: { college, adminUser: { _id: adminUser._id, name: adminUser.name, email: adminUser.email } },
+    });
+  } catch (err) {
+    // The production server can use standalone MongoDB. Compensate if the admin write fails.
+    try {
+      if (!await User.exists({ _id: adminUser._id })) await college.deleteOne();
+    } catch (cleanupError) {
+      console.error('College provisioning cleanup failed:', String(college._id), cleanupError.message);
+    }
+    return respondToWriteError(res, err);
   }
 });
 
-// GET single college
-router.get('/:id', authorize('super_admin', 'college_admin'), async (req, res) => {
+router.use('/:id', authorize('super_admin', 'college_admin'), requireCollegeAccess);
+
+router.get('/:id', async (req, res, next) => {
   try {
     const college = await College.findById(req.params.id);
     if (!college) return res.status(404).json({ success: false, message: 'College not found' });
-    res.json({ success: true, data: college });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+    return res.json({ success: true, data: college });
+  } catch (err) { return next(err); }
 });
 
-// PUT update college
-router.put('/:id', authorize('super_admin', 'college_admin'), async (req, res) => {
-  try {
-    const college = await College.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    res.json({ success: true, data: college });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+router.put('/:id', async (req, res) => {
+  const updates = {};
+  for (const field of profileFields) {
+    if (Object.hasOwn(req.body, field)) updates[field] = req.body[field];
   }
+  for (const field of settingFields) {
+    if (Object.hasOwn(req.body.settings || {}, field)) updates['settings.' + field] = req.body.settings[field];
+  }
+  if (req.user.user_type === 'super_admin') {
+    if (typeof req.body.is_active === 'boolean') updates.is_active = req.body.is_active;
+    if (Object.hasOwn(req.body, 'subdomain')) {
+      const subdomain = normalizeSubdomain(req.body.subdomain);
+      if (!isCollegeSubdomain(subdomain)) return invalidSubdomain(res);
+      updates.subdomain = subdomain;
+    }
+  } else if (Object.hasOwn(req.body, 'subdomain') || Object.hasOwn(req.body, 'is_active')) {
+    return res.status(403).json({ success: false, message: 'Only a super admin can change the portal address or status' });
+  }
+  try {
+    const college = await College.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true, runValidators: true });
+    if (!college) return res.status(404).json({ success: false, message: 'College not found' });
+    return res.json({ success: true, data: college });
+  } catch (err) { return respondToWriteError(res, err); }
 });
 
-// GET college users
-router.get('/:id/users', authorize('super_admin', 'college_admin'), async (req, res) => {
+router.get('/:id/users', async (req, res, next) => {
   try {
-    const users = await User.find({ college_id: req.params.id }).select('-password');
+    const users = await User.find({ college_id: req.params.id }).select('-password -password_reset_token -password_reset_expires');
     res.json({ success: true, data: users });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+  } catch (err) { next(err); }
 });
 
-// POST create user within college
-router.post('/:id/users', authorize('super_admin', 'college_admin'), async (req, res) => {
+router.post('/:id/users', async (req, res) => {
   try {
     const { name, email, password, phone, user_type } = req.body;
+    if (!collegeRoles.has(user_type)) {
+      return res.status(400).json({ success: false, message: 'Choose a college user role' });
+    }
+    if (!await College.exists({ _id: req.params.id })) {
+      return res.status(404).json({ success: false, message: 'College not found' });
+    }
     const user = await User.create({ college_id: req.params.id, name, email, password, phone, user_type });
-    res.status(201).json({ success: true, data: user });
-  } catch (err) {
-    if (err.code === 11000) return res.status(400).json({ success: false, message: 'Email already exists' });
-    res.status(500).json({ success: false, message: err.message });
-  }
+    return res.status(201).json({
+      success: true,
+      data: { _id: user._id, name: user.name, email: user.email, phone: user.phone, user_type: user.user_type },
+    });
+  } catch (err) { return respondToWriteError(res, err); }
 });
 
 module.exports = router;

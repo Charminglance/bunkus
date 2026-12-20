@@ -1,18 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { Room, Bed, RoomType, Hostel, Floor } = require('../models/Infrastructure');
+const { Room, Bed, RoomType, Hostel, Block, Floor } = require('../models/Infrastructure');
 const { Student } = require('../models/Student');
-const { protect, authorize, tenantGuard } = require('../middleware/auth');
+const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 
 router.use(protect, tenantGuard);
 
 // Attach the list of current student occupants to each room.
-const attachOccupants = async (rooms) => {
+const attachOccupants = async (rooms, scope) => {
   const list = Array.isArray(rooms) ? rooms : [rooms];
   const roomIds = list.map(r => r._id);
   if (!roomIds.length) return [];
 
-  const students = await Student.find({ room_id: { $in: roomIds }, is_active: true })
+  const students = await Student.find({ room_id: { $in: roomIds }, is_active: true, ...scope })
     .populate('user_id', 'name email phone')
     .populate('bed_id', 'bed_label')
     .select('reg_no course department year user_id room_id bed_id');
@@ -55,7 +55,7 @@ router.get('/', async (req, res) => {
     // Students only need room availability; do not expose other students' contact details.
     const withOccupants = req.user.user_type === 'student'
       ? rooms.map(r => ({ ...(r.toObject ? r.toObject() : r), occupants: [] }))
-      : await attachOccupants(rooms);
+      : await attachOccupants(rooms, collegeScope(req));
     res.json({ success: true, count: withOccupants.length, data: withOccupants });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -71,10 +71,10 @@ router.get('/:id', async (req, res) => {
     }
     const isStudent = req.user.user_type === 'student';
     const [beds, withOccupants] = await Promise.all([
-      isStudent ? [] : Bed.find({ room_id: req.params.id }),
+      isStudent ? [] : Bed.find({ room_id: req.params.id, college_id: room.college_id }),
       isStudent
         ? Promise.resolve([{ ...(room.toObject ? room.toObject() : room), occupants: [] }])
-        : attachOccupants(room),
+        : attachOccupants(room, { college_id: room.college_id }),
     ]);
     res.json({ success: true, data: { ...withOccupants[0], beds } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -83,17 +83,22 @@ router.get('/:id', async (req, res) => {
 // POST create room
 router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    let college_id = req.body.college_id || req.college_id;
-    if (!college_id && req.body.hostel_id) {
-      const hostel = await Hostel.findById(req.body.hostel_id).select('college_id');
-      college_id = hostel?.college_id;
+    const { hostel_id, block_id, floor_id, room_type_id, room_number, capacity, amenities, status } = req.body;
+    const hostel = await Hostel.findOne({ _id: hostel_id, ...collegeScope(req) }).select('college_id');
+    if (!hostel) return res.status(404).json({ success: false, message: 'Hostel not found' });
+    const college_id = hostel.college_id;
+    const [block, floor, roomType] = await Promise.all([
+      Block.exists({ _id: block_id, hostel_id, college_id }),
+      Floor.findOne({ _id: floor_id, block_id, college_id }).select('floor_no'),
+      room_type_id ? RoomType.exists({ _id: room_type_id, college_id }) : true,
+    ]);
+    if (!block || !floor || !roomType) {
+      return res.status(400).json({ success: false, message: 'The room location and type must belong to this college' });
     }
-    let floor_no = req.body.floor_no;
-    if (req.body.floor_id) {
-      const floor = await Floor.findById(req.body.floor_id).select('floor_no');
-      if (floor) floor_no = floor.floor_no;
-    }
-    const room = await Room.create({ ...req.body, floor_no, college_id });
+    const room = await Room.create({
+      hostel_id, block_id, floor_id, room_type_id, room_number, capacity, amenities, status,
+      floor_no: floor.floor_no, college_id,
+    });
 
     // Auto-create beds based on capacity
     const bedLabels = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -115,18 +120,25 @@ router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req
 // PUT update room
 router.put('/:id', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const room = await Room.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
-    res.json({ success: true, data: room });
+    const filter = { _id: req.params.id, ...collegeScope(req) };
+    const current = await Room.findOne(filter);
+    if (!current) return res.status(404).json({ success: false, message: 'Room not found' });
+    const { room_number, capacity, amenities, status, room_type_id } = req.body;
+    if (room_type_id && !await RoomType.exists({ _id: room_type_id, college_id: current.college_id })) {
+      return res.status(400).json({ success: false, message: 'Choose a room type from this college' });
+    }
+    const room = await Room.findOneAndUpdate(filter, { room_number, capacity, amenities, status, room_type_id }, { new: true, runValidators: true });
+    return res.json({ success: true, data: room });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
 // DELETE room (only if unoccupied)
 router.delete('/:id', authorize('super_admin', 'college_admin'), async (req, res) => {
   try {
-    const room = await Room.findById(req.params.id);
+    const room = await Room.findOne({ _id: req.params.id, ...collegeScope(req) });
     if (!room) return res.status(404).json({ success: false, message: 'Room not found' });
     if (room.occupied > 0) return res.status(400).json({ success: false, message: 'Cannot delete occupied room' });
-    await Bed.deleteMany({ room_id: room._id });
+    await Bed.deleteMany({ room_id: room._id, college_id: room.college_id });
     await room.deleteOne();
     res.json({ success: true, message: 'Room deleted' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
@@ -135,7 +147,7 @@ router.delete('/:id', authorize('super_admin', 'college_admin'), async (req, res
 // GET beds of a room
 router.get('/:id/beds', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const beds = await Bed.find({ room_id: req.params.id });
+    const beds = await Bed.find({ room_id: req.params.id, ...collegeScope(req) });
     res.json({ success: true, data: beds });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });

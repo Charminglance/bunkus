@@ -1,4 +1,5 @@
 process.env.NODE_ENV = 'test';
+process.env.BUNKUS_BASE_DOMAIN = 'bunkus.app';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_secret_key_for_suite';
 process.env.MONGO_URI = process.env.MONGO_URI_TEST || 'mongodb://localhost:27017/hostel_mgmt_test';
 
@@ -473,4 +474,120 @@ test('student cannot pay another student invoice', async () => {
     .post(`/api/fees/invoices/${invoice._id}/create-order`)
     .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
   assert.equal(res.status, 403);
+});
+
+test('college subdomains expose only public branding and bind login to the college', async () => {
+  const apex = await request(app).get('/api/portal').set('Host', 'bunkus.app');
+  assert.equal(apex.status, 200);
+  assert.equal(apex.body.data, null);
+
+  const branding = await request(app).get('/api/portal').set('Host', 'college-a.bunkus.app:443');
+  assert.equal(branding.status, 200);
+  assert.deepEqual(branding.body.data, { name: ctx.collegeA.name, subdomain: 'college-a' });
+  assert.equal(branding.headers['cache-control'], 'no-store');
+
+  for (const hostname of ['unregistered.bunkus.app', 'nested.college-a.bunkus.app', 'api.bunkus.app']) {
+    const response = await request(app).get('/api/portal').set('Host', hostname);
+    assert.equal(response.status, 404);
+    assert.equal(response.body.code, 'COLLEGE_PORTAL_NOT_FOUND');
+  }
+
+  const login = await request(app).post('/api/auth/login').set('Host', 'college-a.bunkus.app')
+    .send({ email: ctx.wardenA.email, password: 'Password@1' });
+  assert.equal(login.status, 200);
+  assert.equal(login.body.user.college_name, ctx.collegeA.name);
+
+  const wrongCollege = await request(app).post('/api/auth/login').set('Host', 'college-b.bunkus.app')
+    .send({ email: ctx.wardenA.email, password: 'Password@1' });
+  assert.equal(wrongCollege.status, 403);
+  assert.equal(wrongCollege.body.token, undefined);
+
+  const wrongSession = await request(app).get('/api/students').set('Host', 'college-b.bunkus.app')
+    .set('Authorization', `Bearer ${login.body.token}`);
+  assert.equal(wrongSession.status, 403);
+
+  const ownStudents = await request(app).get(`/api/students?college_id=${ctx.collegeB._id}`)
+    .set('Host', 'college-a.bunkus.app')
+    .set('Authorization', `Bearer ${login.body.token}`);
+  assert.equal(ownStudents.status, 200);
+  assert.ok(ownStudents.body.data.length > 0);
+  assert.ok(ownStudents.body.data.every(student => String(student.college_id?._id || student.college_id) === String(ctx.collegeA._id)));
+});
+
+test('super admin provisions a college portal and failed provisioning leaves no duplicate college', async () => {
+  const superAdmin = await User.create({ name: 'Portal Operator', email: 'portals@example.test',
+    password: 'Fake-Admin-Password1', user_type: 'super_admin' });
+  await College.init();
+  await User.init();
+  const authorization = `Bearer ${tokenFor(superAdmin)}`;
+  const input = { name: 'MES Demo College', subdomain: ' MES ', adminName: 'Demo College Admin',
+    adminEmail: 'mes-demo@example.test', adminPassword: 'Fake-College-Password1' };
+  const provision = await request(app).post('/api/colleges').set('Host', 'bunkus.app')
+    .set('Authorization', authorization).send(input);
+  assert.equal(provision.status, 201, JSON.stringify(provision.body));
+  assert.equal(provision.body.data.college.subdomain, 'mes');
+  assert.equal(provision.body.data.adminUser.password, undefined);
+  const collegeId = provision.body.data.college._id;
+
+  const publicPortal = await request(app).get('/api/portal').set('Host', 'mes.bunkus.app');
+  assert.deepEqual(publicPortal.body.data, { name: input.name, subdomain: 'mes' });
+  const collegeAdmin = await request(app).post('/api/auth/login').set('Host', 'mes.bunkus.app')
+    .send({ email: input.adminEmail, password: input.adminPassword });
+  assert.equal(collegeAdmin.status, 200);
+
+  for (const subdomain of ['www', 'two.labels', '-mes', 'mes-', 'xn--mes', 'x'.repeat(64)]) {
+    const rejected = await request(app).post('/api/colleges').set('Authorization', authorization)
+      .send({ ...input, subdomain });
+    assert.equal(rejected.status, 400);
+  }
+  const duplicate = await request(app).post('/api/colleges').set('Authorization', authorization)
+    .send({ ...input, adminEmail: 'unique-admin@example.test' });
+  assert.equal(duplicate.status, 409);
+  const adminConflict = await request(app).post('/api/colleges').set('Authorization', authorization)
+    .send({ ...input, subdomain: 'duplicate-admin' });
+  assert.equal(adminConflict.status, 409);
+  assert.equal(await College.exists({ subdomain: 'duplicate-admin' }), null);
+
+  const otherCollege = await request(app).get(`/api/colleges/${ctx.collegeA._id}/users`)
+    .set('Host', 'mes.bunkus.app').set('Authorization', `Bearer ${collegeAdmin.body.token}`);
+  assert.equal(otherCollege.status, 403);
+
+  const operatorOnCollege = await request(app).get('/api/colleges').set('Host', 'mes.bunkus.app')
+    .set('Authorization', authorization);
+  assert.equal(operatorOnCollege.status, 403);
+
+  const deactivate = await request(app).put(`/api/colleges/${collegeId}`).set('Authorization', authorization)
+    .send({ is_active: false });
+  assert.equal(deactivate.status, 200);
+  assert.equal((await request(app).get('/api/portal').set('Host', 'mes.bunkus.app')).status, 404);
+  const disabledAccount = await request(app).post('/api/auth/login').set('Host', 'bunkus.app')
+    .send({ email: input.adminEmail, password: input.adminPassword });
+  assert.equal(disabledAccount.status, 403);
+});
+
+test('college staff can manage their own residence data while other colleges stay out of scope', async () => {
+  const home = 'college-b.bunkus.app';
+  const authorization = `Bearer ${tokenFor(ctx.wardenB)}`;
+  const otherHostel = await request(app).get(`/api/hostels/${ctx.hostel._id}`).set('Host', home)
+    .set('Authorization', authorization);
+  assert.equal(otherHostel.status, 404);
+
+  const otherRoom = await request(app).put(`/api/rooms/${ctx.room._id}`).set('Host', home)
+    .set('Authorization', authorization).send({ status: 'maintenance' });
+  assert.equal(otherRoom.status, 404);
+
+  const campus = await request(app).post('/api/campuses').set('Host', home)
+    .set('Authorization', authorization).send({ name: 'College B campus' });
+  assert.equal(campus.status, 201);
+  assert.equal(campus.body.data.college_id, String(ctx.collegeB._id));
+
+  const otherStudent = await request(app).post(`/api/students/${ctx.studentComplete._id}/allocate`)
+    .set('Host', home).set('Authorization', authorization)
+    .send({ hostel_id: ctx.hostel._id, room_id: ctx.room._id });
+  assert.equal(otherStudent.status, 404);
+
+  const otherRoomReference = await request(app).post(`/api/students/${ctx.studentB._id}/allocate`)
+    .set('Host', home).set('Authorization', authorization)
+    .send({ hostel_id: ctx.hostel._id, room_id: ctx.room._id });
+  assert.equal(otherRoomReference.status, 400);
 });

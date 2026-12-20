@@ -3,6 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
+const { canAccessCollegePortal } = require('../utils/collegePortal');
 
 // POST /api/auth/login
 router.post('/login', [
@@ -21,6 +22,10 @@ router.post('/login', [
     const isMatch = await user.matchPassword(password);
     if (!isMatch)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+
+    if (!await canAccessCollegePortal(req, user)) {
+      return res.status(403).json({ success: false, message: 'This account cannot access this college portal' });
+    }
 
     user.last_login = new Date();
     await user.save({ validateBeforeSave: false });
@@ -50,7 +55,8 @@ router.post('/login', [
 // GET /api/auth/me
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).populate('college_id', 'name subdomain logo settings');
+    const user = await User.findById(req.user._id).select('-password -password_reset_token -password_reset_expires')
+      .populate('college_id', 'name subdomain logo settings');
     res.json({ success: true, user });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -77,7 +83,8 @@ router.put('/change-password', protect, async (req, res) => {
 router.put('/profile', protect, async (req, res) => {
   try {
     const { name, phone } = req.body;
-    const user = await User.findByIdAndUpdate(req.user._id, { name, phone }, { new: true });
+    const user = await User.findByIdAndUpdate(req.user._id, { name, phone }, { new: true })
+      .select('-password -password_reset_token -password_reset_expires');
     res.json({ success: true, user });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
