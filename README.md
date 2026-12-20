@@ -16,6 +16,13 @@ Live app: http://172.198.141.214
 - Supports multiple colleges in one system, with college-level data isolation.
 - Uses role-based access for super admin, college admin, warden, guard, mess staff, and students.
 
+## Using the Portals
+
+- Sign-in has a light, single-column layout on phones and a campus illustration on larger screens. Decorative motion respects the device's reduced-motion setting.
+- The Notice Board shows each announcement's author, time, and category. Staff can post, pin, and edit notices.
+- Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
+- Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it.
+
 ## Built With
 
 - Frontend: React 18, Vite, Tailwind CSS, React Router, Axios, Recharts.
@@ -186,7 +193,7 @@ After a push, wait about one to two minutes and check the health endpoint. If th
 1. Create a feature branch.
 2. Make focused changes.
 3. Run the backend tests and frontend build.
-4. Update `CHANGELOG.md`.
+4. Update `README.md` and `CHANGELOG.md` for every change.
 5. Open a pull request against `main`.
 
 ## Support

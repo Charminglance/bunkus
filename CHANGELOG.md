@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Documented the updated portal workflows in the README and made README updates part of every project change.
+
 - Simplified the student profile completion bar with a segmented progress meter and removed the animated underline. The sign-in password field preserves typed capitalization when revealed.
 
 - Restyled the Notice Board as an author-led feed, showed the assigned college name after sign-in, and kept room requests and review actions visible without sideways scrolling on narrow screens.
