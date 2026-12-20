@@ -37,7 +37,7 @@ Set `BUNKUS_BASE_DOMAIN=localhost` in `backend/.env` and restart the API. Open `
 
 ### Production portal and certificate renewal
 
-The [MES College of Engineering portal](https://mesce.bunkus.app/login) uses Bunkus's wildcard DNS and the `bunkus-college-portals` certificate. The apex and `www` use their existing certificate. The wildcard certificate currently expires on **March 20, 2027**. It was issued with manual DNS validation, so it needs manual renewal until a DNS renewal integration is configured.
+The [MES College of Engineering portal](https://mes.bunkus.app/login) uses Bunkus's wildcard DNS and the `bunkus-college-portals` certificate. The apex and `www` use their existing certificate. The wildcard certificate currently expires on **March 20, 2027**. It was issued with manual DNS validation, so it needs manual renewal until a DNS renewal integration is configured.
 
 To renew the wildcard on Azure, run:
 

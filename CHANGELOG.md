@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Changed the MES College of Engineering sign-in address to `mes.bunkus.app`.
+
 - Enabled production college subdomains with wildcard DNS and HTTPS. Verified the existing MES portal at `mesce.bunkus.app` and documented wildcard certificate renewal.
 
 - Added college subdomain provisioning and branded sign-in, with college membership checked at login and on protected requests. Documented the wildcard DNS and HTTPS setup and tightened college scoping in residence, student, attendance, and billing workflows.
