@@ -35,7 +35,19 @@ College sign-in checks the account's college against the requested hostname. Sig
 
 Set `BUNKUS_BASE_DOMAIN=localhost` in `backend/.env` and restart the API. Open `http://localhost:5173` for the main sign-in and `http://mes.localhost:5173/login` after creating a local college with the `mes` subdomain. Use a separate local database for test colleges. Vite preserves the browser host on API requests.
 
-### Enable subdomains in production
+### Production portal and certificate renewal
+
+The [MES College of Engineering portal](https://mesce.bunkus.app/login) uses Bunkus's wildcard DNS and the `bunkus-college-portals` certificate. The apex and `www` use their existing certificate. The wildcard certificate currently expires on **March 20, 2027**. It was issued with manual DNS validation, so it needs manual renewal until a DNS renewal integration is configured.
+
+To renew the wildcard on Azure, run:
+
+```bash
+sudo certbot certonly --manual --preferred-challenges dns --cert-name bunkus-college-portals -d '*.bunkus.app'
+```
+
+Publish the requested TXT record at `_acme-challenge.bunkus.app` in Name.com and confirm it resolves before continuing in Certbot. After issuance, run `sudo nginx -t && sudo systemctl reload nginx` and verify the MES sign-in over HTTPS. Remove the TXT record for the completed challenge.
+
+### Recreate subdomain hosting
 
 1. At the authoritative DNS provider, add a wildcard `*` record that points at the same public ingress as `bunkus.app`. Keep the existing apex and any explicit DNS records. This single wildcard is what makes new college URLs work without a separate DNS operation for each college.
 2. Configure HTTPS for `bunkus.app` and `*.bunkus.app`. For a Let's Encrypt wildcard certificate, use DNS-01 and configure renewal. Keep DNS credentials in the renewal environment.
