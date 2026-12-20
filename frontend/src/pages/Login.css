@@ -274,22 +274,6 @@
   .sign-in-preview--leave small { color: #c5d9ef; }
   .sign-in-preview--leave svg { color: #a5e8ce; }
 
-  .sign-in-motion {
-    position: absolute;
-    right: 0.875rem;
-    bottom: 0.875rem;
-    display: grid;
-    width: 2.75rem;
-    height: 2.75rem;
-    place-items: center;
-    border: 1px solid #8aa8d2;
-    border-radius: 50%;
-    color: #f7faff;
-    background: #15294d;
-  }
-
-  .sign-in-motion:hover { background: #294a7d; }
-  .sign-in-motion:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 }
 
 @media (min-width: 860px) and (max-width: 1039px) {
@@ -312,7 +296,6 @@
     animation: campus-step 0.37s ease-in-out infinite alternate;
   }
   .campus-step--other { animation-delay: -0.37s; }
-  .sign-in-visual[data-paused='true'] .sign-in-campus * { animation-play-state: paused; }
 }
 
 @keyframes sign-in-rise {
@@ -346,7 +329,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sign-in-motion { display: none; }
   .campus-walk { transform: translateX(315px); }
   .sign-in-submit .animate-spin { animation: none; }
 }

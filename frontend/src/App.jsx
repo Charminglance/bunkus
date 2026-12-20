@@ -36,7 +36,7 @@ const PageLoader = () => (
   <div className="min-h-screen bg-mesh flex items-center justify-center">
     <div className="flex flex-col items-center gap-3">
       <div className="w-10 h-10 rounded-full border-4 border-primary-300 border-t-primary-600 animate-spin" />
-      <p className="text-sm text-gray-500 font-medium">Loading HostelOS...</p>
+      <p className="text-sm text-gray-500 font-medium">Loading Bunkus...</p>
     </div>
   </div>
 );

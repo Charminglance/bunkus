@@ -1,5 +1,5 @@
 /**
- * HostelOS AI Room Allocation Engine
+ * Bunkus AI Room Allocation Engine
  * Health-aware, preference-aware smart matching for hostel rooms.
  */
 const { Student, StudentMedical } = require('../models/Student');

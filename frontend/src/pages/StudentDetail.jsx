@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { studentAPI, studentDetailAPI, hostelAPI, roomAPI } from '../api';
-import { Modal, StatusBadge, FormField, Spinner } from '../components/common/UI';
+import { Modal, PageHeader, StatusBadge, FormField, Spinner } from '../components/common/UI';
 import { ArrowLeft, BedDouble, QrCode, LogOut, Plus, Trash2, Upload, Edit } from 'lucide-react';
 import DocumentDownload from "../components/common/DocumentDownload";
 import { format } from 'date-fns';
@@ -117,7 +117,8 @@ export default function StudentDetail() {
   };
 
   if (loading) return <div className="flex justify-center py-20"><Spinner /></div>;
-  if (!data) return <div className="text-center py-20 text-gray-400">Student not found</div>;
+  if (!data) return <PageHeader title="Student not found"
+    actions={<button type="button" onClick={() => navigate(-1)} className="btn-secondary"><ArrowLeft size={16} aria-hidden="true" /> Back</button>} />;
 
   const { student, parents=[], emergency=[], docs=[], medical, disciplinary=[], allocation } = data;
   const user = student?.user_id;
@@ -125,27 +126,20 @@ export default function StudentDetail() {
   return (
     <div className="animate-fade-in space-y-5">
       {/* Header */}
-      <div className="flex items-start gap-3 flex-wrap">
-        <button onClick={()=>navigate(-1)} className="btn-secondary py-2 px-3"><ArrowLeft size={16}/></button>
-        <div className="flex items-center gap-4 flex-1 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-xl font-bold flex-shrink-0">{user?.name?.charAt(0)}</div>
-          <div className="min-w-0">
-            <h1 className="text-xl font-display font-bold text-gray-900 truncate">{user?.name}</h1>
-            <div className="flex items-center gap-2 flex-wrap mt-0.5">
-              <span className="badge badge-purple">{student.reg_no}</span>
-              {student.department&&<span className="badge badge-blue">{student.department}</span>}
-              {student.year&&<span className="badge badge-gray">{student.year}</span>}
-              <StatusBadge status={student.is_active?'active':'inactive'}/>
-            </div>
-          </div>
-        </div>
-        {student.is_active&&(
-          <div className="flex gap-2 flex-wrap">
-            <button onClick={()=>setShowAllocate(true)} className="btn-secondary"><BedDouble size={15}/> Allocate</button>
-            <button onClick={()=>setShowCheckout(true)} className="btn-danger"><LogOut size={15}/> Checkout</button>
-          </div>
-        )}
-      </div>
+      <PageHeader title={user?.name || 'Student profile'}
+        subtitle={<span className="flex flex-wrap items-center gap-2">
+          <span className="badge badge-purple">{student.reg_no}</span>
+          {student.department && <span className="badge badge-blue">{student.department}</span>}
+          {student.year && <span className="badge badge-gray">{student.year}</span>}
+          <StatusBadge status={student.is_active ? 'active' : 'inactive'} />
+        </span>}
+        actions={<>
+          <button type="button" onClick={() => navigate(-1)} className="btn-secondary"><ArrowLeft size={16} aria-hidden="true" /> Back</button>
+          {student.is_active && <>
+            <button type="button" onClick={() => setShowAllocate(true)} className="btn-secondary"><BedDouble size={15} aria-hidden="true" /> Allocate</button>
+            <button type="button" onClick={() => setShowCheckout(true)} className="btn-danger"><LogOut size={15} aria-hidden="true" /> Checkout</button>
+          </>}
+        </>} />
 
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">

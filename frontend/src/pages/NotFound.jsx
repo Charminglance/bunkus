@@ -1,22 +1,24 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Home, AlertTriangle } from 'lucide-react';
+import { WorkspaceArtwork } from '../components/common/UI';
 
 export default function NotFound() {
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen bg-mesh flex items-center justify-center p-6">
-      <div className="text-center max-w-md">
-        <div className="w-20 h-20 bg-slate-100 rounded-3xl flex items-center justify-center mx-auto mb-6">
-          <AlertTriangle size={36} className="text-primary-500" />
+    <main className="min-h-svh bg-mesh grid place-items-center p-4 sm:p-6">
+      <div className="workspace-heading w-full max-w-3xl">
+        <div className="workspace-heading-copy">
+          <h1>Page not found</h1>
+          <p className="workspace-heading-detail">The page you're looking for doesn't exist or you don't have access to it.</p>
+          <div className="workspace-heading-actions">
+            <button type="button" onClick={() => navigate('/dashboard')} className="btn-secondary">
+              <Home size={16} aria-hidden="true" /> Go to Dashboard
+            </button>
+          </div>
         </div>
-        <h1 className="font-display text-6xl font-bold text-primary-600 mb-2">404</h1>
-        <h2 className="text-xl font-semibold text-gray-700 mb-3">Page not found</h2>
-        <p className="text-gray-500 mb-8">The page you're looking for doesn't exist or you don't have access to it.</p>
-        <button onClick={() => navigate('/dashboard')} className="btn-primary mx-auto">
-          <Home size={16} /> Go to Dashboard
-        </button>
+        <WorkspaceArtwork icon={AlertTriangle} />
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,9 +1,15 @@
-# HostelOS — Changelog & Status
+# Bunkus — Changelog & Status
 
-> This file is updated after every change. It is compulsory. See `CLAUDE.md`.
+> This file is updated after every change. See `AGENTS.md` for repository instructions.
 
 ## [Unreleased]
 
+- Renamed the GitHub repository to `Charminglance/bunkus` and updated the clone instructions.
+- Renamed the product to Bunkus across the app, browser assets, receipts, payment checkout, notification emails, and project documentation.
+- Extended the dimensional treatment across the portal with workspace-specific artwork, a new navigation rail, and refreshed tables, dialogs, notifications, and QR scanning surfaces.
+- Give the student dashboard a dimensional residence scene, raised shortcuts, and a clearer My Room card. The entrance settles quickly and respects reduced motion.
+- Removed the Claude Code instructions and pointed the repository documentation to `AGENTS.md`.
+- Removed the playback button from the redesigned sign-in scene. The campus still loops and respects reduced motion.
 - Redesigned sign-in with an inset form, a layered campus stage and room and leave previews. Added a related depth detail to the residence dashboard and kept a static reduced-motion layout.
 - Make the room assignment action visible in request reviews and explain when rooms are unavailable.
 - Keep the sign-in campus looping without a pause button. Use a cool animated gradient and soft dot texture behind the form on desktop and mobile. Reduced-motion settings keep both scenes still.

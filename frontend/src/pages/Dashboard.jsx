@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { dashboardAPI, announcementAPI, roomRequestAPI, feesAPI, leaveAPI, hostelAPI, roomAPI, studentAPI } from '../api';
-import { Spinner, StatusBadge } from '../components/common/UI';
+import { Spinner, StatusBadge, WorkspaceArtwork } from '../components/common/UI';
 import { useProfileGate } from '../components/common/ProfileGate';
 import StaffOverview from '../components/dashboard/StaffOverview';
 import './Dashboard.css';
@@ -11,23 +11,34 @@ import { format, formatDistanceToNow } from 'date-fns';
 
 const DashboardCharts = lazy(() => import('../components/dashboard/DashboardCharts'));
 
-function DashboardHeader({ name, children }) {
+function DashboardHeader({ name, children, student = false }) {
   const now = new Date();
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const firstName = name?.trim().replace(/^(?:(?:mrs?|ms|miss|mx|dr|prof|rev)(?:\.\s*|\s+|$))+/i, '').split(/\s+/)[0];
 
   return (
-    <header className="dashboard-hero animate-slide-in">
-      <div className="min-w-0">
-        <time dateTime={format(now, 'yyyy-MM-dd')} className="text-sm font-medium text-slate-600">
+    <header className={student ? 'student-dashboard-hero' : 'workspace-heading'}>
+      <div className={student ? 'min-w-0 student-dashboard-greeting' : 'workspace-heading-copy'}>
+        <time dateTime={format(now, 'yyyy-MM-dd')} className={student ? 'text-sm font-medium' : 'workspace-heading-detail text-sm'}>
           {format(now, 'EEEE, d MMMM yyyy')}
         </time>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 [overflow-wrap:anywhere] sm:text-[2rem]">
           {greeting}{firstName ? ', ' + firstName : ''}
         </h1>
+        {!student && children && <div className="workspace-heading-actions">{children}</div>}
       </div>
-      {children}
+      {student ? children : <WorkspaceArtwork icon={Building2} />}
+      {student && (
+        <div className="student-campus-art" aria-hidden="true">
+          <div className="student-campus-floor" />
+          <div className="student-campus-portal" />
+          <div className="student-campus-pass">
+            <img src="/bunkus-mark.png" alt="" width="37" height="37" />
+            <span />
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -65,7 +76,7 @@ function RoomApplicationStatus({ application }) {
   ].filter(Boolean).join(' · ');
 
   return (
-    <div className="rounded-xl border border-indigo-100 bg-indigo-50/80 p-4">
+    <div className="student-room-state">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h4 className="text-sm font-semibold text-slate-900">Room application</h4>
         <StatusBadge status={application.status} />
@@ -127,26 +138,26 @@ function StudentDashboard() {
   const pendingLeaves = leaves.filter(l => l.status === 'pending').length;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <DashboardHeader name={profile?.user_id?.name}>
+    <div className="student-dashboard mx-auto max-w-5xl space-y-5">
+      <DashboardHeader name={profile?.user_id?.name} student>
         {profile && (
-          <Link to="/profile" aria-label="Open my profile" className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:border-primary-200 hover:bg-primary-50 sm:max-w-[45%]">
+          <Link to="/profile" aria-label="Open my profile" className="student-dashboard-profile">
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p className="text-sm font-semibold">{profile.user_id?.name || 'My profile'}</p>
-              <p className="text-xs leading-relaxed text-slate-600">
+              <p className="text-xs leading-relaxed">
                 {[profile.reg_no, profile.department, profile.year].filter(Boolean).join(' · ')}
               </p>
               {profile.hostel_admission_no && profile.hostel_admission_no !== profile.reg_no && (
-                <p className="text-xs leading-relaxed text-slate-600">Hostel admission {profile.hostel_admission_no}</p>
+                <p className="text-xs leading-relaxed">Hostel admission {profile.hostel_admission_no}</p>
               )}
-              {profile.college_id?.name && <p className="text-xs leading-relaxed text-slate-600">{profile.college_id.name}</p>}
+              {profile.college_id?.name && <p className="text-xs leading-relaxed">{profile.college_id.name}</p>}
             </div>
-            <ArrowRight size={16} className="shrink-0 text-primary-700" aria-hidden="true" />
+            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
           </Link>
         )}
       </DashboardHeader>
 
-      <nav aria-label="Student shortcuts" className="grid grid-cols-3 gap-2 sm:gap-4">
+      <nav aria-label="Student shortcuts" className="student-dashboard-shortcuts grid grid-cols-3 gap-2 sm:gap-4">
         <DashboardShortcut to="/fees" label="Fees due" value={`₹${totalDue.toLocaleString('en-IN')}`}
           icon={Wallet} tone={totalDue > 0 ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'} />
         <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves}
@@ -156,10 +167,10 @@ function StudentDashboard() {
       </nav>
 
       {/* My Room card */}
-      <div className="card">
+      <div className="card student-dashboard-panel student-room-panel">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-            <BedDouble size={15} className="text-primary-500" /> My Room
+          <h3 className="student-dashboard-section-title">
+            <BedDouble size={18} aria-hidden="true" /> My Room
           </h3>
           {hasRoom && (
             <button onClick={() => { if (canProceed()) navigate('/rooms/change'); }} className="text-xs text-primary-600 hover:underline">
@@ -170,12 +181,12 @@ function StudentDashboard() {
 
         {!hasRoom && myApp && <RoomApplicationStatus application={myApp} />}
         {!hasRoom && myApp === undefined && (
-          <p role="status" className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+          <p role="status" className="student-room-state text-sm text-slate-700">
             We couldn’t load your room application status. Refresh the page to try again.
           </p>
         )}
         {hasRoom ? (
-          <div className="grid gap-4 rounded-xl border border-indigo-100 bg-indigo-50/80 p-4 sm:grid-cols-[1fr_1fr] sm:items-center">
+          <div className="student-room-state grid gap-4 sm:grid-cols-[1fr_1fr] sm:items-center">
             <div>
               <p className="text-xs font-medium text-indigo-800">{profile.hostel_id?.name || 'Hostel'}</p>
               <p className="mt-1 text-xl font-bold tracking-tight text-slate-950">Room {profile.room_id.room_number ?? 'unavailable'}</p>
@@ -191,10 +202,12 @@ function StudentDashboard() {
         ) : canApply && (
           <div className={myApp ? 'mt-3 space-y-3' : 'space-y-3'}>
             {!myApp && (
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 text-center">
-                <BedDouble size={28} className="mx-auto text-gray-300 mb-2" />
-                <p className="text-sm text-gray-500">No room allocated yet</p>
-                <p className="text-xs text-gray-400">Browse available rooms below and apply</p>
+              <div className="student-room-state student-room-empty">
+                <span className="student-room-icon"><BedDouble size={23} aria-hidden="true" /></span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">No room allocated yet</p>
+                  <p className="mt-1 text-sm text-slate-600">Browse available rooms below and apply</p>
+                </div>
               </div>
             )}
 
@@ -211,7 +224,7 @@ function StudentDashboard() {
                   : (
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-40 overflow-y-auto">
                       {rooms.map(room => (
-                        <div key={room._id} className="border border-green-200 bg-green-50 rounded-xl p-2 text-center text-xs">
+                        <div key={room._id} className="student-room-tile border border-green-200 bg-green-50 rounded-xl p-2 text-center text-xs">
                           <p className="font-bold text-gray-800">#{room.room_number}</p>
                           <p className="text-green-600">{room.capacity - room.occupied} free</p>
                         </div>
@@ -230,10 +243,10 @@ function StudentDashboard() {
 
       {/* Notice Board */}
       {announcements.length > 0 && (
-        <div className="card">
+        <div className="card student-dashboard-panel">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              <Megaphone size={15} className="text-primary-500" /> Notice Board
+            <h3 className="student-dashboard-section-title">
+              <Megaphone size={18} aria-hidden="true" /> Notice Board
             </h3>
             <button onClick={() => navigate('/announcements')} className="text-xs text-primary-600 hover:underline">View all</button>
           </div>
@@ -254,10 +267,10 @@ function StudentDashboard() {
 
       {/* My Leaves */}
       {leaves.length > 0 && (
-        <div className="card">
+        <div className="card student-dashboard-panel">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              <PlaneTakeoff size={15} /> My leave requests
+            <h3 className="student-dashboard-section-title">
+              <PlaneTakeoff size={18} aria-hidden="true" /> My leave requests
             </h3>
             <button onClick={() => navigate('/leave')} className="text-xs text-primary-600 hover:underline">View leave requests</button>
           </div>
@@ -282,10 +295,10 @@ function StudentDashboard() {
 
       {/* Pending fees */}
       {invoices.length > 0 && (
-        <div className="card">
+        <div className="card student-dashboard-panel">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-              <Wallet size={15} /> Pending Fees
+            <h3 className="student-dashboard-section-title">
+              <Wallet size={18} aria-hidden="true" /> Pending Fees
             </h3>
             <button onClick={() => navigate('/fees')} className="text-xs text-primary-600 hover:underline">Pay fees</button>
           </div>

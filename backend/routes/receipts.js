@@ -158,7 +158,7 @@ router.get('/receipt/:invoiceId', async (req, res) => {
     <div class="sig-box"><div class="sig-line">Warden</div></div>
   </div>
 
-  <p style="text-align:center;margin-top:20px;font-size:10px;color:#999">Generated on ${new Date().toLocaleString('en-IN')} by HostelOS</p>
+  <p style="text-align:center;margin-top:20px;font-size:10px;color:#999">Generated on ${new Date().toLocaleString('en-IN')} by Bunkus</p>
 
   <div class="no-print" style="text-align:center;margin-top:20px">
     <button onclick="window.print()" style="background:#7c3aed;color:#fff;padding:10px 24px;border:none;border-radius:8px;font-size:14px;cursor:pointer">Print or save as PDF</button>

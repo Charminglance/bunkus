@@ -2,15 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
-import { ArrowRight, BedDouble, Eye, EyeOff, Lock, Mail, Pause, PlaneTakeoff, Play } from 'lucide-react';
+import { ArrowRight, BedDouble, Eye, EyeOff, Lock, Mail, PlaneTakeoff } from 'lucide-react';
 import SignInCampus from '../components/common/SignInCampus';
 import './Login.css';
 
 function SignInVisual() {
-  const [motionPaused, setMotionPaused] = useState(false);
-
   return (
-    <section className="sign-in-visual" aria-labelledby="sign-in-visual-title" data-paused={motionPaused}>
+    <section className="sign-in-visual" aria-labelledby="sign-in-visual-title">
       <div className="sign-in-visual-copy">
         <h2 id="sign-in-visual-title">Campus living,<br /> better connected.</h2>
         <p>Manage rooms, leave requests and daily hostel operations in one place.</p>
@@ -27,10 +25,6 @@ function SignInVisual() {
           <span><strong>Leave requests</strong><small>Approval status</small></span>
         </div>
       </div>
-      <button type="button" className="sign-in-motion" onClick={() => setMotionPaused(paused => !paused)}
-        aria-label={motionPaused ? 'Play campus animation' : 'Pause campus animation'}>
-        {motionPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-      </button>
     </section>
   );
 }
@@ -58,11 +52,11 @@ export default function Login() {
       <main className="sign-in-shell">
         <div className="sign-in-form-side">
           <div className="sign-in-brand">
-            <img src="/hostelos-mark.png" alt="" width="40" height="40" />
-            <span>HostelOS</span>
+            <img src="/bunkus-mark.png" alt="" width="40" height="40" />
+            <span>Bunkus</span>
           </div>
           <div className="sign-in-form">
-            <h1>Sign in to HostelOS</h1>
+            <h1>Sign in to Bunkus</h1>
             <p>Access your hostel account.</p>
 
             <form onSubmit={handleSubmit} aria-busy={loading}>

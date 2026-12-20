@@ -38,19 +38,19 @@ const notify = async (opts) => {
     // Optional email
     if (opts.email && process.env.SMTP_USER) {
       await transporter.sendMail({
-        from: `"HostelOS" <${process.env.SMTP_USER}>`,
+        from: `"Bunkus" <${process.env.SMTP_USER}>`,
         to: opts.email,
         subject: opts.title,
         html: `
           <div style="font-family:Outfit,Arial,sans-serif;max-width:560px;margin:0 auto">
             <div style="background:linear-gradient(135deg,#7c3aed,#e11d48);padding:20px 24px;border-radius:12px 12px 0 0">
-              <h2 style="color:#fff;margin:0;font-size:18px">HostelOS</h2>
+              <h2 style="color:#fff;margin:0;font-size:18px">Bunkus</h2>
             </div>
             <div style="background:#fafafa;padding:24px;border-radius:0 0 12px 12px;border:1px solid #e5e7eb">
               <p style="font-weight:600;color:#1f2937;font-size:15px">${opts.title}</p>
               <p style="color:#6b7280;font-size:14px;line-height:1.6">${opts.body}</p>
               ${opts.link ? `<a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}${opts.link}" style="display:inline-block;margin-top:16px;background:#7c3aed;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-size:13px">View Details →</a>` : ''}
-              <p style="color:#9ca3af;font-size:12px;margin-top:24px">This is an automated notification from HostelOS.</p>
+              <p style="color:#9ca3af;font-size:12px;margin-top:24px">This is an automated notification from Bunkus.</p>
             </div>
           </div>`,
       }).catch(() => {}); // email failure should not break the flow

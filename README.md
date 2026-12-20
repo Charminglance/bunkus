@@ -1,10 +1,10 @@
-# HostelOS
+# Bunkus
 
-Smart hostel management for colleges and hostels. HostelOS helps staff manage students, rooms, attendance, fees, complaints, visitors, leave, outings, mess, announcements, and reports in one place. Students get a self-service portal for their own profile, room, attendance, fees, and requests.
+Smart hostel management for colleges and hostels. Bunkus helps staff manage students, rooms, attendance, fees, complaints, visitors, leave, outings, mess, announcements, and reports in one place. Students get a self-service portal for their own profile, room, attendance, fees, and requests.
 
 Live app: http://172.198.141.214
 
-## What HostelOS Does
+## What Bunkus Does
 
 - Manages student records, profiles, documents, and college-wise access.
 - Allocates and tracks rooms, beds, hostels, blocks, and floors.
@@ -30,12 +30,12 @@ Live app: http://172.198.141.214
 ## Project Structure
 
 ```text
-HostelOS/
+Repository root/
   backend/        Express API, models, routes, seed scripts, tests
   frontend/       React app built with Vite
   .github/        GitHub Actions deployment workflow
   CHANGELOG.md    Change history and current status
-  CLAUDE.md       Project rules and deployment notes
+  AGENTS.md       Codex project instructions
   README.md       This file
 ```
 
@@ -60,8 +60,8 @@ HostelOS/
 ### 1. Clone the project
 
 ```bash
-git clone https://github.com/Charminglance/hostelos.git
-cd hostelos
+git clone https://github.com/Charminglance/bunkus.git
+cd bunkus
 ```
 
 ### 2. Install dependencies
@@ -191,4 +191,4 @@ After a push, wait about one to two minutes and check the health endpoint. If th
 
 ## Support
 
-For setup or deployment issues, check `CLAUDE.md` and `CHANGELOG.md`. They contain the current project rules, deployment steps, and known notes.
+For project instructions, see `AGENTS.md`. For setup and deployment, use the instructions above and consult `CHANGELOG.md` for known issues.

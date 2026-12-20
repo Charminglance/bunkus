@@ -35,7 +35,7 @@ const ensureLedger = async (college_id, name, type) => {
 
 const seed = async () => {
   await connectDB();
-  console.log(`\n🌱 Seeding HostelOS with MES College LH data (${RESET ? 'RESET' : 'safe'} mode)...\n`);
+  console.log(`\n🌱 Seeding Bunkus with MES College LH data (${RESET ? 'RESET' : 'safe'} mode)...\n`);
 
   if (RESET) {
     console.log('⚠️  --reset given: deleting existing hostel data...');

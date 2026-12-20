@@ -1,12 +1,12 @@
-# HostelOS interface refresh
+# Bunkus interface refresh
 
-The sign-in screen already establishes the identity with its blue gradient and HostelOS mark. Inside the app, most surfaces have the same white background and the same visual weight. The dashboard needs a clearer starting point and quicker ways to act.
+The sign-in screen already establishes the identity with its blue gradient and Bunkus mark. Inside the app, most surfaces have the same white background and the same visual weight. The dashboard needs a clearer starting point and quicker ways to act.
 
 ## References
 
 - Apple gives the page one focal point at a time. Use that idea for a compact dashboard header with the greeting, date and useful account context. [MacBook Air](https://www.apple.com/macbook-air/)
 - Linear gives navigation, work items and status different visual weight. Bring that separation to the sidebar, dashboard shortcuts and operational metrics. [Linear](https://linear.app/homepage)
-- Geist uses neutral surfaces for structure and reserves stronger color for states and actions. Use navy and teal for HostelOS, with amber for work that needs attention. [Geist colors](https://vercel.com/geist/colors)
+- Geist uses neutral surfaces for structure and reserves stronger color for states and actions. Use navy and teal for Bunkus, with amber for work that needs attention. [Geist colors](https://vercel.com/geist/colors)
 - Stripe puts real workflows in the foreground. Use room assignments, fees and attendance as the visual content of the dashboard. [Stripe](https://stripe.com/)
 
 ## First design pass

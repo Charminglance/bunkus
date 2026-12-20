@@ -168,14 +168,14 @@ function StudentScanView() {
   };
 
   return (
-    <div className="space-y-4 max-w-sm mx-auto">
-      <div className="card text-center space-y-4">
-        <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto">
-          <Scan size={28} className="text-primary-600"/>
+    <div className="grid items-start gap-4 max-w-3xl mx-auto md:grid-cols-2">
+      <div className="card scanner-panel text-center space-y-4">
+        <div className="scanner-symbol" aria-hidden="true">
+          <Scan size={32}/>
         </div>
         <div>
           <h3 className="font-semibold text-gray-800">Scan the gate QR</h3>
-          <p className="text-xs text-gray-500 mt-1">Point your camera at the QR code displayed at the gate by security</p>
+          <p className="text-sm text-slate-600 mt-1">Point your camera at the QR code displayed at the gate by security</p>
         </div>
         <div id="student-qr-reader" className="w-full rounded-xl overflow-hidden"/>
         {!cameraActive && !loading && (
@@ -192,15 +192,15 @@ function StudentScanView() {
       </div>
 
       <div className="card space-y-2">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Manual paste (if camera unavailable)</p>
+        <label htmlFor="student-qr-input" className="label">Paste QR content if the camera is unavailable</label>
         <form onSubmit={e=>{ e.preventDefault(); if(qrInput.trim()) { doScan(qrInput.trim()); setQrInput(''); }}} className="flex gap-2">
-          <input className="input flex-1 text-xs" placeholder="Paste QR content here..." value={qrInput} onChange={e=>setQrInput(e.target.value)}/>
+          <input id="student-qr-input" className="input min-w-0 flex-1" placeholder="Paste QR content here..." value={qrInput} onChange={e=>setQrInput(e.target.value)}/>
           <button type="submit" disabled={loading} className="btn-primary py-2 px-3 text-xs">{loading?<Spinner size="sm"/>:'Scan'}</button>
         </form>
       </div>
 
       {result && (
-        <div className={`card border-2 ${result.success?'border-green-300 bg-green-50':'border-red-300 bg-red-50'}`}>
+        <div className={`card border-2 md:col-span-2 ${result.success?'border-green-300 bg-green-50':'border-red-300 bg-red-50'}`}>
           <div className="flex items-center gap-3">
             {result.success?<CheckCircle size={28} className="text-green-500 flex-shrink-0"/>:<XCircle size={28} className="text-red-500 flex-shrink-0"/>}
             <div>
@@ -287,10 +287,10 @@ export default function QRScanner() {
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="QR scanner"/>
+      <PageHeader title="QR scanner" subtitle={isRole('student') ? 'Scan the gate code to record your attendance' : 'Display a gate code or verify a student’s leave pass'} />
       <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {tabs.map(t=>(
-          <button key={t.id} onClick={()=>setTab(t.id)}
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={()=>setTab(t.id)}
             className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
           </button>

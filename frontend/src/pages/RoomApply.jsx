@@ -107,17 +107,13 @@ export default function RoomApply() {
       )}
 
       {/* Application progress */}
-      <div className="flex gap-2 items-center">
-        {[['1','Hostel'], ['2','Room'], ['3','Details']].map(([n, l]) => (
-          <React.Fragment key={n}>
-            <div className={`flex items-center gap-1.5 ${parseInt(n) <= step ? 'text-primary-600' : 'text-gray-300'}`}>
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-all ${parseInt(n) <= step ? 'bg-primary-600 text-white shadow' : 'bg-gray-100 text-gray-400'}`}>{n}</div>
-              <span className="text-sm font-medium hidden sm:block">{l}</span>
-            </div>
-            {n !== '3' && <div className={`flex-1 h-0.5 transition-all ${parseInt(n) < step ? 'bg-primary-400' : 'bg-gray-200'}`} />}
-          </React.Fragment>
+      <ol className="room-application-steps" aria-label="Application progress">
+        {['Hostel', 'Room', 'Details'].map((label, index) => (
+          <li key={label} aria-current={index + 1 === step ? 'step' : undefined} data-complete={index + 1 < step}>
+            <span aria-hidden="true">{index + 1}</span>{label}
+          </li>
         ))}
-      </div>
+      </ol>
 
       {/* Step 1: Hostel */}
       {step === 1 && (

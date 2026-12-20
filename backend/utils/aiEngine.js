@@ -1,5 +1,5 @@
 /**
- * HostelOS Permanent AI Engine
+ * Bunkus Permanent AI Engine
  * 100% rule-based — no external API, no cost, always runs.
  * 
  * Features:

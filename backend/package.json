@@ -1,5 +1,5 @@
 {
-  "name": "hostel-mgmt-backend",
+  "name": "bunkus-backend",
   "version": "1.0.0",
   "description": "Hostel Management System - Backend",
   "main": "server.js",

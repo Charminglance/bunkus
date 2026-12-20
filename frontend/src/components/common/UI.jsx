@@ -9,11 +9,11 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className={`relative w-full ${sizes[size]} bg-white rounded-2xl shadow-2xl animate-slide-in max-h-[90vh] flex flex-col`}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 flex-shrink-0">
-          <h3 className="text-base font-semibold text-gray-800">{title}</h3>
-          <button onClick={onClose} className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors">
-            <X size={16} />
+      <div className={`workspace-dialog relative w-full ${sizes[size]} max-h-[90vh] flex flex-col`}>
+        <div className="workspace-dialog-heading">
+          <h3>{title}</h3>
+          <button type="button" aria-label="Close dialog" onClick={onClose} className="toolbar-control">
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="overflow-y-auto flex-1 px-6 py-4">{children}</div>
@@ -23,18 +23,26 @@ export function Modal({ open, onClose, title, children, size = 'md' }) {
 }
 
 // ── Page Header ───────────────────────────────────────────────────────────────
+export function WorkspaceArtwork({ icon: Icon }) {
+  return (
+    <div className="workspace-art" aria-hidden="true">
+      <span className="workspace-art-plane" />
+      <span className="workspace-art-rear" />
+      <span className="workspace-art-front">{Icon && <Icon size={32} />}</span>
+    </div>
+  );
+}
+
 export function PageHeader({ title, subtitle, actions }) {
   const { pageIcon: Icon } = useOutletContext() ?? {};
   return (
     <header className="workspace-heading">
-      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-        {Icon && <span className="workspace-symbol"><Icon size={22} aria-hidden="true" /></span>}
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[1.75rem]">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm leading-relaxed text-slate-600">{subtitle}</p>}
-        </div>
+      <div className="workspace-heading-copy">
+        <h1>{title}</h1>
+        {subtitle && <p className="workspace-heading-detail">{subtitle}</p>}
+        {actions && <div className="workspace-heading-actions">{actions}</div>}
       </div>
-      {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+      <WorkspaceArtwork icon={Icon} />
     </header>
   );
 }
@@ -75,13 +83,13 @@ export function Table({ columns, data, loading, emptyText = 'No data found' }) {
     </div>
   );
   if (!data.length) return (
-    <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-sm text-slate-600" role="status">
-      <Inbox size={19} className="shrink-0 text-slate-500" aria-hidden="true" />
+    <div className="workspace-empty-row" role="status">
+      <span className="workspace-empty-symbol"><Inbox size={20} aria-hidden="true" /></span>
       {emptyText}
     </div>
   );
   return (
-    <div className="-mx-1 overflow-x-auto rounded-xl">
+    <div className="workspace-table -mx-1 overflow-x-auto rounded-xl">
       <table className="min-w-full">
         <thead>
           <tr>
@@ -156,11 +164,11 @@ export function StatusBadge({ status }) {
 export function EmptyState({ icon: Icon, title, subtitle, action }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
-        <Icon size={24} className="text-primary-500" />
+      <div className="workspace-empty-symbol mb-4">
+        <Icon size={24} aria-hidden="true" />
       </div>
       <h3 className="text-base font-semibold text-gray-700 mb-1">{title}</h3>
-      {subtitle && <p className="text-sm text-gray-400 mb-4">{subtitle}</p>}
+      {subtitle && <p className="text-sm text-slate-600 mb-4">{subtitle}</p>}
       {action}
     </div>
   );

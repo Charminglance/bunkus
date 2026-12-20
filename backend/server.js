@@ -31,4 +31,4 @@ if (rawPort !== undefined && !(portNum > 0)) {
 }
 
 connectDB();
-app.listen(PORT, () => console.log(`🚀 HostelOS running on port ${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Bunkus running on port ${PORT}`));

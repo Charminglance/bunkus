@@ -131,15 +131,6 @@
   [data-workspace='admin'] {
     --workspace-accent: #4d5480; --workspace-tint: #e7ebfa; --workspace-wash: #edf0fb;
   }
-  .workspace-heading {
-    @apply mb-6 flex flex-col justify-between gap-4 border-b px-0 pb-4 pt-2 sm:flex-row sm:items-center;
-    border-color: var(--app-line);
-  }
-  .workspace-symbol {
-    @apply grid size-11 shrink-0 place-items-center rounded-2xl sm:size-12;
-    color: var(--workspace-accent, #3155ae);
-    background: var(--workspace-tint, #e4edff);
-  }
   .workspace-table-row {
     transition: background-color 140ms;
   }
@@ -179,13 +170,6 @@
   .workspace-skeleton {
     background: #e6edf8;
     animation: workspace-load 850ms ease-in-out 3 alternate;
-  }
-  .dashboard-hero {
-    @apply flex flex-col justify-between gap-3 pb-1 pt-2 sm:flex-row sm:items-center sm:gap-5 sm:pb-3 sm:pt-4;
-  }
-  .dashboard-hero a:focus-visible {
-    outline: 2px solid #1d4ed8;
-    outline-offset: 3px;
   }
   .dashboard-shortcut {
     @apply card flex min-w-0 flex-col justify-between gap-3 p-3 text-left sm:p-4;

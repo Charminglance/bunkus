@@ -41,9 +41,9 @@ export default function NotificationPanel() {
       <div className="fixed inset-0 z-40 bg-black/20" onClick={closePanel} />
 
       {/* Panel */}
-      <div className="fixed right-0 top-0 h-full w-full sm:w-96 bg-white shadow-2xl z-50 flex flex-col animate-slide-in border-l border-slate-100">
+      <div className="workspace-notifications fixed right-0 top-0 h-full w-full sm:w-96 z-50 flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0 bg-gradient-to-r from-slate-50 to-teal-50">
+        <div className="workspace-dialog-heading">
           <div className="flex items-center gap-2.5">
             <Bell size={18} className="text-primary-600" />
             <h2 className="font-semibold text-gray-800">Notifications</h2>
@@ -57,8 +57,8 @@ export default function NotificationPanel() {
                 <CheckCheck size={13} /> Mark all read
               </button>
             )}
-            <button onClick={closePanel} className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors">
-              <X size={16} />
+            <button type="button" aria-label="Close notifications" onClick={closePanel} className="toolbar-control">
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         </div>

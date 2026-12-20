@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collegeAPI } from '../../api';
+import './Workspace.css';
 
 const NAV = [
   { to:'/dashboard',     icon:LayoutDashboard,    label:'Dashboard',      roles:['all'] },
@@ -135,16 +136,16 @@ export default function Layout() {
   const sidebarContent = (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-4 py-4 border-b border-[var(--app-line)] flex-shrink-0">
-        <img src="/hostelos-mark.png" alt="" width="36" height="36" className="shrink-0" />
-        <p className="text-base font-bold tracking-tight text-slate-900">HostelOS</p>
+      <div className="app-rail-brand flex items-center gap-2.5 px-4 py-4 border-b border-[var(--app-line)] flex-shrink-0">
+        <img src="/bunkus-mark.png" alt="" width="36" height="36" className="shrink-0" />
+        <p className="text-base font-bold tracking-tight">Bunkus</p>
       </div>
 
       {/* College badge */}
       {user?.college_id && (
-        <div className="mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-lg border border-[var(--app-line)] bg-white px-3 py-2.5">
-          <Building2 size={15} aria-hidden="true" className="shrink-0 text-teal-800" />
-          <p className="truncate text-xs font-semibold text-slate-800">{user.college_id?.name || 'Hostel'}</p>
+        <div className="app-rail-college mx-3 mt-3 flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5">
+          <Building2 size={15} aria-hidden="true" className="shrink-0" />
+          <p className="truncate text-xs font-semibold">{user.college_id?.name || 'Hostel'}</p>
         </div>
       )}
 
@@ -155,7 +156,7 @@ export default function Layout() {
           if (!items.length) return null;
           return (
             <div key={group.theme} className="mt-3 space-y-0.5">
-              <p className="px-3 pb-1 text-[11px] font-semibold text-slate-500">{group.label}</p>
+              <p className="app-rail-group px-3 pb-1 text-[11px] font-semibold">{group.label}</p>
               {items.map(item => (
                 <NavLink key={item.to} to={item.to} end={['/mess','/rooms'].includes(item.to)}
                   onClick={() => setSidebarOpen(false)}
@@ -179,10 +180,10 @@ export default function Layout() {
             {user?.name?.charAt(0)?.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-gray-800 truncate">{user?.name}</p>
+            <p className="text-xs font-semibold truncate">{user?.name}</p>
             <div className="flex items-center gap-1 mt-0.5">
               <span className={`w-1.5 h-1.5 rounded-full ${roleMeta.dot}`} />
-              <span className="text-[10px] text-gray-500">{roleMeta.label}</span>
+              <span className="app-rail-group text-[11px]">{roleMeta.label}</span>
             </div>
           </div>
         </NavLink>
@@ -308,7 +309,7 @@ export default function Layout() {
               <p className="text-xs font-semibold text-amber-900">{completion.percentage}% complete</p>
               <div role="progressbar" aria-label="Profile completion" aria-valuenow={completion.percentage} aria-valuemin={0} aria-valuemax={100}
                 className="mt-1 h-2 overflow-hidden rounded-full bg-amber-200">
-                <div className="h-full rounded-full bg-amber-600 transition-all" style={{ width: `${completion.percentage}%` }} />
+                <div className="h-full rounded-full bg-amber-600 motion-safe:transition-all" style={{ width: `${completion.percentage}%` }} />
               </div>
             </div>
             <button type="button" onClick={() => navigate('/profile')} className="btn-secondary px-3 py-2">

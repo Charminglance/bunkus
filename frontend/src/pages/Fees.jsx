@@ -74,7 +74,7 @@ export default function Fees() {
       await loadRzp();
       new window.Razorpay({
         key: key_id, amount, currency,
-        name: 'HostelOS', description: invoice.description || 'Fee Payment',
+        name: 'Bunkus', description: invoice.description || 'Fee Payment',
         order_id,
         handler: async (resp) => {
           try {
