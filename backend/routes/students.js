@@ -12,7 +12,7 @@ const User = require('../models/User');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { findCollegeAllocationRoom, validRoomPreferences } = require('../utils/collegeRooms');
 const { requireCompleteProfile } = require('../middleware/profile');
-const { getCompletionForStudent } = require('../utils/profileCompletion');
+const { getCompletionForStudent, isStudentEmail } = require('../utils/profileCompletion');
 const upload = require('../middleware/upload');
 
 router.use(protect, tenantGuard);
@@ -184,7 +184,9 @@ router.get('/me/profile', async (req, res) => {
       { path: 'room_id', select: 'room_number floor_no capacity occupied' },
       { path: 'bed_id', select: 'bed_label' },
     ]);
-    res.json({ success: true, data: { ...populated.toObject(), parents, emergency, docs, medical, allocation, completion } });
+    const profile = populated.toObject();
+    if (profile.user_id && !isStudentEmail(profile.user_id.email)) delete profile.user_id.email;
+    res.json({ success: true, data: { ...profile, parents, emergency, docs, medical, allocation, completion } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
@@ -197,10 +199,15 @@ router.put('/me/profile', async (req, res) => {
     for (const field of SELF_EDITABLE_FIELDS) {
       if (req.body[field] !== undefined) updates[field] = req.body[field];
     }
-    if (req.body.name !== undefined || req.body.phone !== undefined) {
+    if (req.body.name !== undefined || req.body.phone !== undefined || req.body.email !== undefined) {
       const userUpdates = {};
       if (req.body.name !== undefined) userUpdates.name = req.body.name;
       if (req.body.phone !== undefined) userUpdates.phone = req.body.phone;
+      if (req.body.email !== undefined) {
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        if (!isStudentEmail(email)) return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+        userUpdates.email = email;
+      }
       await User.findByIdAndUpdate(req.user._id, userUpdates, { runValidators: true });
     }
     if (Object.keys(updates).length) await Student.findByIdAndUpdate(student._id, updates, { runValidators: true });
@@ -208,7 +215,12 @@ router.put('/me/profile', async (req, res) => {
     const fresh = await Student.findById(student._id);
     const completion = await getCompletionForStudent(fresh);
     res.json({ success: true, data: { student: fresh, completion } });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    if (err.code === 11000 && err.keyPattern?.email) {
+      return res.status(409).json({ success: false, message: 'This email is already used by another account.' });
+    }
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 router.post('/me/parents', async (req, res) => {

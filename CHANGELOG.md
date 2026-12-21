@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Added student sign-in by hostel admission number, real email entry in profile completion, and a private MES roster importer that preserves existing accounts.
+
 - Added room-side laundry pickups, worker hostel assignments and actual charges, student issue review, monthly bill line items, and exportable worker payout records.
 
 - Changed the MES College of Engineering sign-in address to `mes.bunkus.app`.

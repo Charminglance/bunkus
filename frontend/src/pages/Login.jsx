@@ -93,10 +93,10 @@ export default function Login() {
                 <p>{portal.college?.name || 'Access your hostel account.'}</p>
                 <form onSubmit={handleSubmit} aria-busy={loading || portal.status === 'loading'}>
                   <div>
-                    <label className="label" htmlFor="login-email">Email address</label>
+                    <label className="label" htmlFor="login-email">Email or admission number</label>
                     <div className="relative">
                       <Mail size={18} className="sign-in-field-icon" aria-hidden="true" />
-                      <input id="login-email" className="input" type="email" autoComplete="username" required placeholder="you@college.edu"
+                      <input id="login-email" className="input" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="Email or admission number"
                         value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
                     </div>
                   </div>

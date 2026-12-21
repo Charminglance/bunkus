@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const userSchema = new mongoose.Schema({
   college_id: { type: mongoose.Schema.Types.ObjectId, ref: 'College' },
   name: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  email: { type: String, required() { return this.user_type !== 'student'; }, lowercase: true, trim: true },
   password: { type: String, required: true, minlength: 6 },
   phone: { type: String, trim: true },
   user_type: {
@@ -19,6 +19,15 @@ const userSchema = new mongoose.Schema({
   password_reset_token: String,
   password_reset_expires: Date,
 }, { timestamps: true });
+
+userSchema.index({ email: 1 }, { unique: true, sparse: true, name: 'email_if_set' });
+
+userSchema.statics.ensureOptionalStudentEmail = async function () {
+  await this.createIndexes();
+  const indexes = await this.collection.indexes();
+  const legacy = indexes.find(index => index.name === 'email_1' && index.unique && index.key.email === 1 && !index.sparse);
+  if (legacy) await this.collection.dropIndex(legacy.name);
+};
 
 // Hash password before save
 userSchema.pre('save', async function (next) {

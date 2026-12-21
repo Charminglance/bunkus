@@ -154,14 +154,14 @@ const seed = async () => {
   }
 
   // ── Seed students from LH bill (skip users that already exist) ───────────────
+  await User.ensureOptionalStudentEmail();
   let createdStudents = 0;
   console.log(`\n📚 Checking ${LH_STUDENTS.length} students from LH Monthly Bill...`);
   for (let i = 0; i < LH_STUDENTS.length; i++) {
     const [admNo, name] = LH_STUDENTS[i];
-    const email = `${admNo.toLowerCase()}@mesce.lh`;
     try {
-      if (await User.findOne({ email })) continue;
-      const u = await User.create({ college_id: college._id, name, email, password: STUDENT_PASSWORD, user_type: 'student', phone: `91000${String(i + 10000).slice(1)}` });
+      if (await Student.exists({ college_id: college._id, $or: [{ reg_no: admNo }, { hostel_admission_no: admNo }] })) continue;
+      const u = await User.create({ college_id: college._id, name, password: STUDENT_PASSWORD, user_type: 'student' });
       const qr = await QRCode.toDataURL(JSON.stringify({ student_id: u._id, reg_no: admNo, college_id: college._id }));
       await Student.create({
         user_id: u._id, college_id: college._id,
@@ -176,7 +176,7 @@ const seed = async () => {
       createdStudents++;
     } catch (e) { /* skip duplicates */ }
   }
-  console.log(`✅ Students ready (${createdStudents} new). Login: MESCEKT18133@mesce.lh / ${STUDENT_PASSWORD}`);
+  console.log(`✅ Students ready (${createdStudents} new). Student sign-in uses the hostel admission number.`);
 
   // ── Fee Ledgers ──────────────────────────────────────────────────────────────
   const ledgers = [
@@ -218,7 +218,6 @@ const seed = async () => {
   console.log(`Mess Admin  → mess@mesce.ac.in          / ${MESS_PASSWORD}`);
   console.log(`Security    → security@mesce.ac.in      / ${GUARD_PASSWORD}`);
   console.log(`Staff       → agnes@mesce.ac.in         / ${STAFF_PASSWORD}`);
-  console.log(`Student     → mescekt18133@mesce.lh     / ${STUDENT_PASSWORD}`);
   console.log('────────────────────────────────────────────────────────────\n');
   console.log('Tip: run with --reset to wipe and rebuild all demo data.\n');
   process.exit(0);

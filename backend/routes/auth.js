@@ -1,21 +1,39 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
+const { isEmail, normalizeEmail } = require('validator');
 const User = require('../models/User');
+const { Student } = require('../models/Student');
 const { protect } = require('../middleware/auth');
 const { canAccessCollegePortal } = require('../utils/collegePortal');
 
 // POST /api/auth/login
-router.post('/login', [
-  body('email').isEmail().normalizeEmail(),
-  body('password').notEmpty()
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ success: false, errors: errors.array() });
-
+router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email }).select('+password');
+    const { password } = req.body;
+    const input = req.body.identifier ?? req.body.email;
+    const identifier = typeof input === 'string' ? input.trim() : '';
+    let user;
+    if (typeof password !== 'string' || !password || identifier.length > 254) {
+      return res.status(400).json({ success: false, message: 'Enter an email or admission number and password.' });
+    }
+    if (isEmail(identifier)) {
+      const email = identifier.toLowerCase();
+      user = await User.findOne({ email }).select('+password');
+      // Keep accepting older normalized addresses, including existing Gmail aliases.
+      const legacy = normalizeEmail(email);
+      if (!user && legacy && legacy !== email) user = await User.findOne({ email: legacy }).select('+password');
+    } else if (/^[a-z0-9-]{2,32}$/i.test(identifier)) {
+      const admission = new RegExp('^' + identifier + '$', 'i');
+      const scope = req.portalCollege ? { college_id: req.portalCollege._id } : {};
+      const matches = await Student.find({ ...scope, is_active: true, hostel_admission_no: admission })
+        .select('user_id college_id').limit(2).lean();
+      if (matches.length === 1) {
+        const student = matches[0];
+        user = await User.findOne({ _id: student.user_id, college_id: student.college_id, user_type: 'student' }).select('+password');
+      } else if (matches.length > 1 && !req.portalCollege) {
+        return res.status(400).json({ success: false, message: 'Use your college’s sign-in page for this admission number.' });
+      }
+    }
     if (!user || !user.is_active)
       return res.status(401).json({ success: false, message: 'Invalid credentials or account disabled' });
 
@@ -40,7 +58,7 @@ router.post('/login', [
       user: {
         _id: user._id,
         name: user.name,
-        email: user.email,
+        email: user.email?.endsWith('@mesce.lh') ? undefined : user.email,
         user_type: user.user_type,
         college_id: collegeId,
         college_name: user.college_id?.name,

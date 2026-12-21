@@ -60,6 +60,7 @@ function StudentProfileSections() {
       setProfile(data);
       setForm({
         name: data.user_id?.name || '',
+        email: data.user_id?.email || '',
         phone: data.user_id?.phone || '',
         course: data.course || '',
         department: data.department || '',
@@ -151,7 +152,9 @@ function StudentProfileSections() {
               <input className="input" value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="Phone number" />
             </FormField>
             <FormField label="Reg No"><input className="input bg-gray-50 text-gray-400" disabled value={profile.reg_no || ''} /></FormField>
-            <FormField label="Email"><input className="input bg-gray-50 text-gray-400" disabled value={profile.user_id?.email || ''} /></FormField>
+            <FormField label="Email address" required>
+              <input className="input" type="email" autoComplete="email" required value={form.email || ''} onChange={e => set('email', e.target.value)} />
+            </FormField>
             <FormField label="Course" required>
               <select className="input" required value={form.course} onChange={e => set('course', e.target.value)}>
                 <option value="">Select Course</option>

@@ -733,3 +733,29 @@ test('laundry claims are college scoped and a resolved return is billed and paid
   assert.equal(receipt.status, 200);
   assert.match(receipt.text, />Laundry<.*>6\.25<\/td>/);
 });
+
+test('admission login is college scoped and a student can add an email for future sign-ins', async () => {
+  const user = await User.create({
+    name: 'Roster Student', password: 'Roster-Test@1', user_type: 'student', college_id: ctx.collegeA._id,
+  });
+  await Student.create({
+    user_id: user._id, college_id: ctx.collegeA._id, reg_no: 'ADMISSION-TEST', hostel_admission_no: 'MESCEKT90001',
+  });
+  const login = (host, identifier) => request(app).post('/api/auth/login').set('Host', host)
+    .send({ identifier, password: 'Roster-Test@1' });
+  assert.equal((await login('college-b.bunkus.app', 'MESCEKT90001')).status, 401);
+  const signedIn = await login('college-a.bunkus.app', ' mescekt90001 ');
+  assert.equal(signedIn.status, 200);
+  assert.equal(signedIn.body.user._id, String(user._id));
+  assert.equal(signedIn.body.user.email, undefined);
+  const authorization = 'Bearer ' + signedIn.body.token;
+  const me = () => request(app).get('/api/students/me/profile').set('Authorization', authorization);
+  const save = email => request(app).put('/api/students/me/profile').set('Authorization', authorization).send({ email });
+  assert.ok((await me()).body.data.completion.missing.some(item => item.key === 'email'));
+  assert.equal((await save('fake@mesce.lh')).status, 400);
+  assert.equal((await save(ctx.userComplete.email)).status, 409);
+  assert.equal((await save('Roster.Student@example.test')).status, 200);
+  assert.ok(!(await me()).body.data.completion.missing.some(item => item.key === 'email'));
+  assert.equal((await login('college-a.bunkus.app', 'roster.student@example.test')).status, 200);
+  assert.equal((await login('college-a.bunkus.app', 'MESCEKT90001')).status, 200);
+});

@@ -19,6 +19,7 @@ Live app: [bunkus.app](https://bunkus.app)
 
 ## Using the Portals
 
+- Students can sign in with their hostel admission number or saved email address. A real email address is required to complete the student profile. Staff sign in with email.
 - Sign-in has a light, single-column layout on phones and a campus illustration on larger screens. The Sign in button is black at every width. Decorative motion respects the device's reduced-motion setting.
 - The Notice Board shows each announcement's author, time, and category. Staff can post, pin, and edit notices.
 - Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
@@ -40,6 +41,12 @@ Bunkus uses one application and database, with college records scoped by `colleg
 From **Colleges → Add College**, choose a short subdomain such as `mes`. Saving creates the college and its initial administrator. The college detail page links to `https://mes.bunkus.app/login`. Subdomains are unique and use letters, numbers, and internal hyphens. Changing the subdomain changes the sign-in link. Deactivating a college makes its portal unavailable and blocks the linked accounts.
 
 College sign-in checks the account's college against the requested hostname. Signed-in API access also checks that match and existing role and record permissions. The main site remains available for existing sign-in links.
+
+### Import a private MES roster
+
+From the `backend` directory, run `node utils/importRoster.js <roster.json> <college-subdomain> "<hostel name>"` for a read-only preview. The JSON array uses `name` and `admission_number`. Use only rows with known admission numbers. The importer adds `MESCEKT` to numeric-only entries and preserves printed prefixes. It keeps matched accounts, passwords, genuine email addresses, and room allocations.
+
+After verifying the target database and deploying admission-number sign-in to that environment, append `--apply <private-credentials.json>` to import. The file must be outside the repository. Give each student their own temporary password through an approved private channel. The import requires MongoDB 5.0 or later when replacing the old email index.
 
 ### Local checks
 
