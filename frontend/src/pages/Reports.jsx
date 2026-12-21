@@ -115,7 +115,7 @@ export default function Reports() {
         {/* Fee collection by method */}
         <div className="card">
           <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><Wallet size={15} className="text-green-500"/> Fee Collection by Method</h3>
-          {feeMethodData.length===0?<p className="text-gray-400 text-center py-10 text-sm">No fee data for period</p>:(
+          {feeMethodData.length===0?<p className="text-slate-600 text-center py-10 text-sm">No fee data for this period</p>:(
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={feeMethodData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>

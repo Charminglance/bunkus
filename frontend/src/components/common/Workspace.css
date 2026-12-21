@@ -225,7 +225,6 @@
 .workspace-canvas :where(.card, .stat-card) {
   box-shadow: 0 1px 2px #17264010, 0 0.7rem 1.65rem -1.3rem #10284f6b;
 }
-.workspace-canvas .input { border-color: #889bb8; }
 .workspace-canvas .input:focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 1px; }
 .workspace-canvas .input[aria-invalid='true'] { border-color: #be123c; }
 .workspace-canvas .workspace-filter[aria-pressed='true'] { border-color: var(--workspace-accent); }

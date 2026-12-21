@@ -183,10 +183,7 @@ export default function Layout() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold truncate">{user?.name}</p>
-            <div className="flex items-center gap-1 mt-0.5">
-              <span className={`w-1.5 h-1.5 rounded-full ${roleMeta.dot}`} />
-              <span className="app-rail-group text-[11px]">{roleMeta.label}</span>
-            </div>
+            <p className="app-rail-group mt-0.5 text-[11px]">{roleMeta.label}</p>
           </div>
         </NavLink>
       </div>

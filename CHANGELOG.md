@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Improved contrast and narrow-screen controls, simplified student dashboard shortcuts and table headings, and replaced Feedback's character stars with labeled icon buttons.
+
 - Simplified the student dashboard profile link with a single divider above the details, replaced blue-filled buttons with near-black controls, and gave Laundry neutral secondary buttons.
 
 - Required college accounts with a configured subdomain to use their own portal instead of the main or www domain.

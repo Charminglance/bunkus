@@ -223,9 +223,9 @@ export default function RoomApply() {
             <p className="text-xs text-gray-400 mt-2">{isChange ? 'The warden will review your change request. You will be notified.' : 'The warden will review and confirm your allocation. You\'ll be notified.'}</p>
           </div>
 
-          <div className="flex gap-3 justify-between pt-2">
-            <button onClick={() => setStep(2)} className="btn-secondary">← Back</button>
-            <button onClick={handleSubmit} disabled={saving} className="btn-primary">
+          <div className="flex flex-wrap gap-3 justify-between pt-2">
+            <button onClick={() => setStep(2)} className="btn-secondary whitespace-nowrap">Back</button>
+            <button onClick={handleSubmit} disabled={saving} className="btn-primary whitespace-nowrap">
               {saving ? <Spinner size="sm" /> : <BedDouble size={15} />} {isChange ? 'Submit Change Request' : 'Submit Application'}
             </button>
           </div>

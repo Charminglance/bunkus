@@ -216,22 +216,24 @@ export default function RoomRequests() {
       />
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200">
+      <div className="flex flex-wrap border-b border-gray-200">
         <button
           onClick={() => { setTab('applications'); setSelected(null); }}
-          className={`py-3 px-2 sm:px-6 font-medium text-sm border-b-2 transition-colors ${
-            tab === 'applications' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+          aria-pressed={tab === 'applications'}
+          className={`inline-flex items-center gap-2 whitespace-nowrap py-3 px-2 sm:px-6 font-medium text-sm border-b-2 transition-colors ${
+            tab === 'applications' ? 'border-primary text-primary' : 'border-transparent text-slate-700 hover:text-slate-900'
           }`}
         >
-          Room Applications {pendingApps > 0 && <span className="ml-2 bg-red-100 text-red-600 px-2 py-0.5 rounded-full text-xs">{pendingApps}</span>}
+          Applications {pendingApps > 0 && <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-xs">{pendingApps}</span>}
         </button>
         <button
           onClick={() => { setTab('changes'); setSelected(null); }}
-          className={`py-3 px-2 sm:px-6 font-medium text-sm border-b-2 transition-colors ${
-            tab === 'changes' ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700'
+          aria-pressed={tab === 'changes'}
+          className={`inline-flex items-center gap-2 whitespace-nowrap py-3 px-2 sm:px-6 font-medium text-sm border-b-2 transition-colors ${
+            tab === 'changes' ? 'border-primary text-primary' : 'border-transparent text-slate-700 hover:text-slate-900'
           }`}
         >
-          Room Change Requests {pendingChanges > 0 && <span className="ml-2 bg-red-100 text-red-600 px-2 py-0.5 rounded-full text-xs">{pendingChanges}</span>}
+          Room changes {pendingChanges > 0 && <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-xs">{pendingChanges}</span>}
         </button>
       </div>
 
@@ -241,7 +243,7 @@ export default function RoomRequests() {
           aria-label="Filter by status"
           value={statusFilter}
           onChange={e => setStatusFilter(e.target.value)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+          className="input w-auto"
         >
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>

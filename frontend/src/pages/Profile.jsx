@@ -15,12 +15,12 @@ function CompletionCard({ completion }) {
     <div className={`card border-2 ${done ? 'border-green-200 bg-green-50/50' : 'border-amber-200 bg-amber-50/50'}`}>
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-semibold text-gray-800">Profile Completion</h3>
-        <span className={`text-sm font-bold ${done ? 'text-green-600' : 'text-amber-600'}`}>{completion.percentage}%</span>
+        <span className={`text-sm font-bold ${done ? 'text-green-800' : 'text-amber-800'}`}>{completion.percentage}%</span>
       </div>
       <div className="h-2.5 bg-white rounded-full overflow-hidden border border-gray-100">
         <div
-          className={`h-full rounded-full transition-all ${done ? 'bg-green-500' : 'bg-amber-500'}`}
-          style={{ width: `${completion.percentage}%` }}
+          className={`h-full w-full origin-left rounded-full ${done ? 'bg-green-500' : 'bg-amber-500'}`}
+          style={{ transform: `scaleX(${completion.percentage / 100})` }}
         />
       </div>
       <p className="text-xs text-gray-500 mt-2">
@@ -211,7 +211,7 @@ function StudentProfileSections() {
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><Users size={15} /> Parent / Guardian</h3>
         {(profile.parents || []).map(p => (
           <div key={p._id} className="bg-slate-50 rounded-xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            <div><p className="text-xs text-gray-400">Name</p><p className="font-semibold">{p.name}</p></div>
+            <div><p className="text-xs text-slate-600">Name</p><p className="font-semibold">{p.name}</p></div>
             <div><p className="text-xs text-gray-400">Relation</p><p className="font-semibold capitalize">{p.relation}</p></div>
             <div><p className="text-xs text-gray-400">Phone</p><p className="font-semibold">{p.phone}</p></div>
             <div><p className="text-xs text-gray-400">Email</p><p className="font-semibold truncate">{p.email || 'Not provided'}</p></div>
@@ -240,7 +240,7 @@ function StudentProfileSections() {
         <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><PhoneCall size={15} /> Emergency Contact</h3>
         {(profile.emergency || []).map(c => (
           <div key={c._id} className="bg-red-50 rounded-xl p-3 grid grid-cols-3 gap-2 text-sm">
-            <div><p className="text-xs text-gray-400">Name</p><p className="font-semibold">{c.name}</p></div>
+            <div><p className="text-xs text-slate-600">Name</p><p className="font-semibold">{c.name}</p></div>
             <div><p className="text-xs text-gray-400">Relation</p><p className="font-semibold">{c.relation || 'Not provided'}</p></div>
             <div><p className="text-xs text-gray-400">Phone</p><p className="font-semibold">{c.phone}</p></div>
           </div>

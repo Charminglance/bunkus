@@ -64,7 +64,8 @@ function DisplayQRView({ hostels }) {
         <div className="flex gap-2">
           {['in','out'].map(d=>(
             <button key={d} onClick={()=>setDirection(d)}
-              className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all ${direction===d?(d==='in'?'bg-green-500 text-white shadow':'bg-rose-500 text-white shadow'):'bg-gray-100 text-gray-600'}`}>
+              aria-pressed={direction === d}
+              className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-colors motion-reduce:transition-none ${direction===d?(d==='in'?'bg-green-800 text-white shadow':'bg-rose-500 text-white shadow'):'bg-gray-100 text-gray-600'}`}>
               {d==='in'?'↓ Entry':'↑ Exit'}
             </button>
           ))}

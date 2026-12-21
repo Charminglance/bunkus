@@ -25,6 +25,7 @@ Live app: [bunkus.app](https://bunkus.app)
 - Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
 - Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it.
 - The student dashboard uses a single divider above the student's details and links to **Profile** beside them. Primary buttons and filled selection controls use a near-black background with white labels. Laundry uses neutral outline buttons for secondary actions.
+- Feedback and room requests use shorter controls on narrow screens. Form outlines, scanner controls, and secondary text in Students, Profile, Outings, and Reports use higher-contrast colors.
 
 ### Laundry
 

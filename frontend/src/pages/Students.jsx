@@ -98,7 +98,7 @@ export default function Students() {
         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
           {u?.name?.charAt(0)?.toUpperCase()}
         </div>
-        <div><p className="text-sm font-semibold">{u?.name}</p><p className="text-xs text-gray-400">{row.reg_no}</p></div>
+        <div><p className="text-sm font-semibold">{u?.name}</p><p className="text-xs text-slate-600">{row.reg_no}</p></div>
       </div>
     )},
     { key:'department', label:'Course / Year', render:(d,row)=><div><p className="text-sm">{d||'Not provided'}</p><p className="text-xs text-gray-400">{row.year}</p></div> },

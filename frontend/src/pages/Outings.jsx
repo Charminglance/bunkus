@@ -140,7 +140,7 @@ export default function Outings() {
       {!isRole('student') && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label:'Pending Approval', val:outings.filter(o=>o.status==='pending').length, color:'text-yellow-600 bg-yellow-50' },
+            { label:'Pending Approval', val:outings.filter(o=>o.status==='pending').length, color:'text-amber-900 bg-yellow-50' },
             { label:'Currently Out',    val:outings.filter(o=>o.status==='out').length,     color:'text-blue-600 bg-blue-50' },
             { label:'Returned Today',   val:outings.filter(o=>o.status==='returned').length, color:'text-green-600 bg-green-50' },
             { label:'Late Returns',     val:outings.filter(o=>o.is_late).length,            color:'text-red-600 bg-red-50' },

@@ -15,14 +15,25 @@ const CATEGORIES = [
   { key:'rating_overall',     label:'Overall rating',   comment:null },
 ];
 
+const RATING_VALUES = [1, 2, 3, 4, 5];
+
+function RatingStars({ value }) {
+  return (
+    <span className="inline-flex gap-0.5 text-amber-700" aria-hidden="true">
+      {RATING_VALUES.map(n => <Star key={n} size={14} fill={value >= n ? 'currentColor' : 'none'} />)}
+    </span>
+  );
+}
+
 function StarRating({ value, onChange, name }) {
   const [hover, setHover] = useState(0);
   return (
-    <div className="flex gap-1">
-      {[1,2,3,4,5].map(n=>(
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-labelledby={name + '-label'}>
+      {RATING_VALUES.map(n=>(
         <button key={n} type="button" onClick={()=>onChange(name,n)} onMouseEnter={()=>setHover(n)} onMouseLeave={()=>setHover(0)}
-          className={`text-2xl transition-transform hover:scale-110 ${(hover||value)>=n?'text-yellow-400':'text-gray-200'}`}>
-          ★
+          aria-label={n === 1 ? '1 star' : n + ' stars'} aria-pressed={value === n}
+          className="grid size-11 shrink-0 place-items-center rounded-md text-amber-800 hover:bg-amber-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800">
+          <Star size={20} aria-hidden="true" fill={(hover || value) >= n ? 'currentColor' : 'none'} />
         </button>
       ))}
       {value>0&&<span className="text-xs text-gray-500 ml-1 self-center">{['','Poor','Fair','Good','Very Good','Excellent'][value]}</span>}
@@ -73,16 +84,16 @@ export default function Feedback() {
     <div className="animate-fade-in space-y-5">
       <PageHeader title="Hostel Feedback" subtitle="Rate your hostel experience monthly"/>
 
-      <div className="flex gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
-        {isRole('student')&&<button onClick={() => { if (canProceed()) setTab('submit'); }} className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${tab==='submit'?'btn-selected':'text-gray-600 hover:bg-slate-50'}`}>Submit Feedback</button>}
-        {isRole('student')&&<button onClick={()=>setTab('my')} className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${tab==='my'?'btn-selected':'text-gray-600 hover:bg-slate-50'}`}>My Feedback</button>}
+      <div className="flex flex-wrap gap-1.5 bg-white rounded-2xl p-1.5 border border-slate-100 w-fit">
+        {isRole('student')&&<button aria-pressed={tab === 'submit'} onClick={() => { if (canProceed()) setTab('submit'); }} className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${tab==='submit'?'btn-selected':'text-slate-700 hover:bg-slate-50'}`}>Give feedback</button>}
+        {isRole('student')&&<button aria-pressed={tab === 'my'} onClick={()=>setTab('my')} className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${tab==='my'?'btn-selected':'text-slate-700 hover:bg-slate-50'}`}>My feedback</button>}
         {isRole('warden','college_admin','super_admin')&&<button onClick={()=>setTab('view')} className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${tab==='view'?'btn-selected':'text-gray-600 hover:bg-slate-50'}`}>View Feedback</button>}
       </div>
 
       {tab==='submit'&&(
         <div className="card max-w-2xl">
           <h3 className="font-semibold text-gray-800 mb-1">Monthly Feedback Form</h3>
-          <p className="text-xs text-gray-400 mb-5">Your feedback helps us improve. Ratings are used for quality audits.</p>
+          <p className="text-xs text-slate-600 mb-5">Your feedback helps us improve. Ratings are used for quality audits.</p>
           <form onSubmit={handleSubmit} noValidate={blocked} className="space-y-5">
             <ProfileGateNotice action="feedback" />
             <div className="grid grid-cols-2 gap-3">
@@ -99,8 +110,8 @@ export default function Feedback() {
             </div>
 
             {CATEGORIES.map(cat=>(
-              <div key={cat.key} className="p-4 bg-gray-50 rounded-xl space-y-2">
-                <label className="text-sm font-semibold text-gray-700">{cat.label}</label>
+              <div key={cat.key} className="space-y-2 border-t border-slate-200 pt-3">
+                <p id={cat.key + '-label'} className="text-sm font-semibold text-slate-700">{cat.label}</p>
                 <StarRating value={form[cat.key]} onChange={setRating} name={cat.key}/>
                 {cat.comment && form[cat.key]>0 && form[cat.key]<=3 && (
                   <textarea className="input text-xs" rows={2} placeholder="Tell us what needs improvement..."
@@ -122,7 +133,7 @@ export default function Feedback() {
               <span className="text-sm text-gray-600">Submit anonymously</span>
             </label>
             <button type="submit" disabled={saving} className="btn-primary w-full justify-center">
-              {saving?<Spinner size="sm"/>:<Send size={15}/>} Submit Feedback for {MONTHS[form.month-1]} {form.year}
+              {saving?<Spinner size="sm"/>:<Send size={15} aria-hidden="true"/>} Submit feedback
             </button>
           </form>
         </div>
@@ -138,7 +149,7 @@ export default function Feedback() {
                 {CATEGORIES.map(cat=>(
                   <div key={cat.key} className="text-center">
                     <p className="text-xs text-gray-400 mb-1">{cat.label.split(' ').slice(1).join(' ')}</p>
-                    <p className="text-lg font-bold text-yellow-500">{'★'.repeat(fb[cat.key]||0)}{'☆'.repeat(5-(fb[cat.key]||0))}</p>
+                    <RatingStars value={fb[cat.key] || 0} />
                     <p className="text-xs text-gray-500">{fb[cat.key] ? `${fb[cat.key]}/5` : 'Not rated'}</p>
                   </div>
                 ))}
@@ -167,7 +178,7 @@ export default function Feedback() {
                   <div key={l} className="text-center bg-yellow-50 rounded-xl p-3">
                     <p className="text-2xl font-bold text-yellow-600">{v?.toFixed(1) ?? 'Not rated'}</p>
                     <p className="text-xs text-gray-500 mt-1">{l}</p>
-                    <div className="text-yellow-400 text-sm mt-0.5">{'★'.repeat(Math.round(v||0))}{'☆'.repeat(5-Math.round(v||0))}</div>
+                    <RatingStars value={Math.round(v || 0)} />
                   </div>
                 ))}
               </div>

@@ -47,12 +47,12 @@ function DashboardHeader({ name, children, student = false }) {
 function DashboardShortcut({ to, label, value, icon: Icon, tone, animateCount }) {
   return (
     <Link to={to} className="dashboard-shortcut">
-      <div className="flex items-center justify-between gap-1">
+      {Icon && <div className="flex items-center justify-between gap-1">
         <span className={'grid size-7 shrink-0 place-items-center rounded-md sm:size-8 ' + tone}>
           <Icon size={15} aria-hidden="true" />
         </span>
         <ArrowRight size={14} className="dashboard-shortcut-arrow shrink-0 text-slate-500" aria-hidden="true" />
-      </div>
+      </div>}
       <div>
         <p className="text-xs font-medium leading-tight text-slate-600">{label}</p>
         <p className="mt-1 text-lg font-semibold leading-none tabular-nums text-slate-900 [overflow-wrap:anywhere] sm:text-2xl">
@@ -147,28 +147,25 @@ function StudentDashboard() {
           <Link to="/profile" aria-label="Open my profile" className="student-dashboard-profile">
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p className="text-sm font-semibold">{profile.user_id?.name || 'My profile'}</p>
-              <p className="text-xs leading-relaxed">
-                {[profile.reg_no, profile.department, profile.year].filter(Boolean).join(' · ')}
-              </p>
+              <ul className="flex flex-wrap gap-x-3 text-xs leading-relaxed">
+                {profile.reg_no && <li>{profile.reg_no}</li>}
+                {profile.department && <li>{profile.department}</li>}
+                {profile.year && <li>{profile.year}</li>}
+              </ul>
               {profile.hostel_admission_no && profile.hostel_admission_no !== profile.reg_no && (
                 <p className="text-xs leading-relaxed">Hostel admission {profile.hostel_admission_no}</p>
               )}
               {profile.college_id?.name && <p className="text-xs leading-relaxed">{profile.college_id.name}</p>}
             </div>
-            <span className="student-dashboard-profile-action" aria-hidden="true">
-              Profile <ArrowRight size={14} />
-            </span>
+            <span className="student-dashboard-profile-action" aria-hidden="true">Profile</span>
           </Link>
         )}
       </DashboardHeader>
 
       <nav aria-label="Student shortcuts" className="student-dashboard-shortcuts grid grid-cols-3 gap-2 sm:gap-4">
-        <DashboardShortcut to="/fees" label="Fees due" value={`₹${totalDue.toLocaleString('en-IN')}`}
-          icon={Wallet} tone={totalDue > 0 ? 'bg-amber-100 text-amber-900' : 'bg-teal-100 text-teal-900'} />
-        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves} animateCount
-          icon={PlaneTakeoff} tone="bg-blue-100 text-blue-900" />
-        <DashboardShortcut to="/announcements" label="Recent notices" value={announcements.length} animateCount
-          icon={Megaphone} tone="bg-slate-100 text-slate-800" />
+        <DashboardShortcut to="/fees" label="Fees due" value={`₹${totalDue.toLocaleString('en-IN')}`} />
+        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves} animateCount />
+        <DashboardShortcut to="/announcements" label="Recent notices" value={announcements.length} animateCount />
       </nav>
 
       {/* My Room card */}
