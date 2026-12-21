@@ -12,6 +12,7 @@ Live app: [bunkus.app](https://bunkus.app)
 - Handles fees, invoices, fines, ledgers, receipts, and payment orders.
 - Manages complaints, feedback, leave, outings, room requests, visitors, and announcements.
 - Supports mess attendance and monthly bills.
+- Tracks tagged laundry pickups, actual charges, and worker payouts.
 - Gives staff dashboards and reports.
 - Supports multiple colleges in one system, with college-level data isolation.
 - Uses role-based access for super admin, college admin, warden, guard, mess staff, and students.
@@ -22,6 +23,15 @@ Live app: [bunkus.app](https://bunkus.app)
 - The Notice Board shows each announcement's author, time, and category. Staff can post, pin, and edit notices.
 - Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
 - Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it.
+
+### Laundry
+
+1. Wardens or college admins go to **Laundry → Assign workers** and assign each worker's existing Staff account to a pickup hostel.
+2. Students label their bucket, leave it outside their assigned room, and request a pickup under **Laundry**. They can cancel until a worker confirms pickup.
+3. Workers check the room, student, and bucket tag, then confirm pickup. After returning the bucket they enter the actual charge and can add a note.
+4. Students have 24 hours after the return to report an issue from their laundry history. Wardens resolve issues before the charge or payout can proceed.
+5. Eligible charges appear once on the next newly generated monthly hostel bill, including when the bill for the return month has already been issued. Students can see which bill includes each charge in their laundry history.
+6. Under **Laundry → Payouts**, wardens can filter and export per-worker totals by return month. They pay workers separately and then record the payment reference in Bunkus.
 
 ## College portals
 

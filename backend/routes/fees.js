@@ -53,7 +53,7 @@ router.post('/invoices', authorize('super_admin', 'college_admin', 'warden'), as
     if (req.body.ledger_id && !await AccountsLedger.exists({ _id: req.body.ledger_id, college_id: student.college_id })) {
       return res.status(400).json({ success: false, message: 'Choose a ledger from this college' });
     }
-    const invoice = await Invoice.create({ ...req.body, student_id: student._id, college_id: student.college_id });
+    const invoice = await Invoice.create({ ...req.body, student_id: student._id, college_id: student.college_id, laundry_amount: 0 });
     res.status(201).json({ success: true, data: invoice });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -91,7 +91,7 @@ router.post('/invoices/:id/create-order', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
     }
 
-    const amountToPay = (invoice.amount - invoice.paid_amount) * 100; // paise
+    const amountToPay = Math.round((invoice.amount - invoice.paid_amount) * 100);
     const order = await razorpay.orders.create({
       amount: amountToPay,
       currency: 'INR',

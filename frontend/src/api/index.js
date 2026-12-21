@@ -179,17 +179,19 @@ export const outingAPI = {
 };
 
 // Export helpers - trigger file download
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 export const downloadFile = (url, filename) => {
   const token = localStorage.getItem('token');
   fetch(url, { headers: { Authorization: `Bearer ${token}` } })
     .then(r => r.blob())
-    .then(blob => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
+    .then(blob => downloadBlob(blob, filename));
 };
 
 // Additional attendance API methods
@@ -295,5 +297,19 @@ export const receiptAPI = {
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     window.open(url, '_blank');
+  },
+};
+
+export const laundryAPI = {
+  list: () => api.get('/laundry'),
+  request: (data) => api.post('/laundry', data),
+  change: (id, action, data) => api.put(`/laundry/${id}/${action}`, data),
+  assignments: () => api.get('/laundry/assignments'),
+  assign: (id, hostel_id) => api.put(`/laundry/assignments/${id}`, { hostel_id }),
+  payouts: (period) => api.get('/laundry/payouts', { params: { period } }),
+  recordPayout: (data) => api.post('/laundry/payouts', data),
+  exportPayout: async (period) => {
+    const { data } = await api.get('/laundry/payouts/export', { params: { period }, responseType: 'blob' });
+    downloadBlob(data, `laundry-payouts-${period}.xlsx`);
   },
 };

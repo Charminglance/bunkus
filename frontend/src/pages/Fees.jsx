@@ -173,6 +173,7 @@ export default function Fees() {
     { key:'amount', label:'Amount', render:(v,row)=>(
       <div>
         <p className="font-bold text-gray-800">₹{v?.toLocaleString('en-IN')}</p>
+        {row.laundry_amount > 0 && <p className="text-xs text-slate-600">Includes ₹{row.laundry_amount.toLocaleString('en-IN')} laundry</p>}
         {row.paid_amount>0&&<p className="text-xs text-green-600">Paid: ₹{row.paid_amount?.toLocaleString('en-IN')}</p>}
         {row.paid_amount>0&&row.paid_amount<row.amount&&<p className="text-xs text-orange-600">Due: ₹{(row.amount-row.paid_amount).toLocaleString('en-IN')}</p>}
       </div>

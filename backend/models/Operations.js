@@ -39,6 +39,7 @@ const invoiceSchema = new mongoose.Schema({
   invoice_no: { type: String, unique: true },
   description: { type: String },
   amount: { type: Number, required: true },
+  laundry_amount: { type: Number, default: 0 },
   due_date: { type: Date },
   status: { type: String, enum: ['unpaid', 'paid', 'partial', 'overdue', 'waived'], default: 'unpaid' },
   period: { type: String },  // "June 2024"

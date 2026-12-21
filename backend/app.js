@@ -46,6 +46,7 @@ app.use('/api/aiflags',        require('./routes/aiflags'));
 app.use('/api/dashboard',      require('./routes/dashboard'));
 app.use('/api/notifications',  require('./routes/notifications'));
 app.use('/api/monthly-bill',   require('./routes/monthly-bill'));
+app.use('/api/laundry',        require('./routes/laundry'));
 
 // New feature routes
 app.use('/api/announcements',  require('./routes/announcements'));

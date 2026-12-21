@@ -299,7 +299,7 @@ function BillReport({ hostels }) {
             <table className="min-w-full text-xs">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
-                  {['#','Name','Adm No','Att','HEF','HCE','HEC','HMCH','HGCH','HTC','HRR','HSW','HELC','Total','Status'].map(h=>(
+                  {['#','Name','Adm No','Att','HEF','HCE','HEC','HMCH','HGCH','HTC','HRR','HSW','HELC','Laundry','Total','Status'].map(h=>(
                     <th key={h} className="table-head py-2 px-3 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -311,7 +311,7 @@ function BillReport({ hostels }) {
                     <td className="table-cell font-medium min-w-[150px]">{b.student_id?.user_id?.name}</td>
                     <td className="table-cell font-mono text-gray-500">{b.student_id?.hostel_admission_no||b.student_id?.reg_no}</td>
                     <td className="table-cell text-center font-semibold">{b.attendance}</td>
-                    {[b.HEF_extra_fine,b.HCE_common_expense,b.HEC_establishment,b.HMCH_mess_charge,b.HGCH_guest_charge,b.HTC_telephone,b.HRR_room_rent,b.HSW_staff_wages,b.HELC_electricity].map((v,j)=>(
+                    {[b.HEF_extra_fine,b.HCE_common_expense,b.HEC_establishment,b.HMCH_mess_charge,b.HGCH_guest_charge,b.HTC_telephone,b.HRR_room_rent,b.HSW_staff_wages,b.HELC_electricity,b.laundry_amount || 0].map((v,j)=>(
                       <td key={j} className={`table-cell text-right ${v>0&&j===0?'text-red-600 font-semibold':''}`}>{v}</td>
                     ))}
                     <td className="table-cell text-right font-bold text-primary-700">{b.total?.toLocaleString('en-IN')}</td>
@@ -329,7 +329,7 @@ function BillReport({ hostels }) {
                   <tr className="border-t-2 border-primary-200 bg-primary-50 font-bold text-xs">
                     <td colSpan={3} className="table-cell">TOTAL ({bills.length} students)</td>
                     <td className="table-cell text-center">{bills.reduce((a,b)=>a+b.attendance,0)}</td>
-                    {['HEF_extra_fine','HCE_common_expense','HEC_establishment','HMCH_mess_charge','HGCH_guest_charge','HTC_telephone','HRR_room_rent','HSW_staff_wages','HELC_electricity'].map(f=>(
+                    {['HEF_extra_fine','HCE_common_expense','HEC_establishment','HMCH_mess_charge','HGCH_guest_charge','HTC_telephone','HRR_room_rent','HSW_staff_wages','HELC_electricity','laundry_amount'].map(f=>(
                       <td key={f} className="table-cell text-right">{bills.reduce((a,b)=>a+(b[f]||0),0).toLocaleString('en-IN')}</td>
                     ))}
                     <td className="table-cell text-right text-primary-700">{bills.reduce((a,b)=>a+b.total,0).toLocaleString('en-IN')}</td>

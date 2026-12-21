@@ -30,6 +30,7 @@ const Announcements  = lazy(() => import('./pages/Announcements'));
 const Feedback       = lazy(() => import('./pages/Feedback'));
 const StaffPortal    = lazy(() => import('./pages/StaffPortal'));
 const RoomRequests   = lazy(() => import('./pages/RoomRequests'));
+const Laundry        = lazy(() => import('./pages/Laundry'));
 const NotFound       = lazy(() => import('./pages/NotFound'));
 
 const PageLoader = () => (
@@ -92,6 +93,7 @@ const AppRoutes = () => {
           <Route path="students/:id"    element={<Guard roles={['super_admin','college_admin','warden']}><StudentDetail /></Guard>} />
           <Route path="rooms"           element={<Guard roles={['super_admin','college_admin','warden']}><Rooms /></Guard>} />
           <Route path="room-requests"   element={<Guard roles={['super_admin','college_admin','warden']}><RoomRequests /></Guard>} />
+          <Route path="laundry"         element={<Guard roles={['super_admin','college_admin','warden','staff','student']}><Laundry /></Guard>} />
           {/* Old notification links */}
           <Route path="rooms/applications"    element={<Navigate to="/room-requests" replace />} />
           <Route path="rooms/change-requests" element={<Navigate to="/room-requests?tab=changes" replace />} />

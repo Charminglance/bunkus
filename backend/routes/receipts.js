@@ -114,6 +114,7 @@ router.get('/receipt/:invoiceId', async (req, res) => {
       <tr><td>HRR</td><td>Room Rent</td><td></td><td style="text-align:right">${monthlyBill.HRR_room_rent}</td></tr>
       <tr><td>HSW</td><td>Staff Wages</td><td></td><td style="text-align:right">${monthlyBill.HSW_staff_wages}</td></tr>
       <tr><td>HELC</td><td>Electricity Charges</td><td></td><td style="text-align:right">${monthlyBill.HELC_electricity}</td></tr>
+      ${monthlyBill.laundry_amount > 0 ? `<tr><td></td><td>Laundry</td><td></td><td style="text-align:right">${monthlyBill.laundry_amount.toLocaleString('en-IN')}</td></tr>` : ''}
       <tr class="total-row"><td colspan="3"><strong>TOTAL</strong></td><td style="text-align:right">₹${monthlyBill.total?.toLocaleString('en-IN')}</td></tr>
     </tbody>
   </table>` : `

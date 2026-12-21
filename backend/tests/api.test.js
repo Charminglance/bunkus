@@ -591,3 +591,145 @@ test('college staff can manage their own residence data while other colleges sta
     .send({ hostel_id: ctx.hostel._id, room_id: ctx.room._id });
   assert.equal(otherRoomReference.status, 400);
 });
+
+test('laundry claims are college scoped and a resolved return is billed and paid once', async () => {
+  const { LaundryRequest, LaundryAssignment, LaundryPayout } = require('../models/Laundry');
+  const { MonthlyBill } = require('../models/MonthlyBill');
+  const XLSX = require('xlsx');
+  await Promise.all([LaundryRequest, LaundryAssignment, LaundryPayout, MonthlyBill].map(model => model.createIndexes()));
+
+  const makeWorker = (suffix, college) => User.create({
+    college_id: college._id, name: 'Laundry worker ' + suffix, email: 'laundry-' + suffix + '@test.com',
+    password: 'TestLaundry@1', user_type: 'staff',
+  });
+  const [workerA, workerB, otherCollegeWorker] = await Promise.all([
+    makeWorker('one', ctx.collegeA), makeWorker('two', ctx.collegeA), makeWorker('other', ctx.collegeB),
+  ]);
+  const call = (actor, method, url) => request(app)[method](url).set('Authorization', 'Bearer ' + tokenFor(actor));
+  const laundry = '/api/laundry';
+  const student = ctx.userComplete;
+  const warden = ctx.wardenA;
+
+  const noRoom = await call(ctx.userB, 'post', laundry).send({ bucket_tag: 'RED-17' });
+  assert.equal(noRoom.status, 400);
+  const created = await call(student, 'post', laundry).send({ bucket_tag: ' red-17 ' });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const job = created.body.data;
+  assert.equal(job.bucket_tag, 'RED-17');
+  assert.equal(job.charge_paise, undefined);
+  assert.equal(job.room_number, ctx.room.room_number);
+  assert.equal((await call(student, 'post', laundry).send({ bucket_tag: 'BLUE-17' })).status, 409);
+  assert.equal((await call(otherCollegeWorker, 'get', laundry)).body.data.queue.length, 0);
+  assert.equal((await call(workerA, 'put', laundry + '/' + job._id + '/pick-up')).status, 403);
+  assert.equal((await call(warden, 'put', laundry + '/assignments/' + otherCollegeWorker._id)
+    .send({ hostel_id: String(ctx.hostel._id) })).status, 404);
+  for (const worker of [workerA, workerB]) {
+    const assignment = await call(warden, 'put', laundry + '/assignments/' + worker._id).send({ hostel_id: String(ctx.hostel._id) });
+    assert.equal(assignment.status, 200);
+  }
+  assert.equal((await call(workerA, 'get', laundry)).body.data.queue[0]._id, job._id);
+  const claimPath = laundry + '/' + job._id + '/pick-up';
+  const claims = await Promise.all([call(workerA, 'put', claimPath), call(workerB, 'put', claimPath)]);
+  assert.deepEqual(claims.map(res => res.status).sort(), [200, 409]);
+  const claimant = claims[0].status === 200 ? workerA : workerB;
+  const other = claimant === workerA ? workerB : workerA;
+
+  const returnPath = laundry + '/' + job._id + '/return';
+  assert.equal((await call(student, 'put', laundry + '/' + job._id + '/cancel')).status, 409);
+  assert.equal((await call(other, 'put', returnPath).send({ charge_paise: 725 })).status, 409);
+  assert.equal((await call(claimant, 'put', returnPath).send({ charge_paise: -1 })).status, 400);
+  const returned = await call(claimant, 'put', returnPath).send({ charge_paise: 725, note: 'Returned to room' });
+  assert.equal(returned.status, 200);
+  const period = returned.body.data.returned_period;
+  const [year, month] = period.split('-').map(Number);
+  const payoutPath = laundry + '/payouts?period=' + period;
+  assert.equal((await call(warden, 'get', payoutPath)).body.data.workers.length, 0);
+
+  const disputePath = laundry + '/' + job._id + '/dispute';
+  assert.equal((await call(ctx.userB, 'put', disputePath).send({ reason: 'Wrong bucket' })).status, 409);
+  assert.equal((await call(student, 'put', disputePath).send({ reason: 'One item is missing' })).status, 200);
+  assert.equal((await call(ctx.wardenB, 'get', laundry)).body.data.disputes.length, 0);
+  assert.equal((await call(warden, 'get', laundry)).body.data.disputes[0]._id, job._id);
+  assert.equal((await call(warden, 'get', '/api/monthly-bill/template')).status, 200);
+
+  const billPath = '/api/monthly-bill/generate';
+  const generate = async (billMonth, billYear) => {
+    const result = await call(warden, 'post', billPath).send({ month: billMonth, year: billYear, hostel_id: String(ctx.hostel._id) });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.data.errors, []);
+    return MonthlyBill.findOne({ college_id: ctx.collegeA._id, student_id: ctx.studentComplete._id, month: billMonth, year: billYear }).lean();
+  };
+  const current = await generate(month, year);
+  assert.equal(current.laundry_amount, 0);
+  assert.equal((await call(warden, 'get', payoutPath)).body.data.workers.length, 0);
+
+  const resolved = await call(warden, 'put', laundry + '/' + job._id + '/resolve')
+    .send({ charge_paise: 350, worker_paise: 575, resolution: 'Adjusted for the missing item' });
+  assert.equal(resolved.status, 200);
+  assert.equal((await generate(month, year)).laundry_amount, 0);
+  const next = new Date(year, month, 1);
+  const billed = await generate(next.getMonth() + 1, next.getFullYear());
+  assert.equal(billed.laundry_amount, 3.5);
+  assert.deepEqual(billed.laundry_request_ids.map(String), [job._id]);
+  await generate(next.getMonth() + 1, next.getFullYear());
+  const following = new Date(year, month + 1, 1);
+  assert.equal((await generate(following.getMonth() + 1, following.getFullYear())).laundry_amount, 0);
+  const invoice = await Invoice.findById(billed.invoice_id).lean();
+  assert.equal(invoice.laundry_amount, 3.5);
+  assert.equal(invoice.amount, billed.total);
+  const studentHistory = await call(student, 'get', laundry);
+  assert.equal(studentHistory.body.data.requests[0].billed_on, billed.month_label);
+
+  const report = await call(warden, 'get', payoutPath);
+  const worker = report.body.data.workers[0];
+  assert.equal(worker.worker_id, String(claimant._id));
+  assert.equal(worker.due_paise, 575);
+  const payout = {
+    worker_id: worker.worker_id, period, request_ids: worker.request_ids, amount_paise: worker.due_paise, reference: 'TEST-REF',
+  };
+  assert.equal((await call(warden, 'post', laundry + '/payouts').send({ ...payout, amount_paise: 500 })).status, 409);
+  const payments = await Promise.all([
+    call(warden, 'post', laundry + '/payouts').send(payout),
+    call(warden, 'post', laundry + '/payouts').send(payout),
+  ]);
+  assert.deepEqual(payments.map(res => res.status).sort(), [201, 409]);
+  const paidReport = await call(warden, 'get', payoutPath);
+  assert.equal(paidReport.body.data.workers[0].due_paise, 0);
+  assert.equal(paidReport.body.data.workers[0].paid_paise, 575);
+
+  const exported = await call(warden, 'get', laundry + '/payouts/export?period=' + period).buffer(true)
+    .parse((response, callback) => {
+      const chunks = [];
+      response.on('data', chunk => chunks.push(chunk));
+      response.on('end', () => callback(null, Buffer.concat(chunks)));
+    });
+  assert.equal(exported.status, 200);
+  const workbook = XLSX.read(exported.body);
+  assert.equal(XLSX.utils.sheet_to_json(workbook.Sheets.Payments)[0].Reference, 'TEST-REF');
+
+  const second = await call(student, 'post', laundry).send({ bucket_tag: 'RED-17' });
+  assert.equal(second.status, 201);
+  const secondPath = laundry + '/' + second.body.data._id;
+  assert.equal((await call(claimant, 'put', secondPath + '/pick-up')).status, 200);
+  assert.equal((await call(claimant, 'put', secondPath + '/return').send({ charge_paise: 625 })).status, 200);
+  await LaundryRequest.findByIdAndUpdate(second.body.data._id, { review_until: new Date(Date.now() - 1000) });
+  assert.equal((await call(student, 'put', secondPath + '/dispute').send({ reason: 'Too late' })).status, 409);
+
+  const spreadsheet = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(spreadsheet,
+    XLSX.utils.json_to_sheet([{ admission_no: ctx.studentComplete.reg_no, attendance: 12 }]), 'Attendance');
+  const excelMonth = new Date(year, month + 2, 1);
+  const imported = await call(warden, 'post', '/api/monthly-bill/upload-excel')
+    .field('month', String(excelMonth.getMonth() + 1)).field('year', String(excelMonth.getFullYear()))
+    .attach('file', XLSX.write(spreadsheet, { bookType: 'xlsx', type: 'buffer' }), 'attendance.xlsx');
+  assert.equal(imported.status, 200);
+  assert.deepEqual(imported.body.data.errors, []);
+  const importedBill = await MonthlyBill.findOne({
+    student_id: ctx.studentComplete._id, month: excelMonth.getMonth() + 1, year: excelMonth.getFullYear(),
+  }).lean();
+  assert.equal(importedBill.laundry_amount, 6.25);
+  assert.deepEqual(importedBill.laundry_request_ids.map(String), [second.body.data._id]);
+  const receipt = await call(student, 'get', '/api/receipts/receipt/' + importedBill.invoice_id);
+  assert.equal(receipt.status, 200);
+  assert.match(receipt.text, />Laundry<.*>6\.25<\/td>/);
+});

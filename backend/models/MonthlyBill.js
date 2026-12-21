@@ -59,6 +59,8 @@ const monthlyBillSchema = new mongoose.Schema({
   HSW_staff_wages:     { type: Number, default: 0 },
   HELC_electricity:    { type: Number, default: 0 },
   total:               { type: Number, default: 0 },
+  laundry_amount:      { type: Number, default: 0 },
+  laundry_request_ids: { type: [mongoose.Schema.Types.ObjectId], default: undefined },
 
   // Payment status
   paid:          { type: Boolean, default: false },
@@ -74,6 +76,7 @@ const monthlyBillSchema = new mongoose.Schema({
 // Unique bill per student per month/year
 monthlyBillSchema.index({ student_id: 1, month: 1, year: 1 }, { unique: true });
 monthlyBillSchema.index({ college_id: 1, month: 1, year: 1 });
+monthlyBillSchema.index({ laundry_request_ids: 1 }, { unique: true, sparse: true });
 
 const MonthlyBill = mongoose.model('MonthlyBill', monthlyBillSchema);
 

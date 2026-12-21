@@ -8,7 +8,7 @@ import {
   UtensilsCrossed, Wallet, MessageSquareWarning, UserCheck2,
   BarChart3, Brain, Building2, QrCode, User2, LogOut, Menu, X,
   Bell, ChevronDown, ChefHat, FileText, Megaphone,
-  Star, MapPin, ArrowRight
+  Star, MapPin, ArrowRight, Shirt
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collegeAPI } from '../../api';
@@ -21,6 +21,7 @@ const NAV = [
   { to:'/students',      icon:Users,              label:'Students',       roles:['super_admin','college_admin','warden'] },
   { to:'/rooms',         icon:BedDouble,          label:'Rooms',          roles:['super_admin','college_admin','warden'] },
   { to:'/room-requests',  icon:BedDouble,          label:'Room Requests',  roles:['super_admin','college_admin','warden'] },
+  { to:'/laundry',        icon:Shirt,              label:'Laundry',        roles:['super_admin','college_admin','warden','staff','student'] },
   { to:'/attendance',    icon:CalendarCheck,      label:'Attendance',     roles:['super_admin','college_admin','warden','student','security_guard'] },
   { to:'/leave',         icon:PlaneTakeoff,       label:'Leave',          roles:['super_admin','college_admin','warden','security_guard'] },
   { to:'/my-leave',      icon:PlaneTakeoff,       label:'Leave',          roles:['student'] },
@@ -41,7 +42,7 @@ const NAV = [
 
 const NAV_GROUPS = [
   { label: 'Campus', theme: 'campus', routes: ['/dashboard', '/announcements'] },
-  { label: 'Residence', theme: 'residence', routes: ['/students', '/rooms', '/room-requests', '/profile'] },
+  { label: 'Residence', theme: 'residence', routes: ['/students', '/rooms', '/room-requests', '/laundry', '/profile'] },
   { label: 'Gate & requests', theme: 'gate', routes: ['/attendance', '/qr-scanner', '/leave', '/my-leave', '/outings', '/my-outings', '/visitors', '/staff'] },
   { label: 'Dining', theme: 'dining', routes: ['/mess', '/mess/admin'] },
   { label: 'Finance', theme: 'finance', routes: ['/fees', '/monthly-bill'] },

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Added room-side laundry pickups, worker hostel assignments and actual charges, student issue review, monthly bill line items, and exportable worker payout records.
+
 - Changed the MES College of Engineering sign-in address to `mes.bunkus.app`.
 
 - Enabled production college subdomains with wildcard DNS and HTTPS. Verified the existing MES portal at `mesce.bunkus.app` and documented wildcard certificate renewal.

@@ -8,6 +8,7 @@ const { Invoice, AccountsLedger } = require('../models/Operations');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { notify }            = require('../utils/notify');
 const upload                = require('../middleware/upload');
+const { saveMonthlyBill }   = require('../utils/saveMonthlyBill');
 
 router.use(protect, tenantGuard);
 
@@ -50,6 +51,7 @@ router.post('/generate', authorize('college_admin','super_admin','warden'), asyn
   try {
     const { month, year, hostel_id, override_attendance } = req.body;
     const college_id = req.college_id;
+    if (!college_id) return res.status(400).json({ success:false, message:'Select a college first.' });
 
     if (!month || !year) return res.status(400).json({ success:false, message:'month and year required' });
 
@@ -83,7 +85,7 @@ router.post('/generate', authorize('college_admin','super_admin','warden'), asyn
           attendance = parseInt(override_attendance[student._id.toString()]);
         } else {
           const attRecords = await DailyAttendance.countDocuments({
-            student_id: student._id,
+            college_id, student_id: student._id,
             date: { $gte: startDate, $lte: endDate },
             status: 'present',
           });
@@ -117,40 +119,18 @@ router.post('/generate', authorize('college_admin','super_admin','warden'), asyn
           generated_by: req.user._id,
         };
 
-        // Upsert bill
-        const existing = await MonthlyBill.findOne({ student_id: student._id, month, year });
-        if (existing) {
-          await MonthlyBill.findByIdAndUpdate(existing._id, billData);
-          results.updated++;
-        } else {
-          const bill = await MonthlyBill.create(billData);
-          results.created++;
-
-          // Create Invoice
-          const invoice = await Invoice.create({
-            college_id, student_id: student._id,
-            ledger_id: ledger._id,
-            description: `Hostel bill for ${month_label}`,
-            amount: total,
-            due_date: new Date(year, month-1, tpl.last_date_without_fine),
-            period: month_label,
-            status: 'unpaid',
+        const saved = await saveMonthlyBill(billData, ledger._id, new Date(year, month - 1, tpl.last_date_without_fine));
+        results[saved.result]++;
+        if (saved.invoiceCreated && student.user_id?._id) {
+          await notify({
+            to_user: student.user_id._id,
+            college_id,
+            type: 'invoice_created',
+            title: `Monthly hostel bill for ${month_label}`,
+            body: `Your hostel bill is ₹${saved.bill.total.toLocaleString('en-IN')}. Due by ${tpl.last_date_without_fine}${MONTH_NAMES[month-1].slice(0,3)}.`,
+            link: '/fees',
+            email: student.user_id?.email,
           });
-
-          await MonthlyBill.findByIdAndUpdate(bill._id, { invoice_id: invoice._id });
-
-          // Notify student
-          if (student.user_id?._id) {
-            await notify({
-              to_user:    student.user_id._id,
-              college_id,
-              type:       'invoice_created',
-              title:      `Monthly hostel bill for ${month_label}`,
-              body:       `Your hostel bill for ${month_label} is ₹${total.toLocaleString('en-IN')}. Due by ${tpl.last_date_without_fine}${MONTH_NAMES[month-1].slice(0,3)}.`,
-              link:       '/fees',
-              email:      student.user_id?.email,
-            });
-          }
         }
       } catch(err) {
         results.errors.push({ student: student.reg_no, error: err.message });
@@ -219,33 +199,18 @@ router.post('/upload-excel', authorize('college_admin','super_admin','warden'), 
           total, generated_by: req.user._id,
         };
 
-        const existing = await MonthlyBill.findOne({ student_id: student._id, month: parseInt(month), year: parseInt(year) });
-        if (existing) {
-          await MonthlyBill.findByIdAndUpdate(existing._id, billData);
-          results.updated++;
-        } else {
-          const bill = await MonthlyBill.create(billData);
-
-          const invoice = await Invoice.create({
-            college_id, student_id: student._id, ledger_id: ledger._id,
-            description: `Hostel bill for ${month_label}`,
-            amount: total,
-            due_date: new Date(parseInt(year), parseInt(month)-1, tpl.last_date_without_fine),
-            period: month_label, status: 'unpaid',
+        const saved = await saveMonthlyBill(billData, ledger._id, new Date(year, month - 1, tpl.last_date_without_fine));
+        results[saved.result]++;
+        if (saved.invoiceCreated && student.user_id?._id) {
+          await notify({
+            to_user: student.user_id._id,
+            college_id,
+            type: 'invoice_created',
+            title: `Monthly hostel bill for ${month_label}`,
+            body: `Your hostel bill is ₹${saved.bill.total.toLocaleString('en-IN')}. Due by ${tpl.last_date_without_fine}${MONTH_NAMES[month-1].slice(0,3)}.`,
+            link: '/fees',
+            email: student.user_id?.email,
           });
-
-          await MonthlyBill.findByIdAndUpdate(bill._id, { invoice_id: invoice._id });
-
-          if (student.user_id?._id) {
-            await notify({
-              to_user: student.user_id._id, college_id,
-              type: 'invoice_created',
-              title: `Monthly hostel bill for ${month_label}`,
-              body: `Your hostel bill is ₹${total.toLocaleString('en-IN')}. Due by ${tpl.last_date_without_fine} ${MONTH_NAMES[parseInt(month)-1].slice(0,3)}.`,
-              link: '/fees', email: student.user_id?.email,
-            });
-          }
-          results.created++;
         }
       } catch(err) {
         results.errors.push({ row: row['admission_no'] || row['Admission No'], error: err.message });
@@ -275,6 +240,7 @@ router.get('/report', authorize('college_admin','super_admin','warden'), async (
       total_attendance: bills.reduce((a,b) => a + b.attendance, 0),
       total_amount: bills.reduce((a,b) => a + b.total, 0),
       total_mess: bills.reduce((a,b) => a + b.HMCH_mess_charge, 0),
+      total_laundry: bills.reduce((a,b) => a + (b.laundry_amount || 0), 0),
       total_room_rent: bills.reduce((a,b) => a + b.HRR_room_rent, 0),
       paid_count: bills.filter(b => b.paid).length,
       unpaid_count: bills.filter(b => !b.paid).length,
@@ -313,6 +279,7 @@ router.get('/export', authorize('college_admin','super_admin','warden'), async (
       'HRR':          b.HRR_room_rent,
       'HSW':          b.HSW_staff_wages,
       'HELC':         b.HELC_electricity,
+      'Laundry':      b.laundry_amount || 0,
       'Total':        b.total,
       'Status':       b.paid ? 'PAID' : 'UNPAID',
     }));
@@ -330,6 +297,7 @@ router.get('/export', authorize('college_admin','super_admin','warden'), async (
       'HRR':  bills.reduce((a,b)=>a+b.HRR_room_rent, 0),
       'HSW':  bills.reduce((a,b)=>a+b.HSW_staff_wages, 0),
       'HELC': bills.reduce((a,b)=>a+b.HELC_electricity, 0),
+      'Laundry':bills.reduce((a,b)=>a+(b.laundry_amount || 0), 0),
       'Total':bills.reduce((a,b)=>a+b.total, 0),
       'Status': '',
     };
@@ -337,7 +305,7 @@ router.get('/export', authorize('college_admin','super_admin','warden'), async (
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{ wch:4 },{ wch:30 },{ wch:16 },{ wch:5 },{ wch:8 },{ wch:6 },{ wch:6 },{ wch:8 },{ wch:8 },{ wch:6 },{ wch:8 },{ wch:8 },{ wch:8 },{ wch:10 },{ wch:8 }];
+    ws['!cols'] = [{ wch:4 },{ wch:30 },{ wch:16 },{ wch:5 },{ wch:8 },{ wch:6 },{ wch:6 },{ wch:8 },{ wch:8 },{ wch:6 },{ wch:8 },{ wch:8 },{ wch:8 },{ wch:10 },{ wch:10 },{ wch:8 }];
     XLSX.utils.book_append_sheet(wb, ws, `Bill_${month_label}`);
 
     // Legend sheet
@@ -352,6 +320,7 @@ router.get('/export', authorize('college_admin','super_admin','warden'), async (
       ['HRR',  'Room Rent',                  'Variable'],
       ['HSW',  'Hostel Staff Wages',          'Fixed'],
       ['HELC', 'Hostel Electricity Charges',  'Fixed'],
+      ['Laundry', 'Approved laundry requests', 'Variable'],
     ]);
     XLSX.utils.book_append_sheet(wb, legend, 'Legend');
 
