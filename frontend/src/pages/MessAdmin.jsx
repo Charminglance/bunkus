@@ -170,7 +170,7 @@ export default function MessAdmin() {
           <div className="flex gap-2 flex-wrap">
             {MEALS.map(m => (
               <button key={m} onClick={() => setQrMeal(m)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${qrMeal === m ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${qrMeal === m ? 'btn-selected' : 'bg-gray-100 text-gray-600'}`}>
                 {m}
               </button>
             ))}

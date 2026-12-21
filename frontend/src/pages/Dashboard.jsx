@@ -155,7 +155,9 @@ function StudentDashboard() {
               )}
               {profile.college_id?.name && <p className="text-xs leading-relaxed">{profile.college_id.name}</p>}
             </div>
-            <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+            <span className="student-dashboard-profile-action" aria-hidden="true">
+              Profile <ArrowRight size={14} />
+            </span>
           </Link>
         )}
       </DashboardHeader>

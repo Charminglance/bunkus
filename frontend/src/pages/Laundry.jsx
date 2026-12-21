@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { laundryAPI } from '../api';
 import { EmptyState, FormField, PageHeader, Spinner } from '../components/common/UI';
 import { useAuth } from '../context/AuthContext';
+import './Laundry.css';
 
 const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 const money = paise => amount.format(paise / 100);
@@ -324,7 +325,7 @@ function LaundryWorkspace({ role }) {
   const subtitle = student ? 'Request pickup from your room and track each return.'
     : worker ? 'Collect tagged buckets, then record the actual charge after return.'
     : 'Oversee pickups, resolve issues and track worker payments.';
-  return <div className="mx-auto max-w-6xl space-y-5">
+  return <div className="laundry-page mx-auto max-w-6xl space-y-5">
     <PageHeader title="Laundry" subtitle={subtitle} actions={view === 'Requests' && (
       <button className="btn-secondary" onClick={refresh}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
     )} />

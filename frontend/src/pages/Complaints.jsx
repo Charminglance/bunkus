@@ -244,7 +244,7 @@ export default function Complaints() {
             <div className="flex justify-center gap-3">
               {[1,2,3,4,5].map(n => (
                 <button key={n} onClick={() => handleRate(n)}
-                  className="w-12 h-12 rounded-xl bg-slate-50 hover:bg-primary-600 hover:text-white text-gray-700 text-xl font-bold transition-all">
+                  className="w-12 h-12 rounded-xl bg-slate-50 hover:bg-neutral-900 hover:text-white text-gray-700 text-xl font-bold transition-all">
                   {n}
                 </button>
               ))}

@@ -1,0 +1,19 @@
+.laundry-page .btn-secondary {
+  justify-content: center;
+  min-height: 2.75rem;
+  border-radius: 0.375rem;
+  border-color: #d0d4cd;
+  color: #30382f;
+}
+
+.laundry-page .btn-secondary:hover:enabled {
+  background: #f0f2ed;
+}
+
+.laundry-page .btn-secondary:focus-visible {
+  outline-color: #40644d;
+}
+
+.laundry-page .workspace-heading-actions .btn-secondary:focus-visible {
+  outline-color: #fff;
+}

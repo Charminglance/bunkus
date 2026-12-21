@@ -144,7 +144,7 @@ export default function StudentDetail() {
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {TABS.map(t=>(
-          <button key={t} onClick={()=>setTab(t)} className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${tab===t?'bg-primary-600 text-white shadow':'text-gray-600 hover:bg-slate-50'}`}>{t}</button>
+          <button key={t} onClick={()=>setTab(t)} className={`px-3 py-2 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap transition-all ${tab===t?'btn-selected':'text-gray-600 hover:bg-slate-50'}`}>{t}</button>
         ))}
       </div>
 

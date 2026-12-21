@@ -168,20 +168,29 @@ a.operation-row:hover { background: #edf2ff; color: #213f86; }
 
 .student-dashboard-profile {
   display: flex;
-  width: fit-content;
-  max-width: min(100%, 29rem);
+  width: min(100%, 29rem);
   align-items: center;
-  gap: 0.875rem;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid #7e9ec7;
-  border-radius: 0.875rem;
-  color: #d8e5fc;
-  background: #11264bf5;
-  box-shadow: 0 0.5rem 1rem #0a153953;
+  gap: clamp(0.625rem, 2.6vw, 1.25rem);
+  padding: 0.65rem 0;
+  border-block-start: 1px solid rgb(203 220 248 / 0.35);
+  color: #cbd9ee;
 }
 
-.student-dashboard-profile p:first-child { color: white; }
-.student-dashboard-profile:hover { background: #243e72; }
+.student-dashboard-profile p:first-child { color: #f5f8ff; }
+.student-dashboard-profile-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding-block: 0.25rem;
+  color: #f5f8ff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.student-dashboard-profile:hover .student-dashboard-profile-action {
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
 .student-dashboard-profile:focus-visible { outline: 2px solid #e2edff; outline-offset: 3px; }
 
 .student-campus-art {
@@ -304,7 +313,6 @@ a.operation-row:hover { background: #edf2ff; color: #213f86; }
   .student-dashboard-hero { min-height: 13rem; }
   .student-campus-art { left: 45%; opacity: 0.34; }
   .student-campus-pass { right: 24%; }
-  .student-dashboard-profile { max-width: 100%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
