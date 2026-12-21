@@ -42,7 +42,10 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
 
     if (!await canAccessCollegePortal(req, user)) {
-      return res.status(403).json({ success: false, message: 'This account cannot access this college portal' });
+      const message = req.isPlatformPortal
+        ? 'Sign in at your college’s Bunkus portal.'
+        : 'This account cannot access this college portal';
+      return res.status(403).json({ success: false, message });
     }
 
     user.last_login = new Date();

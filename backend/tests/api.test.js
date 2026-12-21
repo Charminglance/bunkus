@@ -749,6 +749,12 @@ test('admission login is college scoped and a student can add an email for futur
   assert.equal(signedIn.body.user._id, String(user._id));
   assert.equal(signedIn.body.user.email, undefined);
   const authorization = 'Bearer ' + signedIn.body.token;
+  for (const host of ['bunkus.app', 'www.bunkus.app']) {
+    assert.equal((await login(host, 'MESCEKT90001')).status, 403);
+    const existingSession = await request(app).get('/api/students/me/profile')
+      .set('Host', host).set('Authorization', authorization);
+    assert.equal(existingSession.status, 403);
+  }
   const me = () => request(app).get('/api/students/me/profile').set('Authorization', authorization);
   const save = email => request(app).put('/api/students/me/profile').set('Authorization', authorization).send({ email });
   assert.ok((await me()).body.data.completion.missing.some(item => item.key === 'email'));
@@ -757,5 +763,6 @@ test('admission login is college scoped and a student can add an email for futur
   assert.equal((await save('Roster.Student@example.test')).status, 200);
   assert.ok(!(await me()).body.data.completion.missing.some(item => item.key === 'email'));
   assert.equal((await login('college-a.bunkus.app', 'roster.student@example.test')).status, 200);
+  assert.equal((await login('bunkus.app', 'roster.student@example.test')).status, 403);
   assert.equal((await login('college-a.bunkus.app', 'MESCEKT90001')).status, 200);
 });

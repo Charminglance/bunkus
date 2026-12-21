@@ -40,7 +40,7 @@ Bunkus uses one application and database, with college records scoped by `colleg
 
 From **Colleges → Add College**, choose a short subdomain such as `mes`. Saving creates the college and its initial administrator. The college detail page links to `https://mes.bunkus.app/login`. Subdomains are unique and use letters, numbers, and internal hyphens. Changing the subdomain changes the sign-in link. Deactivating a college makes its portal unavailable and blocks the linked accounts.
 
-College sign-in checks the account's college against the requested hostname. Signed-in API access also checks that match and existing role and record permissions. The main site remains available for existing sign-in links.
+College accounts with a configured subdomain use their own portal for sign-in and authenticated requests. The main domain and its `www` address block those college sessions. Super admins continue to use the main site for platform administration.
 
 ### Import a private MES roster
 

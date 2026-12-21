@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Required college accounts with a configured subdomain to use their own portal instead of the main or www domain.
+
 - Added student sign-in by hostel admission number, real email entry in profile completion, and a private MES roster importer that preserves existing accounts.
 
 - Added room-side laundry pickups, worker hostel assignments and actual charges, student issue review, monthly bill line items, and exportable worker payout records.

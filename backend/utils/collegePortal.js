@@ -23,7 +23,8 @@ async function resolveCollegePortal(req, res, next) {
   const domain = baseDomain();
   const hostname = req.get('host')?.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '') || '';
   const suffix = '.' + domain;
-  if (hostname === 'www' + suffix || !hostname.endsWith(suffix)) return next();
+  req.isPlatformPortal = hostname === domain || hostname === 'www' + suffix;
+  if (req.isPlatformPortal || !hostname.endsWith(suffix)) return next();
 
   const subdomain = hostname.slice(0, -suffix.length);
   res.set('Cache-Control', 'no-store');
@@ -46,8 +47,9 @@ async function resolveCollegePortal(req, res, next) {
 async function canAccessCollegePortal(req, user) {
   if (user.user_type === 'super_admin') return !req.portalCollege;
   if (req.portalCollege) return String(user.college_id) === String(req.portalCollege._id);
-  if (!user.college_id) return true;
-  return Boolean(await College.exists({ _id: user.college_id, is_active: { $ne: false } }));
+  if (!user.college_id) return !req.isPlatformPortal;
+  const college = await College.findOne({ _id: user.college_id, is_active: { $ne: false } }).select('subdomain').lean();
+  return Boolean(college && (!req.isPlatformPortal || !college.subdomain));
 }
 
 module.exports = { baseDomain, canAccessCollegePortal, isCollegeSubdomain, normalizeSubdomain, resolveCollegePortal };
