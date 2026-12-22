@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Simplified the sign-in page's install action to a compact text button.
+
 - Follow the device's light or dark appearance in the installed app, browser, and offline screen.
 
 - Made Bunkus installable per college portal with branded app icons, an install action on supported browsers, and a lightweight offline retry page.

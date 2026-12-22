@@ -69,6 +69,27 @@
   text-decoration: underline;
 }
 
+.sign-in-install {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  border-radius: 0.25rem;
+  color: var(--login-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.sign-in-install:hover { color: var(--login-accent); }
+
+.sign-in-install:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 2px;
+}
+
 .sign-in-form form {
   display: grid;
   gap: 1.125rem;

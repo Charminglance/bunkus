@@ -29,7 +29,7 @@ Live app: [bunkus.app](https://bunkus.app)
 
 ### Install Bunkus
 
-Open your college's portal over HTTPS. In Chrome or Edge, use **Install Bunkus** when it appears on the sign-in page or in the account menu. You can also install from the browser menu. On iPhone or iPad, open the portal in Safari and choose **Share → Add to Home Screen**.
+Open your college's portal over HTTPS. In Chrome or Edge, look for **Install Bunkus** below the sign-in form or in the account menu. You can also install from the browser menu. On iPhone or iPad, open the portal in Safari and choose **Share → Add to Home Screen**.
 
 Each installation opens the portal where it was installed. If you open it offline after a connected visit, it shows a retry screen. Sign-in, records and submissions need an internet connection. The service worker does not cache authenticated pages, API responses or uploads.
 

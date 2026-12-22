@@ -123,7 +123,7 @@ export default function Login() {
                     ) : <>Sign in <ArrowRight size={16} aria-hidden="true" /></>}
                   </button>
                 </form>
-                <InstallAppButton className="btn-secondary mt-4 w-fit" />
+                <InstallAppButton className="sign-in-install" />
               </>
             )}
           </div>
