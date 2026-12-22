@@ -4,6 +4,8 @@ const offlinePage = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0d1421" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#0f172a">
   <title>You're offline | Bunkus</title>
   <style>
@@ -31,6 +33,14 @@ const offlinePage = `<!doctype html>
       font-weight: 600;
     }
     a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --paper: #0d1421;
+        --ink: #eef3fb;
+        --button: #344a6c;
+      }
+    }
   </style>
 </head>
 <body>

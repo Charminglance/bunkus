@@ -1,0 +1,183 @@
+/* Shared dark palette for the portal and its Tailwind surfaces. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --app-canvas: #0d1421;
+    --app-rail: #101b2b;
+    --app-surface: #151f30;
+    --app-raised: #202d41;
+    --app-line: #35465e;
+    --app-ink: #eef3fb;
+    --app-muted: #b5c3d6;
+    --app-accent: #a8c6ff;
+    --control-border: #73859f;
+    --button-fill: #344a6c;
+    --button-hover: #435e86;
+    --dark-green: #153a33;
+    --dark-blue: #20375a;
+    --dark-amber: #3d3022;
+    --dark-red: #402731;
+    --dark-violet: #332b4d;
+  }
+
+  :root ::-webkit-scrollbar-track { background: var(--app-canvas); }
+  :root ::-webkit-scrollbar-thumb { background: var(--control-border); }
+
+  :root .app-shell .workspace-canvas {
+    --workspace-wash: var(--app-raised);
+    --workspace-tint: var(--dark-blue);
+    --workspace-accent: var(--app-accent);
+    background: var(--app-canvas);
+  }
+
+  :root :is(.card, .stat-card, .app-toolbar, .workspace-table, .workspace-dialog, .workspace-notifications, .profile-completion) {
+    background: var(--app-surface);
+    color: var(--app-ink);
+    border-color: var(--app-line);
+  }
+
+  :root :is(.bg-white, .bg-gray-50, .bg-slate-50, .bg-slate-50\/40) { background-color: var(--app-surface); }
+  :root :is(.bg-gray-100, .bg-slate-100) { background-color: var(--app-raised); }
+  :root :is(.bg-blue-50, .bg-blue-50\/70, .bg-blue-100, .bg-primary-50, .bg-indigo-100) { background-color: var(--dark-blue); }
+  :root :is(.bg-emerald-50, .bg-green-50, .bg-green-50\/30, .bg-green-50\/50, .bg-green-100, .bg-green-200, .bg-teal-100) {
+    background-color: var(--dark-green);
+  }
+  :root :is(.bg-yellow-50, .bg-yellow-100, .bg-amber-50, .bg-amber-50\/50, .bg-amber-100, .bg-orange-50, .bg-orange-100) {
+    background-color: var(--dark-amber);
+  }
+  :root :is(.bg-red-50, .bg-red-50\/40, .bg-red-100, .bg-red-200, .bg-rose-50, .bg-rose-100) { background-color: var(--dark-red); }
+  :root .bg-violet-100 { background-color: var(--dark-violet); }
+
+  :root :is(.text-gray-700, .text-gray-800, .text-gray-900, .text-slate-700, .text-slate-800, .text-slate-900, .text-slate-950) {
+    color: var(--app-ink);
+  }
+  :root :is(.text-gray-200, .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600, .text-slate-400, .text-slate-500, .text-slate-600) {
+    color: var(--app-muted);
+  }
+  :root :is(.text-primary, .text-primary-500, .text-primary-600, .text-primary-700, .text-blue-600, .text-blue-700,
+      .text-blue-800, .text-blue-900, .text-indigo-700, .text-indigo-800, .text-indigo-900) { color: var(--app-accent); }
+  :root :is(.text-emerald-800, .text-green-400, .text-green-500, .text-green-600, .text-green-700, .text-green-800,
+      .text-green-900, .text-teal-700, .text-teal-900) { color: #91dfbd; }
+  :root :is(.text-yellow-600, .text-yellow-700, .text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800,
+      .text-amber-900, .text-orange-500, .text-orange-600) { color: #f4cf8c; }
+  :root :is(.text-red-400, .text-red-500, .text-red-600, .text-red-700, .text-red-800, .text-red-900,
+      .text-rose-500, .text-rose-600, .text-rose-700, .text-rose-800) { color: #ffabb8; }
+  :root .text-violet-700 { color: #d8c2ff; }
+  :root .badge-green { background: var(--dark-green); color: #91dfbd; }
+  :root .badge-red { background: var(--dark-red); color: #ffabb8; }
+  :root .badge-yellow { background: var(--dark-amber); color: #f4cf8c; }
+  :root .badge-blue { background: var(--dark-blue); color: var(--app-accent); }
+  :root .badge-purple { background: var(--dark-violet); color: #d8c2ff; }
+  :root .badge-gray { background: var(--app-raised); color: var(--app-muted); }
+
+  :root :is(.border-gray-50, .border-gray-100, .border-gray-200, .border-gray-300, .border-slate-100, .border-slate-200,
+      .border-blue-100, .border-blue-200, .border-primary-200, .border-sky-100) { border-color: var(--app-line); }
+  :root :is(.border-amber-200, .border-orange-200, .border-yellow-200) { border-color: #785c34; }
+  :root :is(.border-green-200, .border-green-300) { border-color: #426e60; }
+  :root :is(.border-red-100, .border-red-200, .border-red-300) { border-color: #80505f; }
+  :root :is(.divide-gray-100, .divide-gray-200, .divide-slate-100, .divide-slate-200) > :not([hidden]) ~ :not([hidden]) { border-color: var(--app-line); }
+
+  :root :is(.hover\:bg-slate-50, .hover\:bg-slate-50\/30, .hover\:bg-slate-100, .hover\:bg-gray-50, .hover\:bg-gray-200):hover {
+    background-color: var(--app-raised);
+  }
+  :root :is(.hover\:bg-red-50, .hover\:bg-red-100, .hover\:bg-rose-50):hover { background-color: var(--dark-red); }
+  :root :is(.hover\:bg-amber-50, .hover\:bg-orange-100):hover { background-color: var(--dark-amber); }
+  :root .hover\:bg-green-100:hover { background-color: var(--dark-green); }
+  :root :is(.hover\:text-primary-600, .hover\:text-primary-700, .hover\:text-primary-800):hover { color: var(--app-accent); }
+  :root :is(.hover\:text-gray-600, .hover\:text-slate-900, .hover\:text-slate-950):hover { color: var(--app-ink); }
+  :root .hover\:text-red-600:hover { color: #ffabb8; }
+
+  :root .app-shell .app-toolbar { border-color: var(--app-line); }
+  :root :is(.workspace-dialog-heading, .workspace-empty-row, .workspace-empty-symbol, .scanner-panel, .room-application-steps) {
+    background: var(--app-raised);
+    color: var(--app-ink);
+    border-color: var(--app-line);
+    box-shadow: none;
+  }
+  :root :is(.table-head, .workspace-table .table-head) { background: var(--app-raised); color: var(--app-ink); }
+  :root .workspace-table-row:hover { background: var(--app-raised); }
+  :root .workspace-filter[aria-pressed='true'] { color: var(--app-accent); background: var(--dark-blue); }
+  :root .room-application-steps li { color: var(--app-muted); }
+  :root .room-application-steps li span { background: var(--app-surface); }
+  :root .room-application-steps li[aria-current='step'] { background: var(--dark-blue); color: var(--app-ink); }
+  :root .room-application-steps li[aria-current='step'] span { color: var(--app-ink); background: var(--app-surface); }
+  :root .room-application-steps li[data-complete='true'] { color: var(--app-accent); }
+
+  :root .profile-completion :is(p, .profile-completion-progress) { color: var(--app-muted); }
+  :root .profile-completion-meter { background: var(--app-raised); }
+  :root .profile-completion-meter span { background: #61c7ad; }
+  :root .profile-completion-icon { background: var(--dark-green); color: #91dfbd; }
+
+  :root .input {
+    background: var(--app-surface);
+    color: var(--app-ink);
+  }
+  :root :is(input, textarea)::placeholder { color: #9cacc2; opacity: 1; }
+  :root :is(.label, .toolbar-control) { color: var(--app-muted); }
+  :root .toolbar-control:hover { background: var(--app-raised); color: var(--app-ink); }
+  :root :is(.btn-secondary, .laundry-page .btn-secondary, .sign-in-form .btn-secondary) {
+    color: var(--app-accent);
+    border-color: var(--control-border);
+    background: var(--app-surface);
+  }
+  :root :is(.btn-secondary, .laundry-page .btn-secondary, .sign-in-form .btn-secondary):hover:enabled {
+    background: var(--app-raised);
+  }
+  :root :where(button, a, input, textarea, select):focus-visible {
+    outline-color: var(--app-accent);
+  }
+
+  :root .sign-in-page {
+    --login-ink: var(--app-ink);
+    --login-muted: var(--app-muted);
+    --login-accent: var(--app-accent);
+    background: var(--app-canvas);
+  }
+  @media (min-width: 860px) {
+    :root .sign-in-shell { background: var(--app-surface); }
+  }
+  :root .sign-in-form .input { background: var(--app-canvas); border-color: var(--control-border); }
+  :root .sign-in-password-toggle:hover { background: var(--app-raised); }
+  :root .sign-in-form .sign-in-submit { background: var(--button-fill); }
+  :root .sign-in-form .sign-in-submit:hover:enabled { background: var(--button-hover); }
+  :root .sign-in-form .sign-in-submit:disabled { background: var(--app-raised); }
+  :root .sign-in-preview--room {
+    background: var(--app-raised);
+    border-color: var(--app-line);
+    color: var(--app-ink);
+  }
+  :root .sign-in-preview--room small { color: var(--app-muted); }
+
+  :root :is(.dashboard-shortcut, .student-room-state, .room-tile, .operation-row) {
+    background: var(--app-surface);
+    border-color: var(--app-line);
+    color: var(--app-ink);
+  }
+  :root :is(.dashboard-shortcut, .room-tile, a.operation-row):hover { background: var(--app-raised); color: var(--app-ink); }
+  :root :is(.student-dashboard-section-title, .operation-link) { color: var(--app-ink); }
+  :root .student-dashboard-section-title svg { color: var(--app-accent); }
+  :root .student-dashboard-shortcuts .dashboard-shortcut { border-color: var(--app-line); }
+  :root .student-dashboard-panel { border-color: var(--app-line); }
+  :root .student-room-icon {
+    background: var(--dark-blue);
+    border-color: var(--app-line);
+    color: var(--app-accent);
+    box-shadow: none;
+  }
+  :root .attendance-ring {
+    background: radial-gradient(closest-side, var(--app-surface) 79%, transparent 80%),
+      conic-gradient(var(--app-accent) var(--attendance-angle), var(--app-line) 0);
+  }
+  :root .attendance-ring[data-marked='false'] {
+    background: radial-gradient(closest-side, var(--app-surface) 79%, transparent 80%), var(--app-line);
+  }
+
+  :root .recharts-cartesian-axis-tick-value { fill: var(--app-muted); }
+  :root .recharts-cartesian-grid line { stroke: var(--app-line); }
+  :root .recharts-default-tooltip {
+    background-color: var(--app-surface) !important;
+    border-color: var(--app-line) !important;
+    color: var(--app-ink);
+  }
+  :root .recharts-tooltip-item, :root .recharts-legend-item-text { color: var(--app-ink) !important; }
+}

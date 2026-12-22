@@ -33,6 +33,8 @@ Open your college's portal over HTTPS. In Chrome or Edge, use **Install Bunkus**
 
 Each installation opens the portal where it was installed. If you open it offline after a connected visit, it shows a retry screen. Sign-in, records and submissions need an internet connection. The service worker does not cache authenticated pages, API responses or uploads.
 
+Bunkus follows the device's light or dark appearance automatically in both the installed app and the browser, including on the offline retry screen.
+
 To test installation locally, run `npm run build` followed by `npm run preview` from `frontend`. The service worker is enabled in the compiled build.
 
 ### Laundry

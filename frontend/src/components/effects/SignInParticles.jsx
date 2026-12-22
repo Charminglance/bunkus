@@ -8,12 +8,13 @@ const FlatParticles = import.meta.env.DEV
 
 export default function SignInParticles() {
   const compact = useMediaQuery('(width < 860px)');
+  const dark = useMediaQuery('(prefers-color-scheme: dark)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   const previewFlat = FlatParticles && !reducedMotion &&
     new URLSearchParams(window.location.search).get('particles') === 'flat';
 
-  const color = compact ? "#000000" : "#A3D2FF";
+  const color = compact && !dark ? "#000000" : "#A3D2FF";
 
   return (
     <div className="sign-in-particles" aria-hidden="true">
