@@ -27,6 +27,14 @@ Live app: [bunkus.app](https://bunkus.app)
 - The student dashboard uses a single divider above the student's details and links to **Profile** beside them. Primary buttons and filled selection controls use a near-black background with white labels. Laundry uses neutral outline buttons for secondary actions.
 - Feedback and room requests use shorter controls on narrow screens. Form outlines, scanner controls, and secondary text in Students, Profile, Outings, and Reports use higher-contrast colors.
 
+### Install Bunkus
+
+Open your college's portal over HTTPS. In Chrome or Edge, use **Install Bunkus** when it appears on the sign-in page or in the account menu. You can also install from the browser menu. On iPhone or iPad, open the portal in Safari and choose **Share → Add to Home Screen**.
+
+Each installation opens the portal where it was installed. If you open it offline after a connected visit, it shows a retry screen. Sign-in, records and submissions need an internet connection. The service worker does not cache authenticated pages, API responses or uploads.
+
+To test installation locally, run `npm run build` followed by `npm run preview` from `frontend`. The service worker is enabled in the compiled build.
+
 ### Laundry
 
 1. Wardens or college admins go to **Laundry → Assign workers** and assign each worker's existing Staff account to a pickup hostel.

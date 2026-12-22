@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- Made Bunkus installable per college portal with branded app icons, an install action on supported browsers, and a lightweight offline retry page.
+
 - Improved contrast and narrow-screen controls, simplified student dashboard shortcuts and table headings, and replaced Feedback's character stars with labeled icon buttons.
 
 - Simplified the student dashboard profile link with a single divider above the details, replaced blue-filled buttons with near-black controls, and gave Laundry neutral secondary buttons.

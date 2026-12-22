@@ -5,6 +5,7 @@ import { authAPI } from '../api';
 import toast from 'react-hot-toast';
 import { ArrowRight, BedDouble, Eye, EyeOff, Lock, Mail, PlaneTakeoff } from 'lucide-react';
 import SignInCampus from '../components/common/SignInCampus';
+import InstallAppButton from '../components/common/InstallAppButton';
 import './Login.css';
 
 const SignInParticles = lazy(() => import('../components/effects/SignInParticles'));
@@ -122,6 +123,7 @@ export default function Login() {
                     ) : <>Sign in <ArrowRight size={16} aria-hidden="true" /></>}
                   </button>
                 </form>
+                <InstallAppButton className="btn-secondary mt-4 w-fit" />
               </>
             )}
           </div>

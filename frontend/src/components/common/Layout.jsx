@@ -3,6 +3,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import NotificationPanel from './NotificationPanel';
+import InstallAppButton from './InstallAppButton';
 import {
   LayoutDashboard, Users, BedDouble, CalendarCheck, PlaneTakeoff,
   UtensilsCrossed, Wallet, MessageSquareWarning, UserCheck2,
@@ -276,6 +277,7 @@ export default function Layout() {
                   >
                     <User2 size={14} /> Profile
                   </button>
+                  <InstallAppButton className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-700" />
                   <div className="border-t border-gray-100 my-1" />
                   <button
                     onClick={handleLogout}
