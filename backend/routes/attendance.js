@@ -172,7 +172,7 @@ router.get('/export', authorize('warden','college_admin','super_admin'), async (
       Student.find({ college_id:req.college_id, is_active:true, ...(hostel_id?{ hostel_id }:{}) }).populate('user_id','name phone'),
     ]);
     const dates=[]; const cur=new Date(start_date);
-    while (cur<=new Date(end_date)) { dates.push(cur.toISOString().split('T')[0]); cur.setDate(cur.getDate()+1); }
+    while (cur<=new Date(end_date)) { dates.push(cur.toISOString().split('T')[0]); cur.setUTCDate(cur.getUTCDate()+1); }
     const attMap={}; records.forEach(r=>{ const sid=r.student_id?.toString(); if(!attMap[sid]) attMap[sid]={}; attMap[sid][r.date]=r.status; });
     const STATUS_CODE = { present:'P', absent:'A', on_leave:'L', outing:'O' };
     const rows = students.map(s => {

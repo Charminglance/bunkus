@@ -9,8 +9,6 @@ const { protect, tenantGuard } = require('../middleware/auth');
 
 router.use(protect, tenantGuard);
 
-const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-
 // Generate fee receipt as HTML (browser can print/save as PDF)
 router.get('/receipt/:invoiceId', async (req, res) => {
   try {
@@ -115,7 +113,7 @@ router.get('/receipt/:invoiceId', async (req, res) => {
       <tr><td>HSW</td><td>Staff Wages</td><td></td><td style="text-align:right">${monthlyBill.HSW_staff_wages}</td></tr>
       <tr><td>HELC</td><td>Electricity Charges</td><td></td><td style="text-align:right">${monthlyBill.HELC_electricity}</td></tr>
       ${monthlyBill.laundry_amount > 0 ? `<tr><td></td><td>Laundry</td><td></td><td style="text-align:right">${monthlyBill.laundry_amount.toLocaleString('en-IN')}</td></tr>` : ''}
-      <tr class="total-row"><td colspan="3"><strong>TOTAL</strong></td><td style="text-align:right">₹${monthlyBill.total?.toLocaleString('en-IN')}</td></tr>
+      <tr class="total-row"><td colspan="3"><strong>TOTAL</strong></td><td style="text-align:right">₹${invoice.amount?.toLocaleString('en-IN')}</td></tr>
     </tbody>
   </table>` : `
   <table>

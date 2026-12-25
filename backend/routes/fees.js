@@ -4,8 +4,11 @@ const router = express.Router();
 const crypto = require('crypto');
 const razorpay = require('../config/razorpay');
 const { AccountsLedger, Invoice, Transaction, Fine } = require('../models/Operations');
+const { MonthlyBill } = require('../models/MonthlyBill');
 const { Student } = require('../models/Student');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
+
+const { withInvoice } = require('../utils/saveMonthlyBill');
 
 router.use(protect, tenantGuard);
 
@@ -80,37 +83,40 @@ router.post('/invoices/bulk', authorize('super_admin', 'college_admin'), async (
 // ─── Razorpay: Create order ───────────────────────────────────────────────────
 router.post('/invoices/:id/create-order', async (req, res) => {
   try {
-    const invoice = await Invoice.findById(req.params.id);
-    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
-    if (req.user.user_type === 'student') {
-      const own = await Student.findOne({ user_id: req.user._id }).select('_id');
-      if (!own || invoice.student_id?.toString() !== own._id.toString()) {
+    return await withInvoice(req.params.id, async () => {
+      const invoice = await Invoice.findById(req.params.id);
+      if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+      if (req.user.user_type === 'student') {
+        const own = await Student.findOne({ user_id: req.user._id }).select('_id');
+        if (!own || invoice.student_id?.toString() !== own._id.toString()) {
+          return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
+        }
+      } else if (req.user.user_type !== 'super_admin' && req.college_id && invoice.college_id?.toString() !== req.college_id.toString()) {
         return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
       }
-    } else if (req.user.user_type !== 'super_admin' && req.college_id && invoice.college_id?.toString() !== req.college_id.toString()) {
-      return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
-    }
 
-    const amountToPay = Math.round((invoice.amount - invoice.paid_amount) * 100);
-    const order = await razorpay.orders.create({
-      amount: amountToPay,
-      currency: 'INR',
-      receipt: invoice.invoice_no,
-      notes: { invoice_id: invoice._id.toString(), college_id: invoice.college_id.toString() }
-    });
+      const amountToPay = Math.round((invoice.amount - invoice.paid_amount) * 100);
+      if (amountToPay <= 0) return res.status(409).json({ success: false, message: 'This invoice is already paid.' });
+      const order = await razorpay.orders.create({
+        amount: amountToPay,
+        currency: 'INR',
+        receipt: invoice.invoice_no,
+        notes: { invoice_id: invoice._id.toString(), college_id: invoice.college_id.toString() }
+      });
 
-    invoice.razorpay_order_id = order.id;
-    await invoice.save();
+      invoice.razorpay_order_id = order.id;
+      await invoice.save();
 
-    res.json({
-      success: true,
-      data: {
-        order_id: order.id,
-        amount: order.amount,
-        currency: order.currency,
-        key_id: process.env.RAZORPAY_KEY_ID,
-        invoice_no: invoice.invoice_no
-      }
+      res.json({
+        success: true,
+        data: {
+          order_id: order.id,
+          amount: order.amount,
+          currency: order.currency,
+          key_id: process.env.RAZORPAY_KEY_ID,
+          invoice_no: invoice.invoice_no
+        }
+      });
     });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -118,72 +124,101 @@ router.post('/invoices/:id/create-order', async (req, res) => {
 // ─── Razorpay: Verify payment ─────────────────────────────────────────────────
 router.post('/invoices/:id/verify-payment', async (req, res) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-    const invoice = await Invoice.findById(req.params.id);
-    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
-    if (req.user.user_type === 'student') {
-      const own = await Student.findOne({ user_id: req.user._id }).select('_id');
-      if (!own || invoice.student_id?.toString() !== own._id.toString()) {
+    return await withInvoice(req.params.id, async () => {
+      const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+      const invoice = await Invoice.findById(req.params.id);
+      if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+      if (req.user.user_type === 'student') {
+        const own = await Student.findOne({ user_id: req.user._id }).select('_id');
+        if (!own || invoice.student_id?.toString() !== own._id.toString()) {
+          return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
+        }
+      } else if (req.user.user_type !== 'super_admin' && req.college_id && invoice.college_id?.toString() !== req.college_id.toString()) {
         return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
       }
-    } else if (req.user.user_type !== 'super_admin' && req.college_id && invoice.college_id?.toString() !== req.college_id.toString()) {
-      return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
-    }
 
-    const body = razorpay_order_id + '|' + razorpay_payment_id;
-    const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(body)
-      .digest('hex');
+      const body = razorpay_order_id + '|' + razorpay_payment_id;
+      const expectedSignature = crypto
+        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+        .update(body)
+        .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
-      return res.status(400).json({ success: false, message: 'Payment verification failed' });
-    }
+      if (expectedSignature !== razorpay_signature) {
+        return res.status(400).json({ success: false, message: 'Payment verification failed' });
+      }
 
-    // Create transaction
-    const txn = await Transaction.create({
-      college_id: invoice.college_id,
-      invoice_id: invoice._id,
-      student_id: invoice.student_id,
-      amount: invoice.amount - invoice.paid_amount,
-      method: 'razorpay',
-      razorpay_payment_id,
-      razorpay_order_id,
-      razorpay_signature,
-      status: 'success'
+      const existing = await Transaction.findOne({ invoice_id: invoice._id, razorpay_payment_id, status: 'success' });
+      if (existing) {
+        if (invoice.status !== 'paid') {
+          invoice.paid_amount = invoice.amount;
+          invoice.status = 'paid';
+          await invoice.save();
+          await MonthlyBill.updateOne({ invoice_id: invoice._id, college_id: invoice.college_id }, { paid: true, paid_at: new Date() });
+        }
+        return res.json({ success: true, data: existing, invoice });
+      }
+      if (invoice.status === 'paid' || invoice.razorpay_order_id !== razorpay_order_id) {
+        return res.status(409).json({ success: false, message: 'This payment no longer matches the current invoice. Contact the accounts office.' });
+      }
+
+      // Create transaction
+      const txn = await Transaction.create({
+        college_id: invoice.college_id,
+        invoice_id: invoice._id,
+        student_id: invoice.student_id,
+        amount: invoice.amount - invoice.paid_amount,
+        method: 'razorpay',
+        razorpay_payment_id,
+        razorpay_order_id,
+        razorpay_signature,
+        status: 'success'
+      });
+
+      // Update invoice
+      const newPaid = invoice.paid_amount + txn.amount;
+      invoice.paid_amount = newPaid;
+      invoice.status = newPaid >= invoice.amount ? 'paid' : 'partial';
+      await invoice.save();
+      if (invoice.status === 'paid') {
+        await MonthlyBill.updateOne({ invoice_id: invoice._id, college_id: invoice.college_id }, { paid: true, paid_at: new Date() });
+      }
+
+      res.json({ success: true, data: txn, invoice });
     });
-
-    // Update invoice
-    const newPaid = invoice.paid_amount + txn.amount;
-    invoice.paid_amount = newPaid;
-    invoice.status = newPaid >= invoice.amount ? 'paid' : 'partial';
-    await invoice.save();
-
-    res.json({ success: true, data: txn, invoice });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
 // ─── Manual transaction (cash/bank) ──────────────────────────────────────────
 router.post('/transactions', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
   try {
-    const { invoice_id, amount, method, reference_no, remarks } = req.body;
-    const invoice = await Invoice.findById(invoice_id);
-    if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
+    return await withInvoice(req.body.invoice_id, async () => {
+      const { invoice_id, method, reference_no, remarks } = req.body;
+      const amount = Number(req.body.amount);
+      const invoice = await Invoice.findOne({ _id: invoice_id, ...collegeScope(req) });
+      if (!invoice) return res.status(404).json({ success: false, message: 'Invoice not found' });
 
-    const txn = await Transaction.create({
-      college_id: invoice.college_id,
-      invoice_id, student_id: invoice.student_id,
-      amount, method, reference_no, remarks,
-      status: 'success',
-      collected_by: req.user._id
+      if (invoice.status === 'paid' || !Number.isFinite(amount) || amount <= 0 || amount > invoice.amount - (invoice.paid_amount || 0)) {
+        return res.status(400).json({ success: false, message: 'Enter an amount within the outstanding balance.' });
+      }
+
+      const txn = await Transaction.create({
+        college_id: invoice.college_id,
+        invoice_id, student_id: invoice.student_id,
+        amount, method, reference_no, remarks,
+        status: 'success',
+        collected_by: req.user._id
+      });
+
+      const newPaid = invoice.paid_amount + amount;
+      invoice.paid_amount = newPaid;
+      invoice.status = newPaid >= invoice.amount ? 'paid' : 'partial';
+      await invoice.save();
+      if (invoice.status === 'paid') {
+        await MonthlyBill.updateOne({ invoice_id: invoice._id, college_id: invoice.college_id }, { paid: true, paid_at: new Date() });
+      }
+
+      res.status(201).json({ success: true, data: txn });
     });
-
-    const newPaid = invoice.paid_amount + amount;
-    invoice.paid_amount = newPaid;
-    invoice.status = newPaid >= invoice.amount ? 'paid' : 'partial';
-    await invoice.save();
-
-    res.status(201).json({ success: true, data: txn });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 

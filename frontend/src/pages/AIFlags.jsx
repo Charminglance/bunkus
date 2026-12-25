@@ -10,6 +10,7 @@ export default function AIFlags() {
   const [suggestions, setSuggestions] = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [analyzing,   setAnalyzing]   = useState(false);
+  const [updatingId,  setUpdatingId]  = useState(null);
   const [severityFilter, setSeverityFilter] = useState('');
   const [typeFilter, setTypeFilter]   = useState('');
 
@@ -21,6 +22,8 @@ export default function AIFlags() {
     aiFlagAPI.list(params).then(r => {
       setFlags(r.data.data);
       setSuggestions(r.data.suggestions || []);
+    }).catch(err => {
+      toast.error(err.response?.data?.message || 'Could not load flags');
     }).finally(() => setLoading(false));
   };
 
@@ -38,9 +41,17 @@ export default function AIFlags() {
   };
 
   const handleAck = async (id, status) => {
-    await aiFlagAPI.update(id, { status });
-    toast.success(`Flag ${status}`);
-    fetch();
+    if (updatingId) return;
+    setUpdatingId(id);
+    try {
+      await aiFlagAPI.update(id, { status });
+      toast.success(`Flag ${status}`);
+      fetch();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update flag');
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const severityColor = { info:'badge-blue', warning:'badge-yellow', critical:'badge-red' };
@@ -67,8 +78,8 @@ export default function AIFlags() {
     { key:'_id', label:'Action', render:(id,row)=>(
       row.status==='open'&&(
         <div className="flex gap-1.5">
-          <button onClick={()=>handleAck(id,'acknowledged')} className="btn-secondary py-1.5 text-xs">Acknowledge</button>
-          <button onClick={()=>handleAck(id,'resolved')} className="btn-primary py-1.5 text-xs">Resolve</button>
+          <button type="button" disabled={updatingId===id} onClick={()=>handleAck(id,'acknowledged')} className="btn-secondary py-1.5 text-xs">{updatingId===id?'Saving...':'Acknowledge'}</button>
+          <button type="button" disabled={updatingId===id} onClick={()=>handleAck(id,'resolved')} className="btn-primary py-1.5 text-xs">{updatingId===id?'Saving...':'Resolve'}</button>
         </div>
       )
     )},

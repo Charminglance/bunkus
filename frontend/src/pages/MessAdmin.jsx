@@ -185,7 +185,7 @@ export default function MessAdmin() {
               <div className={`text-sm font-bold font-mono ${countdown < 30 ? 'text-red-500 animate-pulse' : 'text-gray-600'}`}>
                 Expires: {String(minutes).padStart(2,'0')}:{String(seconds).padStart(2,'0')}
               </div>
-              <p className="text-xs text-gray-400">Students scan this at mess entrance</p>
+              <p className="text-xs text-gray-500">Students can open Mess Menu and choose Scan meal QR at the entrance.</p>
             </div>
           )}
         </div>

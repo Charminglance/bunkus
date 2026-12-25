@@ -10,7 +10,7 @@ const { RoomAllocation, RoomRequest, HostelHistory } = require('../models/Alloca
 const { Room, Bed } = require('../models/Infrastructure');
 const User = require('../models/User');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
-const { findCollegeAllocationRoom, validRoomPreferences } = require('../utils/collegeRooms');
+const { moveStudent, releaseStudent, residenceHandler, validRoomPreferences } = require('../utils/collegeRooms');
 const { requireCompleteProfile } = require('../middleware/profile');
 const { getCompletionForStudent, isStudentEmail } = require('../utils/profileCompletion');
 const upload = require('../middleware/upload');
@@ -373,56 +373,17 @@ router.put('/:id', authorize('super_admin', 'college_admin', 'warden'), async (r
 });
 
 // ── Allocate room ────────────────────────────────────────────────────────────
-router.post('/:id/allocate', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+router.post('/:id/allocate', authorize('super_admin', 'college_admin', 'warden'), residenceHandler(async (req, res) => {
   try {
     const { hostel_id, room_id, bed_id, academic_year } = req.body;
     const student_id = req.params.id;
 
     const student = await Student.findOne({ _id: student_id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
-    const room = await findCollegeAllocationRoom(student.college_id, room_id, bed_id, hostel_id);
-    if (!room) return res.status(400).json({ success: false, message: 'Choose a room and bed from this college' });
-    if (bed_id && String(bed_id) !== String(student.bed_id) && await Bed.exists({ _id: bed_id, occupied: true })) {
-      return res.status(400).json({ success: false, message: 'Bed already occupied' });
-    }
-
-    // Deactivate old allocation
-    await RoomAllocation.updateMany({ student_id, active: true }, { active: false });
-
-    // Update old room occupancy
-    if (student.room_id) {
-      await Room.findByIdAndUpdate(student.room_id, { $inc: { occupied: -1 } });
-      if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
-    }
-
-    // Check bed availability
-    if (bed_id) await Bed.findByIdAndUpdate(bed_id, { occupied: true });
-
-    // Update room occupancy
-    const newOccupied = room.occupied + (String(student.room_id) === String(room_id) ? 0 : 1);
-    await Room.findByIdAndUpdate(room_id, {
-      occupied: newOccupied,
-      status: newOccupied >= room.capacity ? 'full' : 'available'
-    });
-
-    // Create new allocation
-    const allocation = await RoomAllocation.create({
-      student_id, college_id: student.college_id,
-      hostel_id, room_id, bed_id,
-      allocated_by: req.user._id,
-      academic_year: academic_year || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`,
-      active: true
-    });
-
-    // Update student record
-    await Student.findByIdAndUpdate(student_id, { hostel_id, room_id, bed_id });
-
-    // Log history
-    await HostelHistory.create({ student_id, college_id: student.college_id, hostel_id, room_id, bed_id, move_in: new Date() });
-
+    const allocation = await moveStudent(student, { hostel_id, room_id, bed_id, academic_year, allocated_by: req.user._id });
     res.status(201).json({ success: true, data: allocation });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-});
+  } catch (err) { res.status(err.status || 500).json({ success: false, message: err.message }); }
+}));
 
 // ── Get student QR ───────────────────────────────────────────────────────────
 router.get('/:id/qr', async (req, res) => {
@@ -593,7 +554,7 @@ module.exports = router;
 // ── Student Checkout / Graduation ─────────────────────────────────────────────
 const { CheckoutLog } = require('../models/NewFeatures');
 
-router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'), residenceHandler(async (req, res) => {
   try {
     const { Invoice } = require('../models/Operations');
     const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) }).populate('user_id', 'name');
@@ -613,21 +574,7 @@ router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'),
       });
     }
 
-    // Step 2: Free bed and room
-    if (student.bed_id) await Bed.findByIdAndUpdate(student.bed_id, { occupied: false });
-    if (student.room_id) {
-      const room = await Room.findById(student.room_id);
-      if (room) {
-        const newOccupied = Math.max(0, room.occupied - 1);
-        await Room.findByIdAndUpdate(student.room_id, { occupied: newOccupied, status: newOccupied < room.capacity ? 'available' : 'full' });
-      }
-    }
-
-    // Step 3: Deactivate allocations
-    await RoomAllocation.updateMany({ student_id: student._id, active: true }, { active: false });
-
-    // Step 4: Clear student room refs
-    await Student.findByIdAndUpdate(student._id, { is_active: false, hostel_id: null, room_id: null, bed_id: null });
+    await releaseStudent(student, { checkout: true });
 
     // Step 5: Deactivate user account
     await User.findByIdAndUpdate(student.user_id, { is_active: false });
@@ -639,12 +586,9 @@ router.put('/:id/checkout', authorize('super_admin', 'college_admin', 'warden'),
       had_dues: totalDues > 0, dues_amount: totalDues, override_reason,
     });
 
-    // Step 7: Close hostel history
-    await HostelHistory.findOneAndUpdate({ student_id: student._id, move_out: null }, { move_out: new Date() });
-
     res.json({ success: true, message: `${student.user_id?.name} checked out successfully`, data: { reason, dues_waived: totalDues > 0 && !!override_reason } });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-});
+  } catch (err) { res.status(err.status || 500).json({ success: false, message: err.message }); }
+}));
 
 // ── Emergency contacts ────────────────────────────────────────────────────────
 router.get('/:id/emergency-contacts', async (req, res) => {

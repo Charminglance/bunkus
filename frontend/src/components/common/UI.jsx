@@ -1,24 +1,38 @@
-import React, { cloneElement, isValidElement, useId } from 'react';
+import React, { cloneElement, isValidElement, useId, useLayoutEffect, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { X, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
 export function Modal({ open, onClose, title, children, size = 'md' }) {
+  const dialog = useRef(null);
+  const titleId = useId();
+  useLayoutEffect(() => {
+    if (!open) return;
+    const element = dialog.current;
+    const trigger = document.activeElement;
+    element.showModal();
+    return () => {
+      element.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, [open]);
   if (!open) return null;
   const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl', full: 'max-w-6xl' };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div className={`workspace-dialog relative w-full ${sizes[size]} max-h-[90vh] flex flex-col`}>
+    <dialog ref={dialog} aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+      className={`fixed inset-0 m-auto w-[calc(100%-2rem)] ${sizes[size]} bg-transparent p-0 backdrop:bg-black/40 backdrop:backdrop-blur-sm`}>
+      <div className="workspace-dialog relative max-h-[90vh] flex flex-col">
         <div className="workspace-dialog-heading">
-          <h3>{title}</h3>
+          <h3 id={titleId}>{title}</h3>
           <button type="button" aria-label="Close dialog" onClick={onClose} className="toolbar-control">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="overflow-y-auto flex-1 px-6 py-4">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -190,7 +204,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, message, confir
 // ── Form Field ────────────────────────────────────────────────────────────────
 export function FormField({ label, required, children, error }) {
   const id = useId();
-  const isControl = isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
+  const isControl = isValidElement(children) && ['input', 'select', 'textarea', Select].includes(children.type);
   const controlId = isControl ? children.props.id ?? id : undefined;
   const describedBy = isControl ? [children.props['aria-describedby'], error && id + '-error'].filter(Boolean).join(' ') : undefined;
   const control = isControl ? cloneElement(children, {
@@ -208,9 +222,9 @@ export function FormField({ label, required, children, error }) {
 }
 
 // ── Select ────────────────────────────────────────────────────────────────────
-export function Select({ options, value, onChange, placeholder = 'Select...', className = '' }) {
+export function Select({ options, value, onChange, placeholder = 'Select...', className = '', ...attributes }) {
   return (
-    <select value={value} onChange={e => onChange(e.target.value)} className={`input ${className}`}>
+    <select {...attributes} value={value} onChange={e => onChange(e.target.value)} className={`input ${className}`}>
       <option value="">{placeholder}</option>
       {options.map(o => (
         <option key={o.value} value={o.value}>{o.label}</option>

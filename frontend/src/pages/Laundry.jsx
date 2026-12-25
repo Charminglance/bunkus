@@ -79,6 +79,7 @@ function JobCard({ job, showStudent, children }) {
         <span className={'badge ' + badge}>{label}</span>
       </div>
       {showStudent && <p className="flex items-center gap-1.5 text-sm text-slate-700"><Tag size={15} aria-hidden="true" /> Bucket {job.bucket_tag}</p>}
+      {job.max_charge_paise != null && <p className="text-sm text-slate-700">Maximum charge {money(job.max_charge_paise)}</p>}
       <p className="text-xs text-slate-600">{stamp(job.returned_at || job.createdAt)}{job.worker_id?.name && ' · ' + job.worker_id.name}</p>
       {job.status === 'returned' && <p className="font-semibold tabular-nums">{money(job.charge_paise)} <span className="text-sm font-normal text-slate-600">student charge</span></p>}
       {job.note && <p className="break-words text-sm text-slate-700">{job.note}</p>}
@@ -91,10 +92,18 @@ function JobCard({ job, showStudent, children }) {
 
 function PickupForm({ residence, refresh }) {
   const [tag, setTag] = useState('');
+  const [maximum, setMaximum] = useState('');
   const { saving, save } = useSave(refresh);
   async function submit(event) {
     event.preventDefault();
-    if (await save(() => laundryAPI.request({ bucket_tag: tag.trim() }), 'Pickup requested')) setTag('');
+    const request = {
+      bucket_tag: tag.trim(),
+      ...(maximum !== '' ? { max_charge_paise: Math.round(Number(maximum) * 100) } : {}),
+    };
+    if (await save(() => laundryAPI.request(request), 'Pickup requested')) {
+      setTag('');
+      setMaximum('');
+    }
   }
   return (
     <section className="card border-l-4 border-l-teal-600">
@@ -105,6 +114,12 @@ function PickupForm({ residence, refresh }) {
           <FormField label="Tag on your bucket" required>
             <input className="input" required maxLength={24} autoCapitalize="characters" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*"
               placeholder="Letters, numbers or hyphens" value={tag} onChange={event => setTag(event.target.value)} />
+          </FormField>
+        </div>
+        <div className="min-w-0 basis-48">
+          <FormField label="Maximum charge (₹, optional)">
+            <input className="input" type="number" inputMode="decimal" min="0" max="10000" step="0.01"
+              value={maximum} onChange={event => setMaximum(event.target.value)} />
           </FormField>
         </div>
         <button className="btn-primary" disabled={saving}>Request pickup</button>
@@ -156,9 +171,9 @@ function StudentLaundry({ data, refresh }) {
   </>;
 }
 
-function ChargeField({ label, value, setValue }) {
+function ChargeField({ label, value, setValue, max = 10000 }) {
   return <FormField label={label} required>
-    <input className="input" type="number" inputMode="decimal" min="0" max="10000" step="0.01"
+    <input className="input" type="number" inputMode="decimal" min="0" max={max} step="0.01"
       required value={value} onChange={event => setValue(event.target.value)} />
   </FormField>;
 }
@@ -179,7 +194,8 @@ function ReturnForm({ job, refresh, resolving = false }) {
   }
   return <form className="space-y-3 border-t border-slate-200 pt-3" onSubmit={submit}>
     <div className="grid gap-3 sm:grid-cols-2">
-      <ChargeField label={resolving ? 'Final student charge (₹)' : 'Actual charge (₹)'} value={charge} setValue={setCharge} />
+      <ChargeField label={resolving ? 'Final student charge (₹)' : 'Actual charge (₹)'} value={charge} setValue={setCharge}
+        max={job.max_charge_paise == null ? undefined : job.max_charge_paise / 100} />
       {resolving && <ChargeField label="Worker amount (₹)" value={workerAmount} setValue={setWorkerAmount} />}
     </div>
     <FormField label={resolving ? 'Resolution note' : 'Note (optional)'} required={resolving}>

@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+- Resolved the full application audit findings (B01–B18):
+  - Billing & finance: synced regenerated unpaid monthly bills with their linked invoices, locked paid/in-progress/laundry bills, serialized payment order/verify/manual writes, synced `MonthlyBill.paid` when settling linked invoices via `/api/fees`, recorded transactions on manual bill settlement, displayed invoice total on receipts, and read shared invoice status across Monthly Bill and Fees.
+  - Room allocation & applications: centralized moves/releases with occupancy checks and serialized writes, added a duplicate-application UI/route guard and DB partial unique index for active `RoomApplication` records (`college_id`, `student_id`).
+  - Leave & dining: reconciled early leave returns for auto-generated future attendance and meal opt-outs while preserving manual marks and overlapping leaves, fixed date loops in `leave.js` and `attendance.js` exports to use UTC so IST/non-UTC servers do not shift dates, and connected student meal QR scanning from Mess Menu (`?mode=meal`).
+  - Laundry: added optional student `max_charge_paise` cap validated and enforced on pickup return.
+  - Staff & portals: created `StaffProfile` directory records when adding `staff` users via Colleges, fetched the Outings staff list only when students open the request form, remounted active pages on super-admin college switch, and consolidated shared route-role metadata in `frontend/src/constants/navigation.js`.
+  - Reports, exports, accessibility & reliability: aligned report date-range filtering (including zero-capacity guard), isolated dashboard/report widget failures, routed exports through the college-scoped Axios client with response validation, converted shared `Modal` to native `<dialog>`, wired `FormField` for `Select` and Monthly Bill report filters, added loading/error/double-tap guards on AI Flags, Monthly Bill, and Fines actions, and removed 3 unused bindings (`pct`, `MONTH_NAMES`, `User`).
+  - Added 7 focused backend regression tests in `backend/tests/api.test.js` (33/33 pass; frontend build passes).
+
 - Simplified the sign-in page's install action to a compact text button.
 
 - Follow the device's light or dark appearance in the installed app, browser, and offline screen.

@@ -23,7 +23,12 @@ Live app: [bunkus.app](https://bunkus.app)
 - Sign-in has a light, single-column layout on phones and a campus illustration on larger screens. The Sign in button is black at every width. Decorative motion respects the device's reduced-motion setting.
 - The Notice Board shows each announcement's author, time, and category. Staff can post, pin, and edit notices.
 - Wardens can see their assigned college below the Bunkus logo in the navigation menu. On smaller screens, room applications and change requests show the student, request details, status, and review button in stacked rows.
-- Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it.
+- Students with an incomplete profile can open **Edit profile** from the completion bar. Students can check a submitted room application's status in **My Room** while the warden reviews it. Only one active room application (`pending`, `approved`, or `waitlisted`) is allowed per student per college; before syncing the unique index on an existing database, inspect and close any older duplicates.
+- Students can scan meal QR codes from **Mess Menu → Scan meal QR** (opens the QR scanner in meal mode) in addition to gate attendance scanning.
+- Creating a `staff` user in **Colleges** also creates their `StaffProfile` directory entry (with optional designation, department, location, and location type) so they appear in the Outings staff directory. Laundry worker hostel assignments remain separate under **Laundry → Assign workers**.
+- Unpaid monthly bills without laundry keep their linked invoice in sync on regeneration; bills with laundry, started Razorpay orders, or recorded payments stay locked. Manual settlement from **Monthly Bill** records a transaction and both views read the same invoice settlement status.
+- Shared modals use native accessible dialog semantics (`Escape` to close, focus containment, and focus restoration). Super-admin college switching remounts the active page to clear stale state and refetch under the selected college.
+- Reports apply the selected date range consistently across attendance, leave, and fee sections, handle each card's failures independently, and route file exports through the authenticated, college-scoped API client.
 - The student dashboard uses a single divider above the student's details and links to **Profile** beside them. Primary buttons and filled selection controls use a near-black background with white labels. Laundry uses neutral outline buttons for secondary actions.
 - Feedback and room requests use shorter controls on narrow screens. Form outlines, scanner controls, and secondary text in Students, Profile, Outings, and Reports use higher-contrast colors.
 
@@ -40,7 +45,7 @@ To test installation locally, run `npm run build` followed by `npm run preview` 
 ### Laundry
 
 1. Wardens or college admins go to **Laundry → Assign workers** and assign each worker's existing Staff account to a pickup hostel.
-2. Students label their bucket, leave it outside their assigned room, and request a pickup under **Laundry**. They can cancel until a worker confirms pickup.
+2. Students label their bucket, leave it outside their assigned room, and request a pickup under **Laundry** (with an optional maximum charge cap that workers cannot exceed). They can cancel until a worker confirms pickup.
 3. Workers check the room, student, and bucket tag, then confirm pickup. After returning the bucket they enter the actual charge and can add a note.
 4. Students have 24 hours after the return to report an issue from their laundry history. Wardens resolve issues before the charge or payout can proceed.
 5. Eligible charges appear once on the next newly generated monthly hostel bill, including when the bill for the return month has already been issued. Students can see which bill includes each charge in their laundry history.

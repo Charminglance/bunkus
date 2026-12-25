@@ -13,32 +13,33 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { collegeAPI } from '../../api';
+import { ROUTE_ROLES, PAGE_LABELS } from '../../constants/navigation';
 import './Workspace.css';
 
 const NAV = [
   { to:'/dashboard',     icon:LayoutDashboard,    label:'Dashboard',      roles:['all'] },
   { to:'/announcements', icon:Megaphone,          label:'Notice Board',   roles:['all'] },
-  { to:'/colleges',      icon:Building2,          label:'Colleges',       roles:['super_admin'] },
-  { to:'/students',      icon:Users,              label:'Students',       roles:['super_admin','college_admin','warden'] },
-  { to:'/rooms',         icon:BedDouble,          label:'Rooms',          roles:['super_admin','college_admin','warden'] },
-  { to:'/room-requests',  icon:BedDouble,          label:'Room Requests',  roles:['super_admin','college_admin','warden'] },
-  { to:'/laundry',        icon:Shirt,              label:'Laundry',        roles:['super_admin','college_admin','warden','staff','student'] },
-  { to:'/attendance',    icon:CalendarCheck,      label:'Attendance',     roles:['super_admin','college_admin','warden','student','security_guard'] },
-  { to:'/leave',         icon:PlaneTakeoff,       label:'Leave',          roles:['super_admin','college_admin','warden','security_guard'] },
-  { to:'/my-leave',      icon:PlaneTakeoff,       label:'Leave',          roles:['student'] },
-  { to:'/outings',       icon:MapPin,             label:'Outings',        roles:['super_admin','college_admin','warden','security_guard','staff'] },
-  { to:'/my-outings',    icon:MapPin,             label:'Outings',        roles:['student'] },
-  { to:'/mess',          icon:UtensilsCrossed,    label:'Mess Menu',      roles:['super_admin','college_admin','warden','mess_admin','student'] },
-  { to:'/mess/admin',    icon:ChefHat,            label:'Mess Admin',     roles:['super_admin','college_admin','warden','mess_admin'] },
-  { to:'/fees',          icon:Wallet,             label:'Fees',           roles:['super_admin','college_admin','warden','student'] },
-  { to:'/monthly-bill',  icon:FileText,           label:'Monthly Bill',   roles:['super_admin','college_admin','warden'] },
-  { to:'/complaints',    icon:MessageSquareWarning,label:'Complaints',    roles:['super_admin','college_admin','warden','student','mess_admin','staff'] },
-  { to:'/visitors',      icon:UserCheck2,         label:'Visitors',       roles:['super_admin','college_admin','warden','security_guard'] },
-  { to:'/qr-scanner',   icon:QrCode,             label:'QR Scanner',     roles:['super_admin','college_admin','warden','security_guard','student'] },
-  { to:'/feedback',      icon:Star,               label:'Feedback',       roles:['super_admin','college_admin','warden','student'] },
-  { to:'/reports',       icon:BarChart3,          label:'Reports',        roles:['super_admin','college_admin','warden'] },
-  { to:'/ai-flags',      icon:Brain,              label:'Review flags',    roles:['super_admin','college_admin','warden'] },
-  { to:'/staff',         icon:User2,              label:'Staff Portal',   roles:['staff'] },
+  { to:'/colleges',      icon:Building2,          label:'Colleges',       roles:ROUTE_ROLES['/colleges'] },
+  { to:'/students',      icon:Users,              label:'Students',       roles:ROUTE_ROLES['/students'] },
+  { to:'/rooms',         icon:BedDouble,          label:'Rooms',          roles:ROUTE_ROLES['/rooms'] },
+  { to:'/room-requests',  icon:BedDouble,          label:'Room Requests',  roles:ROUTE_ROLES['/room-requests'] },
+  { to:'/laundry',        icon:Shirt,              label:'Laundry',        roles:ROUTE_ROLES['/laundry'] },
+  { to:'/attendance',    icon:CalendarCheck,      label:'Attendance',     roles:ROUTE_ROLES['/attendance'] },
+  { to:'/leave',         icon:PlaneTakeoff,       label:'Leave',          roles:ROUTE_ROLES['/leave'] },
+  { to:'/my-leave',      icon:PlaneTakeoff,       label:'Leave',          roles:ROUTE_ROLES['/my-leave'] },
+  { to:'/outings',       icon:MapPin,             label:'Outings',        roles:ROUTE_ROLES['/outings'] },
+  { to:'/my-outings',    icon:MapPin,             label:'Outings',        roles:ROUTE_ROLES['/my-outings'] },
+  { to:'/mess',          icon:UtensilsCrossed,    label:'Mess Menu',      roles:ROUTE_ROLES['/mess'] },
+  { to:'/mess/admin',    icon:ChefHat,            label:'Mess Admin',     roles:ROUTE_ROLES['/mess/admin'] },
+  { to:'/fees',          icon:Wallet,             label:'Fees',           roles:ROUTE_ROLES['/fees'] },
+  { to:'/monthly-bill',  icon:FileText,           label:'Monthly Bill',   roles:ROUTE_ROLES['/monthly-bill'] },
+  { to:'/complaints',    icon:MessageSquareWarning,label:'Complaints',    roles:ROUTE_ROLES['/complaints'] },
+  { to:'/visitors',      icon:UserCheck2,         label:'Visitors',       roles:ROUTE_ROLES['/visitors'] },
+  { to:'/qr-scanner',   icon:QrCode,             label:'QR Scanner',     roles:ROUTE_ROLES['/qr-scanner'] },
+  { to:'/feedback',      icon:Star,               label:'Feedback',       roles:ROUTE_ROLES['/feedback'] },
+  { to:'/reports',       icon:BarChart3,          label:'Reports',        roles:ROUTE_ROLES['/reports'] },
+  { to:'/ai-flags',      icon:Brain,              label:'Review flags',    roles:ROUTE_ROLES['/ai-flags'] },
+  { to:'/staff',         icon:User2,              label:'Staff Portal',   roles:ROUTE_ROLES['/staff'] },
 ];
 
 const NAV_GROUPS = [
@@ -60,7 +61,6 @@ const ROLE_META = {
   student:        { label:'Student',        color:'bg-green-100 text-green-700',  dot:'bg-green-500' },
   security_guard: { label:'Security Guard', color:'bg-yellow-100 text-yellow-700',dot:'bg-yellow-500' },
 };
-const PAGE_LABELS = { '/profile': 'My profile', '/rooms/apply': 'Room application', '/rooms/change': 'Room change' };
 
 export default function Layout() {
   const { user, logout, profileCompletion, selectedCollegeId, chooseCollege } = useAuth();
@@ -324,7 +324,8 @@ export default function Layout() {
 
         {/* Page content */}
         <main ref={contentRef} data-workspace={workspace.theme} className="workspace-canvas flex-1 overflow-y-auto p-4 sm:p-6">
-          <Outlet context={{ completion, showProfileRequirement, pageIcon }} />
+          <Outlet key={isSuperAdmin ? selectedCollegeId || 'all-colleges' : user?._id}
+            context={{ completion, showProfileRequirement, pageIcon }} />
         </main>
       </div>
 

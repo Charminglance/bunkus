@@ -97,48 +97,59 @@ function RoomApplicationStatus({ application }) {
 function StudentDashboard() {
   const navigate = useNavigate();
   const { canProceed } = useProfileGate();
-  const [profile, setProfile] = useState(null);
-  const [invoices, setInvoices] = useState([]);
-  const [leaves,   setLeaves]   = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
-  const [myApp, setMyApp] = useState();
-  const [rooms,  setRooms]   = useState([]);
-  const [hostels, setHostels] = useState([]);
+  const [dashboard, setDashboard] = useState({});
+  const [rooms, setRooms] = useState(null);
+  const [roomLoadFailed, setRoomLoadFailed] = useState(false);
   const [selectedHostel, setSelectedHostel] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      studentAPI.me().catch(() => ({ data: { data: null } })),
-      feesAPI.invoices(),
-      leaveAPI.list(),
-      announcementAPI.list({ limit: 4 }),
-      hostelAPI.list(),
-      roomRequestAPI.listApps({ limit: 1 }).then(res => res.data.data[0] ?? null).catch(() => undefined),
-    ]).then(([me, inv, lv, ann, h, apps]) => {
-      setProfile(me.data.data);
-      setInvoices(inv.data.data.filter(i => i.status !== 'paid'));
-      setLeaves(lv.data.data);
-      setAnnouncements(ann.data.data.slice(0, 4));
-      setHostels(h.data.data);
-      setMyApp(apps);
-    }).finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    setDashboard({});
+    const reads = {
+      profile: studentAPI.me(),
+      invoices: feesAPI.invoices(),
+      leaves: leaveAPI.list(),
+      announcements: announcementAPI.list({ limit: 4 }),
+      hostels: hostelAPI.list(),
+      application: roomRequestAPI.listApps(),
+    };
+    for (const [key, request] of Object.entries(reads)) {
+      request.then(({ data }) => {
+        if (active) setDashboard(prev => ({ ...prev, [key]: { data: data.data } }));
+      }).catch(() => {
+        if (active) setDashboard(prev => ({ ...prev, [key]: { error: true } }));
+      });
+    }
+    return () => { active = false; };
+  }, [refresh]);
 
   useEffect(() => {
+    let active = true;
+    setRooms(null);
+    setRoomLoadFailed(false);
     if (selectedHostel) {
       roomAPI.list({ hostel_id: selectedHostel, status: 'available', limit: 40 })
-        .then(r => setRooms(r.data.data));
+        .then(r => { if (active) setRooms(r.data.data); })
+        .catch(() => { if (active) setRoomLoadFailed(true); });
     }
-  }, [selectedHostel]);
+    return () => { active = false; };
+  }, [selectedHostel, refresh]);
 
-  if (loading) return <div className="flex justify-center py-20"><Spinner /></div>;
-
-  const totalDue   = invoices.reduce((sum, invoice) => sum + Math.max(0, invoice.amount - (invoice.paid_amount ?? 0)), 0);
+  const profile = dashboard.profile?.data;
+  const invoices = dashboard.invoices?.data;
+  const leaves = dashboard.leaves?.data;
+  const announcements = dashboard.announcements?.data?.slice(0, 4) || [];
+  const hostels = dashboard.hostels?.data || [];
+  const applications = dashboard.application?.data;
+  const myApp = applications?.find(item => ['pending', 'approved', 'waitlisted'].includes(item.status))
+    ?? applications?.[0];
+  const statusFor = key => dashboard[key]?.error ? 'Unavailable' : 'Loading…';
+  const totalDue = invoices?.filter(invoice => invoice.status !== 'paid')
+    .reduce((sum, invoice) => sum + Math.max(0, invoice.amount - (invoice.paid_amount ?? 0)), 0);
   const hasRoom    = profile?.room_id;
-  const canApply = myApp === null || myApp?.status === 'rejected';
-  const pendingLeaves = leaves.filter(l => l.status === 'pending').length;
+  const canApply = Boolean(profile && applications && (!myApp || myApp.status === 'rejected'));
+  const pendingLeaves = leaves?.filter(l => l.status === 'pending').length;
 
   return (
     <div className="student-dashboard mx-auto max-w-5xl space-y-5">
@@ -163,9 +174,9 @@ function StudentDashboard() {
       </DashboardHeader>
 
       <nav aria-label="Student shortcuts" className="student-dashboard-shortcuts grid grid-cols-3 gap-2 sm:gap-4">
-        <DashboardShortcut to="/fees" label="Fees due" value={`₹${totalDue.toLocaleString('en-IN')}`} />
-        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves} animateCount />
-        <DashboardShortcut to="/announcements" label="Recent notices" value={announcements.length} animateCount />
+        <DashboardShortcut to="/fees" label="Fees due" value={totalDue == null ? statusFor("invoices") : `₹${totalDue.toLocaleString("en-IN")}`} />
+        <DashboardShortcut to="/my-leave" label="Pending leave" value={pendingLeaves ?? statusFor("leaves")} animateCount={pendingLeaves != null} />
+        <DashboardShortcut to="/announcements" label="Recent notices" value={dashboard.announcements?.data ? announcements.length : statusFor("announcements")} animateCount={Boolean(dashboard.announcements?.data)} />
       </nav>
 
       {/* My Room card */}
@@ -182,10 +193,13 @@ function StudentDashboard() {
         </div>
 
         {!hasRoom && myApp && <RoomApplicationStatus application={myApp} />}
-        {!hasRoom && myApp === undefined && (
-          <p role="status" className="student-room-state text-sm text-slate-700">
-            We couldn’t load your room application status. Refresh the page to try again.
-          </p>
+        {(!dashboard.profile || !dashboard.application) && !hasRoom && <p role="status">Loading your room status…</p>}
+        {(dashboard.profile?.error || dashboard.application?.error || dashboard.hostels?.error || dashboard.invoices?.error ||
+          dashboard.leaves?.error || dashboard.announcements?.error || roomLoadFailed) && (
+          <div className="student-room-state space-y-2" role="status">
+            <p>Some dashboard information couldn’t load.</p>
+            <button type="button" className="btn-secondary" onClick={() => setRefresh(count => count + 1)}>Try again</button>
+          </div>
         )}
         {hasRoom ? (
           <div className="student-room-state grid gap-4 sm:grid-cols-[1fr_1fr] sm:items-center">
@@ -219,7 +233,7 @@ function StudentDashboard() {
               {hostels.map(h => <option key={h._id} value={h._id}>{h.name} ({h.gender})</option>)}
             </select>
 
-            {selectedHostel && (
+            {selectedHostel && rooms && (
               <>
                 {rooms.length === 0
                   ? <p className="text-xs text-gray-400 text-center py-3">No available rooms in this hostel</p>

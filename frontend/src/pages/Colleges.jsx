@@ -59,7 +59,7 @@ export default function Colleges() {
   const [collegeForm, setCollegeForm] = useState({ name:'', subdomain:'', address:'', phone:'', email:'', adminName:'', adminEmail:'', adminPassword:'' });
   const [campusForm,  setCampusForm]  = useState({ name:'', address:'' });
   const [hostelForm,  setHostelForm]  = useState({ name:'', gender:'female', total_capacity:'', campus_id:'' });
-  const [userForm,    setUserForm]    = useState({ name:'', email:'', password:'', phone:'', user_type:'warden' });
+  const [userForm,    setUserForm]    = useState({ name:'', email:'', password:'', phone:'', user_type:'warden', designation:'', department:'', location:'', location_type:'other' });
 
   const fetchColleges = () => {
     setLoading(true);
@@ -162,7 +162,7 @@ export default function Colleges() {
     try {
       await collegeUsersAPI.createUser(selected._id, userForm);
       toast.success('User created');
-      setShowAddUser(false); setUserForm({ name:'', email:'', password:'', phone:'', user_type:'warden' }); refreshSelected();
+      setShowAddUser(false); setUserForm({ name:'', email:'', password:'', phone:'', user_type:'warden', designation:'', department:'', location:'', location_type:'other' }); refreshSelected();
     } catch(err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
@@ -483,6 +483,28 @@ export default function Colleges() {
               {['college_admin','warden','mess_admin','security_guard','staff'].map(r=><option key={r} value={r} className="capitalize">{r.replace('_',' ')}</option>)}
             </select>
           </FormField>
+          {userForm.user_type === 'staff' && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Designation">
+                  <input className="input" placeholder="e.g. Librarian" value={userForm.designation} onChange={e=>setUserForm(f=>({...f,designation:e.target.value}))}/>
+                </FormField>
+                <FormField label="Department">
+                  <input className="input" placeholder="Optional" value={userForm.department} onChange={e=>setUserForm(f=>({...f,department:e.target.value}))}/>
+                </FormField>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Location">
+                  <input className="input" placeholder="e.g. Central Library" value={userForm.location} onChange={e=>setUserForm(f=>({...f,location:e.target.value}))}/>
+                </FormField>
+                <FormField label="Location type">
+                  <select className="input" value={userForm.location_type} onChange={e=>setUserForm(f=>({...f,location_type:e.target.value}))}>
+                    {[['library','Library'],['medical','Medical'],['college_office','College office'],['sports','Sports'],['lab','Lab'],['other','Other']].map(([val, lbl])=><option key={val} value={val}>{lbl}</option>)}
+                  </select>
+                </FormField>
+              </div>
+            </>
+          )}
           <div className="flex justify-end gap-3"><button type="button" onClick={() => setShowAddUser(false)} className="btn-secondary">Cancel</button><button type="submit" disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:null} Create User</button></div>
         </form>
       </Modal>

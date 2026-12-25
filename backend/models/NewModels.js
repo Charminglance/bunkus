@@ -111,6 +111,12 @@ const roomApplicationSchema = new mongoose.Schema({
   allocated_bed_id:  { type: mongoose.Schema.Types.ObjectId, ref: 'Bed' },
 }, { timestamps: true });
 
+// One active application per student per college at the database boundary.
+roomApplicationSchema.index(
+  { college_id: 1, student_id: 1 },
+  { unique: true, partialFilterExpression: { status: { $in: ['pending', 'approved', 'waitlisted'] } } }
+);
+
 const RoomApplication = mongoose.model('RoomApplication', roomApplicationSchema);
 
 module.exports = { Announcement, RoomChangeRequest, MonthlyFeedback, RoomApplication };

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import toast from 'react-hot-toast';
 
 const api = axios.create({ baseURL: '/api', timeout: 30000 });
 
@@ -187,11 +188,18 @@ function downloadBlob(blob, filename) {
   URL.revokeObjectURL(a.href);
 }
 
-export const downloadFile = (url, filename) => {
-  const token = localStorage.getItem('token');
-  fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-    .then(r => r.blob())
-    .then(blob => downloadBlob(blob, filename));
+export const downloadFile = async (url, filename) => {
+  try {
+    const [path, query] = url.replace(/^\/api(?=\/)/, '').split('?', 2);
+    const params = Object.fromEntries(new URLSearchParams(query));
+    const { data } = await api.get(path, { params, responseType: 'blob' });
+    if (!data.size || data.type.includes('json') || data.type.includes('html')) {
+      throw new Error('The server did not return a spreadsheet.');
+    }
+    downloadBlob(data, filename);
+  } catch {
+    toast.error('Download failed. Try again.');
+  }
 };
 
 // Additional attendance API methods

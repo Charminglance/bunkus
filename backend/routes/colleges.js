@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const College = require('../models/College');
 const User = require('../models/User');
+const { StaffProfile } = require('../models/Extras');
 const { protect, authorize } = require('../middleware/auth');
 const { baseDomain, isCollegeSubdomain, normalizeSubdomain } = require('../utils/collegePortal');
 
@@ -121,20 +122,43 @@ router.get('/:id/users', async (req, res, next) => {
 });
 
 router.post('/:id/users', async (req, res) => {
+  let user;
   try {
-    const { name, email, password, phone, user_type } = req.body;
+    const { name, email, password, phone, user_type, designation, department, location, location_type, working_hours } = req.body;
     if (!collegeRoles.has(user_type)) {
       return res.status(400).json({ success: false, message: 'Choose a college user role' });
     }
     if (!await College.exists({ _id: req.params.id })) {
       return res.status(404).json({ success: false, message: 'College not found' });
     }
-    const user = await User.create({ college_id: req.params.id, name, email, password, phone, user_type });
+    user = await User.create({ college_id: req.params.id, name, email, password, phone, user_type });
+    let staffProfile = null;
+    if (user_type === 'staff') {
+      staffProfile = await StaffProfile.create({
+        user_id: user._id,
+        college_id: req.params.id,
+        designation: (designation || '').trim() || 'Staff Member',
+        department: (department || '').trim() || undefined,
+        location: (location || '').trim() || 'Hostel Office',
+        location_type: location_type || 'other',
+        working_hours: (working_hours || '').trim() || undefined,
+      });
+    }
     return res.status(201).json({
       success: true,
-      data: { _id: user._id, name: user.name, email: user.email, phone: user.phone, user_type: user.user_type },
+      data: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        user_type: user.user_type,
+        ...(staffProfile ? { staff_profile: staffProfile } : {}),
+      },
     });
-  } catch (err) { return respondToWriteError(res, err); }
+  } catch (err) {
+    if (user?._id) await User.deleteOne({ _id: user._id });
+    return respondToWriteError(res, err);
+  }
 });
 
 module.exports = router;

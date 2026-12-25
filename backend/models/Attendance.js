@@ -28,6 +28,7 @@ const dailyAttendanceSchema = new mongoose.Schema({
   date: { type: String, required: true }, // "YYYY-MM-DD"
   status: { type: String, enum: ['present', 'absent', 'on_leave', 'outing'], default: 'present' },
   marked_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  leave_request_id: { type: mongoose.Schema.Types.ObjectId, ref: 'LeaveRequest' },
   remarks: { type: String },
 }, { timestamps: true });
 const DailyAttendance = mongoose.model('DailyAttendance', dailyAttendanceSchema);

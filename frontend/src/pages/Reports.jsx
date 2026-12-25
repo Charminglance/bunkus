@@ -1,66 +1,69 @@
 import React, { useState, useEffect } from 'react';
 import { reportAPI } from '../api';
 import { downloadFile } from '../api';
-import { PageHeader, Spinner, StatCard } from '../components/common/UI';
+import { PageHeader, StatCard } from '../components/common/UI';
 import { BarChart3, BedDouble, Wallet, CalendarCheck, PlaneTakeoff, MessageSquareWarning, Users, Download } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Legend } from 'recharts';
 import { format } from 'date-fns';
-import toast from 'react-hot-toast';
 
 const COLORS = ['#1d4ed8','#dc2626','#0ea5e9','#f59e0b','#22c55e','#0f766e','#0e7490'];
 
 export default function Reports() {
-  const [occupancy,  setOccupancy]  = useState(null);
-  const [dept,       setDept]       = useState([]);
-  const [complaints, setComplaints] = useState(null);
-  const [feeData,    setFeeData]    = useState(null);
-  const [attData,    setAttData]    = useState(null);
-  const [leaveData,  setLeaveData]  = useState(null);
-  const [loading,    setLoading]    = useState(true);
-  const [startDate,  setStartDate]  = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0]);
-  const [endDate,    setEndDate]    = useState(new Date().toISOString().split('T')[0]);
+  const [report, setReport] = useState({});
+  const [refresh, setRefresh] = useState(0);
+  const [startDate, setStartDate] = useState(() => format(new Date(), 'yyyy-MM-01'));
+  const [endDate, setEndDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const validRange = Boolean(startDate && endDate && startDate <= endDate);
 
-  const fetchAll = () => {
-    setLoading(true);
-    Promise.all([
-      reportAPI.roomOccupancy(),
-      reportAPI.studentsByDept(),
-      reportAPI.complaints(),
-      reportAPI.feeCollection({ start_date: startDate, end_date: endDate }),
-      reportAPI.attendance({ date: new Date().toISOString().split('T')[0] }),
-      reportAPI.leaves({ start_date: startDate }),
-    ]).then(([occ, d, comp, fee, att, lv]) => {
-      setOccupancy(occ.data.data);
-      setDept(d.data.data);
-      setComplaints(comp.data.data);
-      setFeeData(fee.data.data);
-      setAttData(att.data.data);
-      setLeaveData(lv.data.data);
-    }).catch(console.error).finally(() => setLoading(false));
-  };
+  useEffect(() => {
+    if (!validRange) return;
+    let active = true;
+    setReport({});
+    const period = { start_date: startDate, end_date: endDate };
+    const requests = {
+      occupancy: reportAPI.roomOccupancy(),
+      department: reportAPI.studentsByDept(),
+      complaints: reportAPI.complaints(),
+      fees: reportAPI.feeCollection(period),
+      attendance: reportAPI.attendance(period),
+      leave: reportAPI.leaves(period),
+    };
+    for (const [key, request] of Object.entries(requests)) {
+      request.then(({ data }) => {
+        if (active) setReport(prev => ({ ...prev, [key]: { data: data.data } }));
+      }).catch(() => {
+        if (active) setReport(prev => ({ ...prev, [key]: { error: true } }));
+      });
+    }
+    return () => { active = false; };
+  }, [startDate, endDate, validRange, refresh]);
 
-  useEffect(() => { fetchAll(); }, [startDate, endDate]);
+  const occupancy = report.occupancy?.data;
+  const dept = report.department?.data || [];
+  const complaints = report.complaints?.data;
+  const feeData = report.fees?.data;
+  const attData = report.attendance?.data;
+  const leaveData = report.leave?.data;
+  const availability = key => report[key]?.error ? 'Unavailable' : 'Loading…';
 
-  const exportStudents  = () => downloadFile(`/api/students/export`, 'students.xlsx');
-  const exportAttendance = () => downloadFile(`/api/attendance/export?start_date=${startDate}&end_date=${endDate}`, `attendance_${startDate}_${endDate}.xlsx`);
-  const exportInvoices  = () => downloadFile(`/api/fees/invoices/export`, 'invoices.xlsx');
-  const exportVisitors  = () => downloadFile(`/api/visitors/export`, 'visitors.xlsx');
-
-  if (loading) return <div className="flex justify-center py-20"><Spinner /></div>;
+  const exportStudents = () => downloadFile('/api/students/export', 'students.xlsx');
+  const exportAttendance = () => downloadFile(
+    '/api/attendance/export?' + new URLSearchParams({ start_date: startDate, end_date: endDate }),
+    'attendance_' + startDate + '_' + endDate + '.xlsx',
+  );
+  const exportInvoices = () => downloadFile('/api/fees/invoices/export', 'invoices.xlsx');
+  const exportVisitors = () => downloadFile('/api/visitors/export', 'visitors.xlsx');
 
   // Fee data
   const feeTxns = feeData?.txns || [];
-  const feeInv  = feeData?.invoices || [];
   const totalCollected = feeTxns.reduce((a,t)=>a+t.total,0);
-  const totalUnpaid    = feeInv.find(i=>i._id==='unpaid')?.total || 0;
 
   // Attendance today
-  const presentToday = attData?.find(a=>a._id==='present')?.count || 0;
-  const absentToday  = attData?.find(a=>a._id==='absent')?.count  || 0;
+  const presentCount = attData?.find(a=>a._id==='present')?.count || 0;
+  const absentCount  = attData?.find(a=>a._id==='absent')?.count  || 0;
 
   // Leave summary
   const leaveSummary = leaveData?.summary || {};
-  const leaveList    = leaveData?.leaves  || [];
 
   const leavePie = [
     { name:'Approved', value: leaveSummary.approved||0 },
@@ -77,23 +80,27 @@ export default function Reports() {
 
       {/* Date range filter */}
       <div className="card flex flex-wrap gap-3 items-end">
-        <div><label className="label">From</label><input type="date" className="input" value={startDate} onChange={e=>setStartDate(e.target.value)}/></div>
-        <div><label className="label">To</label><input type="date" className="input" value={endDate} onChange={e=>setEndDate(e.target.value)}/></div>
-        <button onClick={fetchAll} className="btn-secondary">Refresh</button>
+        <div><label className="label" htmlFor="report-from">From</label><input id="report-from" type="date" className="input" value={startDate} onChange={e=>setStartDate(e.target.value)}/></div>
+        <div><label className="label" htmlFor="report-to">To</label><input id="report-to" type="date" className="input" value={endDate} onChange={e=>setEndDate(e.target.value)}/></div>
+        <button disabled={!validRange} onClick={() => setRefresh(count => count + 1)} className="btn-secondary">Refresh</button>
         <div className="flex gap-2 flex-wrap ml-auto">
-          <button onClick={exportStudents}  className="btn-secondary text-xs"><Download size={13}/> Students</button>
-          <button onClick={exportAttendance} className="btn-secondary text-xs"><Download size={13}/> Attendance</button>
-          <button onClick={exportInvoices}  className="btn-secondary text-xs"><Download size={13}/> Invoices</button>
-          <button onClick={exportVisitors}  className="btn-secondary text-xs"><Download size={13}/> Visitors</button>
+          <button onClick={exportStudents}  className="btn-secondary text-xs"><Download size={13}/> All students</button>
+          <button disabled={!validRange} onClick={exportAttendance} className="btn-secondary text-xs"><Download size={13}/> Attendance</button>
+          <button onClick={exportInvoices}  className="btn-secondary text-xs"><Download size={13}/> All invoices</button>
+          <button onClick={exportVisitors}  className="btn-secondary text-xs"><Download size={13}/> All visitors</button>
         </div>
       </div>
 
+      <p className="text-sm text-slate-600">The date range applies to historical totals and attendance export. Occupancy, departments and complaints are current snapshots.</p>
+      {!validRange && <p role="alert" className="text-sm text-rose-700">Choose a valid date range.</p>}
+      {Object.values(report).some(section => section.error) && <p role="status" className="text-sm text-rose-700">Some sections couldn’t load. Use Refresh to try again.</p>}
+
       {/* Top stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <StatCard label="Room Occupancy" value={`${occupancy?.summary?.occupancyRate||0}%`} icon={BedDouble} color="purple" sub={`${occupancy?.summary?.occupied||0} / ${occupancy?.summary?.total||0} beds`}/>
-        <StatCard label="Fees Collected" value={`₹${(totalCollected/1000).toFixed(0)}k`} icon={Wallet} color="green" sub={`${startDate} to ${endDate}`}/>
-        <StatCard label="Today Present" value={presentToday} icon={CalendarCheck} color="blue" sub={`${absentToday} absent`}/>
-        <StatCard label="Leaves (Period)" value={leaveSummary.total||0} icon={PlaneTakeoff} color="orange" sub={`${leaveSummary.lateReturns||0} late returns`}/>
+        <StatCard label="Room Occupancy" value={occupancy ? `${occupancy.summary.occupancyRate}%` : availability("occupancy")} icon={BedDouble} color="purple" sub={occupancy ? `${occupancy.summary.occupied} / ${occupancy.summary.total} beds` : undefined}/>
+        <StatCard label="Fees Collected" value={feeData && validRange ? `₹${totalCollected.toLocaleString("en-IN")}` : availability("fees")} icon={Wallet} color="green" sub={`${startDate} to ${endDate}`}/>
+        <StatCard label="Present marks" value={attData && validRange ? presentCount : availability("attendance")} icon={CalendarCheck} color="blue" sub={attData && validRange ? `${absentCount} absent marks` : undefined}/>
+        <StatCard label="Leaves (Period)" value={leaveData && validRange ? leaveSummary.total : availability("leave")} icon={PlaneTakeoff} color="orange" sub={leaveData && validRange ? `${leaveSummary.lateReturns} late returns` : undefined}/>
       </div>
 
       {/* Charts row 1 */}
@@ -115,7 +122,7 @@ export default function Reports() {
         {/* Fee collection by method */}
         <div className="card">
           <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><Wallet size={15} className="text-green-500"/> Fee Collection by Method</h3>
-          {feeMethodData.length===0?<p className="text-slate-600 text-center py-10 text-sm">No fee data for this period</p>:(
+          {feeMethodData.length===0?<p className="text-slate-600 text-center py-10 text-sm">{feeData && validRange ? 'No fee data for this period' : availability('fees')}</p>:(
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={feeMethodData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
@@ -134,7 +141,7 @@ export default function Reports() {
         {/* Leave pie */}
         <div className="card">
           <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2"><PlaneTakeoff size={15} className="text-orange-500"/> Leave Breakdown</h3>
-          {leavePie.length===0?<p className="text-gray-400 text-center py-8 text-sm">No leaves in period</p>:(
+          {leavePie.length===0?<p className="text-gray-400 text-center py-8 text-sm">{leaveData && validRange ? 'No leaves in period' : availability('leave')}</p>:(
             <>
               <ResponsiveContainer width="100%" height={160}>
                 <PieChart><Pie data={leavePie} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value">

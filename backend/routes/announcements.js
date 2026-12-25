@@ -3,7 +3,6 @@ const router  = express.Router();
 const { Announcement } = require('../models/NewModels');
 const { protect, authorize, tenantGuard } = require('../middleware/auth');
 const { notify }   = require('../utils/notify');
-const User         = require('../models/User');
 const { Student }  = require('../models/Student');
 
 router.use(protect, tenantGuard);

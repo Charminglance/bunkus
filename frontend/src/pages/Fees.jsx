@@ -25,6 +25,7 @@ export default function Fees() {
   const [showLedger,   setShowLedger]   = useState(false);
   const [saving,       setSaving]       = useState(false);
   const [paying,       setPaying]       = useState(null);
+  const [payingFine,   setPayingFine]   = useState(null);
 
   const [invoiceForm, setInvoiceForm] = useState({ student_id:'', ledger_id:'', amount:'', description:'', due_date:'', period:'' });
   const [bulkForm,    setBulkForm]    = useState({ ledger_id:'', amount:'', description:'', due_date:'', period:'', hostel_id:'', scope:'all' });
@@ -208,7 +209,13 @@ export default function Fees() {
     { key:'paid', label:'Status', render:v=><StatusBadge status={v?'paid':'unpaid'}/> },
     { key:'_id', label:'', render:(id,row)=>(
       !row.paid&&isRole('warden','college_admin','super_admin')&&(
-        <button onClick={async()=>{ await feesAPI.payFine(id); toast.success('Fine marked paid'); fetchAll(); }} className="btn-secondary py-1.5 text-xs">Mark Paid</button>
+        <button type="button" disabled={payingFine===id} onClick={async()=>{
+          if (payingFine) return;
+          setPayingFine(id);
+          try { await feesAPI.payFine(id); toast.success('Fine marked paid'); fetchAll(); }
+          catch (err) { toast.error(err.response?.data?.message || 'Could not mark fine as paid'); }
+          finally { setPayingFine(null); }
+        }} className="btn-secondary py-1.5 text-xs">{payingFine===id?'Saving...':'Mark Paid'}</button>
       )
     )},
   ];

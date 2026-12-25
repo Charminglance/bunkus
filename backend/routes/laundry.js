@@ -89,6 +89,10 @@ router.get('/', handle(async (req, res) => {
 
 router.post('/', authorize('student'), handle(async (req, res) => {
   const bucket_tag = cleanText(req.body.bucket_tag, 24).toUpperCase();
+  const { max_charge_paise } = req.body;
+  if (max_charge_paise != null && !amountIsValid(max_charge_paise)) {
+    return fail(res, 400, 'Enter a maximum charge from ₹0 to ₹10,000.');
+  }
   if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(bucket_tag)) {
     return fail(res, 400, 'Enter a bucket tag using letters, numbers, or hyphens.');
   }
@@ -98,14 +102,22 @@ router.post('/', authorize('student'), handle(async (req, res) => {
   await LaundryRequest.init();
   const job = await LaundryRequest.create({
     college_id: req.college_id, student_id: student._id, student_name: req.user.name,
-    hostel_id: hostel._id, hostel_name: hostel.name, room_id: room._id, room_number: room.room_number, bucket_tag,
+    hostel_id: hostel._id, hostel_name: hostel.name, room_id: room._id, room_number: room.room_number,
+    bucket_tag, max_charge_paise: max_charge_paise ?? undefined,
   });
   return send(res, job, 201);
 }));
 
 async function changeRequest(req, res, filter, updates) {
+  const scope = { ...filter, _id: req.params.id, college_id: req.college_id };
+  if (updates.charge_paise != null) {
+    const current = await LaundryRequest.findOne(scope).select('max_charge_paise').lean();
+    if (current?.max_charge_paise != null && updates.charge_paise > current.max_charge_paise) {
+      return fail(res, 400, 'The charge exceeds the student’s maximum.');
+    }
+  }
   const job = await LaundryRequest.findOneAndUpdate(
-    { ...filter, _id: req.params.id, college_id: req.college_id }, { $set: updates }, { new: true, runValidators: true },
+    scope, { $set: updates }, { new: true, runValidators: true },
   );
   if (!job) return fail(res, 409, 'This action is unavailable for this request. Refresh the list to check its status.');
   return send(res, job);

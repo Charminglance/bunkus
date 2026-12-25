@@ -766,3 +766,225 @@ test('admission login is college scoped and a student can add an email for futur
   assert.equal((await login('bunkus.app', 'roster.student@example.test')).status, 403);
   assert.equal((await login('college-a.bunkus.app', 'MESCEKT90001')).status, 200);
 });
+
+test('audit regression: monthly bill regeneration syncs linked invoice and manual pay records transaction', async () => {
+  const { saveMonthlyBill } = require('../utils/saveMonthlyBill');
+  const { MonthlyBill } = require('../models/MonthlyBill');
+  const { AccountsLedger, Transaction } = require('../models/Operations');
+
+  const ledger = await AccountsLedger.create({ college_id: ctx.collegeA._id, name: 'Audit Hostel Ledger', type: 'income' });
+  const base = {
+    college_id: ctx.collegeA._id,
+    student_id: ctx.studentComplete._id,
+    month: 11,
+    year: 2028,
+    attendance: 20,
+    HRR_room_rent: 1000,
+    total: 1000,
+  };
+  const first = await saveMonthlyBill(base, ledger._id, new Date('2028-12-05'));
+  assert.equal(first.result, 'created');
+  const invAfterFirst = await Invoice.findById(first.bill.invoice_id);
+  assert.equal(invAfterFirst.amount, 1000);
+
+  const regen = await saveMonthlyBill({ ...base, HRR_room_rent: 1250, total: 1250 }, ledger._id, new Date('2028-12-06'));
+  assert.equal(regen.result, 'updated');
+  const invAfterRegen = await Invoice.findById(first.bill.invoice_id);
+  assert.equal(invAfterRegen.amount, 1250);
+
+  const payRes = await request(app)
+    .put(`/api/monthly-bill/${first.bill._id}/pay`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(payRes.status, 200);
+  const invPaid = await Invoice.findById(first.bill.invoice_id);
+  const billPaid = await MonthlyBill.findById(first.bill._id);
+  assert.equal(invPaid.status, 'paid');
+  assert.equal(invPaid.paid_amount, 1250);
+  assert.equal(billPaid.paid, true);
+  assert.equal(await Transaction.countDocuments({ invoice_id: invPaid._id, status: 'success' }), 1);
+
+  const locked = await saveMonthlyBill({ ...base, HRR_room_rent: 1500, total: 1500 }, ledger._id, new Date('2028-12-07'));
+  assert.equal(locked.result, 'skipped');
+  assert.equal((await Invoice.findById(first.bill.invoice_id)).amount, 1250);
+
+  // Paying a linked bill invoice through /api/fees/transactions also marks MonthlyBill paid in DB
+  const second = await saveMonthlyBill({ ...base, month: 12, year: 2028, HRR_room_rent: 900, total: 900 }, ledger._id, new Date('2029-01-05'));
+  assert.equal(second.result, 'created');
+  const txnRes = await request(app)
+    .post('/api/fees/transactions')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ invoice_id: second.bill.invoice_id, amount: 900, method: 'cash', remarks: 'Counter payment' });
+  assert.equal(txnRes.status, 201);
+  assert.equal((await MonthlyBill.findById(second.bill._id)).paid, true);
+});
+
+test('audit regression: centralized room allocation is idempotent and enforces capacity', async () => {
+  const { moveStudent, releaseStudent } = require('../utils/collegeRooms');
+  const tinyRoom = await Room.create({
+    college_id: ctx.collegeA._id, hostel_id: ctx.hostel._id,
+    block_id: ctx.room.block_id, floor_id: ctx.room.floor_id, room_type_id: ctx.room.room_type_id,
+    room_number: 'TINY-1', capacity: 1, occupied: 0, status: 'available', floor_no: 0,
+  });
+  const bed1 = await Bed.create({ room_id: tinyRoom._id, college_id: ctx.collegeA._id, bed_label: 'T1', occupied: false });
+  const u1 = await User.create({ college_id: ctx.collegeA._id, name: 'Move S1', email: 'move-s1@test.com', password: 'Password@1', user_type: 'student' });
+  const s1 = await Student.create({ user_id: u1._id, college_id: ctx.collegeA._id, reg_no: 'MOVE-1' });
+  const u2 = await User.create({ college_id: ctx.collegeA._id, name: 'Move S2', email: 'move-s2@test.com', password: 'Password@1', user_type: 'student' });
+  const s2 = await Student.create({ user_id: u2._id, college_id: ctx.collegeA._id, reg_no: 'MOVE-2' });
+
+  await moveStudent(s1, { room_id: tinyRoom._id, bed_id: bed1._id, academic_year: '2026-27' });
+  const s1Moved = await Student.findById(s1._id);
+  await moveStudent(s1Moved, { room_id: tinyRoom._id, bed_id: bed1._id, academic_year: '2026-27' });
+  const roomAfter = await Room.findById(tinyRoom._id);
+  assert.equal(roomAfter.occupied, 1);
+  assert.equal(roomAfter.status, 'full');
+
+  await assert.rejects(
+    () => moveStudent(s2, { room_id: tinyRoom._id, academic_year: '2026-27' }),
+    (err) => err.status === 409
+  );
+  await releaseStudent(s1Moved);
+  const roomReleased = await Room.findById(tinyRoom._id);
+  assert.equal(roomReleased.occupied, 0);
+  assert.equal(roomReleased.status, 'available');
+});
+
+test('audit regression: active room application uniqueness enforced at DB boundary and route returns 409', async () => {
+  await RoomApplication.init();
+  const user = await User.create({
+    college_id: ctx.collegeA._id, name: 'Unique App Student', email: 'uniq-app@test.com', phone: '9000000100', password: 'Password@1', user_type: 'student',
+  });
+  const student = await Student.create({
+    user_id: user._id, college_id: ctx.collegeA._id, reg_no: 'UNIQ-APP-1',
+    course: 'B.Tech', department: 'CSE', year: '1st Year', blood_group: 'O+',
+    dob: new Date('2005-01-01'), address: 'Lane 1', city: 'Kollam', state: 'Kerala', pincode: '691001',
+  });
+  await Parent.create({ student_id: student._id, college_id: ctx.collegeA._id, name: 'P', relation: 'father', phone: '9000000101' });
+  await EmergencyContact.create({ student_id: student._id, college_id: ctx.collegeA._id, name: 'E', relation: 'uncle', phone: '9000000102' });
+  await StudentDocument.create({ student_id: student._id, college_id: ctx.collegeA._id, doc_type: 'aadhaar', file_path: 'uploads/test/id.pdf' });
+
+  const first = await request(app).post('/api/room-requests/applications')
+    .set('Authorization', `Bearer ${tokenFor(user)}`)
+    .send({ academic_year: '2026-27' });
+  assert.equal(first.status, 201);
+
+  const dup = await request(app).post('/api/room-requests/applications')
+    .set('Authorization', `Bearer ${tokenFor(user)}`)
+    .send({ academic_year: '2026-27' });
+  assert.equal(dup.status, 409);
+
+  await assert.rejects(
+    () => RoomApplication.create({ student_id: student._id, college_id: ctx.collegeA._id, status: 'pending' }),
+    (err) => err.code === 11000
+  );
+});
+
+test('audit regression: early leave return reconciles future auto-generated marks while keeping manual marks', async () => {
+  const { LeaveRequest, DailyAttendance } = require('../models/Attendance');
+  const { MealOptOut } = require('../models/NewFeatures');
+
+  const baseDate = new Date();
+  baseDate.setUTCHours(0, 0, 0, 0);
+  const start = new Date(baseDate.getTime() - 1 * 86400000);
+  const end = new Date(baseDate.getTime() + 2 * 86400000);
+  const futureDate = end.toISOString().split('T')[0];
+  const midDate = new Date(baseDate.getTime() + 1 * 86400000).toISOString().split('T')[0];
+
+  await DailyAttendance.create({
+    student_id: ctx.studentComplete._id, college_id: ctx.collegeA._id,
+    date: midDate, status: 'absent', remarks: 'Manual mark',
+  });
+
+  const leave = await LeaveRequest.create({
+    student_id: ctx.studentComplete._id, college_id: ctx.collegeA._id,
+    leave_type: 'home', reason: 'Early return test',
+    start_datetime: start, end_datetime: end, status: 'pending',
+  });
+
+  const approve = await request(app).put(`/api/leave/${leave._id}/review`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ status: 'approved' });
+  assert.equal(approve.status, 200);
+  assert.equal((await DailyAttendance.findOne({ student_id: ctx.studentComplete._id, date: midDate })).status, 'absent');
+  assert.equal((await DailyAttendance.findOne({ student_id: ctx.studentComplete._id, date: futureDate })).status, 'on_leave');
+  assert.equal(await MealOptOut.countDocuments({ student_id: ctx.studentComplete._id, date: futureDate, leave_request_id: leave._id }), 4);
+
+  const ret = await request(app).put(`/api/leave/${leave._id}/return`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(ret.status, 200);
+  assert.equal((await DailyAttendance.findOne({ student_id: ctx.studentComplete._id, date: midDate })).status, 'absent');
+  assert.equal(await DailyAttendance.findOne({ student_id: ctx.studentComplete._id, date: futureDate }), null);
+  assert.equal(await MealOptOut.countDocuments({ student_id: ctx.studentComplete._id, date: futureDate, leave_request_id: leave._id }), 0);
+});
+
+test('audit regression: laundry enforces student max charge cap', async () => {
+  const { LaundryAssignment, LaundryRequest } = require('../models/Laundry');
+  const worker = await User.create({
+    college_id: ctx.collegeA._id, name: 'Cap Worker', email: 'cap-worker@test.com', password: 'Password@1', user_type: 'staff',
+  });
+  await LaundryAssignment.create({ college_id: ctx.collegeA._id, hostel_id: ctx.hostel._id, worker_id: worker._id, assigned_by: ctx.wardenA._id });
+  const studUser = await User.create({
+    college_id: ctx.collegeA._id, name: 'Cap Student', email: 'cap-student@test.com', password: 'Password@1', user_type: 'student',
+  });
+  const stud = await Student.create({
+    user_id: studUser._id, college_id: ctx.collegeA._id, reg_no: 'CAP-STU-1', hostel_id: ctx.hostel._id, room_id: ctx.room._id,
+  });
+
+  const created = await request(app).post('/api/laundry')
+    .set('Authorization', `Bearer ${tokenFor(studUser)}`)
+    .send({ bucket_tag: 'CAP-01', max_charge_paise: 5000 });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.data.max_charge_paise, 5000);
+
+  const claimed = await request(app).put(`/api/laundry/${created.body.data._id}/pick-up`)
+    .set('Authorization', `Bearer ${tokenFor(worker)}`);
+  assert.equal(claimed.status, 200);
+
+  const tooHigh = await request(app).put(`/api/laundry/${created.body.data._id}/return`)
+    .set('Authorization', `Bearer ${tokenFor(worker)}`)
+    .send({ charge_paise: 6000 });
+  assert.equal(tooHigh.status, 400);
+
+  const ok = await request(app).put(`/api/laundry/${created.body.data._id}/return`)
+    .set('Authorization', `Bearer ${tokenFor(worker)}`)
+    .send({ charge_paise: 4500 });
+  assert.equal(ok.status, 200);
+  assert.equal((await LaundryRequest.findById(created.body.data._id)).charge_paise, 4500);
+  assert.equal(String(stud._id), String(ok.body.data.student_id));
+});
+
+test('audit regression: creating staff via colleges endpoint adds StaffProfile for outings directory', async () => {
+  const superAdmin = await User.create({
+    name: 'Audit Super', email: 'audit-super@test.com', password: 'Password@1', user_type: 'super_admin',
+  });
+  const created = await request(app).post(`/api/colleges/${ctx.collegeA._id}/users`)
+    .set('Authorization', `Bearer ${tokenFor(superAdmin)}`)
+    .send({
+      name: 'Library Staff', email: 'lib-staff@test.com', password: 'Password@1',
+      user_type: 'staff', designation: 'Librarian', location: 'Central Library', location_type: 'library',
+    });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.data.staff_profile.designation, 'Librarian');
+
+  const dir = await request(app).get('/api/outings/staff/list')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(dir.status, 200);
+  assert.ok(dir.body.data.some(item => item.user_id?.email === 'lib-staff@test.com'));
+});
+
+test('audit regression: reports respect date ranges and handle zero-capacity safely', async () => {
+  const emptyCollege = await College.create({ name: 'Empty College', subdomain: 'empty-col' });
+  const emptyAdmin = await User.create({
+    college_id: emptyCollege._id, name: 'Empty Admin', email: 'empty-admin@test.com', password: 'Password@1', user_type: 'college_admin',
+  });
+  const occ = await request(app).get('/api/reports/room-occupancy')
+    .set('Authorization', `Bearer ${tokenFor(emptyAdmin)}`);
+  assert.equal(occ.status, 200);
+  assert.equal(occ.body.data.summary.occupancyRate, 0);
+
+  const att = await request(app).get('/api/reports/attendance?start_date=2027-01-01&end_date=2027-01-31')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(att.status, 200);
+  const lv = await request(app).get('/api/reports/leaves?start_date=2027-01-01&end_date=2027-01-31')
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(lv.status, 200);
+});

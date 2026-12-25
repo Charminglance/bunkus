@@ -26,6 +26,23 @@ export default function RoomApply() {
   });
   const [saving,     setSaving]     = useState(false);
   const [submitted,  setSubmitted]  = useState(false);
+  const [requestState, setRequestState] = useState({ loading: true });
+  const [statusRetry, setStatusRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setRequestState({ loading: true });
+    const request = isChange
+      ? roomRequestAPI.listChanges({ status: 'pending' })
+      : roomRequestAPI.listApps();
+    request.then(({ data }) => {
+      const pending = data.data.find(item => ['pending', 'approved', 'waitlisted'].includes(item.status));
+      if (active) setRequestState({ pending });
+    }).catch(() => {
+      if (active) setRequestState({ error: true });
+    });
+    return () => { active = false; };
+  }, [isChange, statusRetry]);
 
   useEffect(() => {
     if (isChange) {
@@ -45,6 +62,7 @@ export default function RoomApply() {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const handleSubmit = async () => {
+    if (requestState.loading || requestState.error || requestState.pending || saving) return;
     if (!canProceed()) return;
     if (isChange) {
       if (!form.reason.trim()) return toast.error('Enter a reason for the room change');
@@ -89,6 +107,26 @@ export default function RoomApply() {
       </div>
     </div>
   );
+
+  if (requestState.loading || requestState.error || requestState.pending) {
+    return (
+      <div className="space-y-5 max-w-2xl mx-auto">
+        <PageHeader title={isChange ? 'Room change request' : 'Room application'} />
+        <div className="card space-y-3" role="status">
+          {requestState.loading && <p>Checking for an existing request…</p>}
+          {requestState.error && <>
+            <p>We couldn’t check your application status.</p>
+            <button type="button" className="btn-secondary" onClick={() => setStatusRetry(count => count + 1)}>Try again</button>
+          </>}
+          {requestState.pending && <>
+            <p className="font-semibold">Your request is awaiting review.</p>
+            {requestState.pending.preferred_hostel_id?.name && <p>{requestState.pending.preferred_hostel_id.name}</p>}
+            <button type="button" className="btn-secondary" onClick={() => navigate('/dashboard')}>Back to dashboard</button>
+          </>}
+        </div>
+      </div>
+    );
+  }
 
   const selectedHostel = hostels.find(h => h._id === form.preferred_hostel_id);
   const selectedRoom   = rooms.find(r => r._id === form.preferred_room_id);

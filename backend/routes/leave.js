@@ -10,15 +10,19 @@ const User = require('../models/User');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { requireCompleteProfile } = require('../middleware/profile');
 const { notify, notifyMany } = require('../utils/notify');
+const { serialize } = require('../utils/serialize');
 
 router.use(protect, tenantGuard);
 
 const getDates = (start, end) => {
-  const out = []; const cur = new Date(start); cur.setHours(0,0,0,0);
-  const last = new Date(end); last.setHours(23,59,59,999);
-  while (cur <= last) { out.push(cur.toISOString().split('T')[0]); cur.setDate(cur.getDate()+1); }
+  const out = []; const cur = new Date(start); cur.setUTCHours(0,0,0,0);
+  const last = new Date(end); last.setUTCHours(23,59,59,999);
+  while (cur <= last) { out.push(cur.toISOString().split('T')[0]); cur.setUTCDate(cur.getUTCDate()+1); }
   return out;
 };
+
+const leaveWrite = handler => (req, res, next) =>
+  serialize(`leave:${req.params.id}`, () => handler(req, res)).catch(next);
 
 router.post('/', requireCompleteProfile, async (req, res) => {
   try {
@@ -55,9 +59,12 @@ router.get('/', async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
-router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), async (req, res) => {
+router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), leaveWrite(async (req, res) => {
   try {
     const { status, rejection_reason } = req.body;
+    if (!['approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Choose approve or reject.' });
+    }
     const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
     const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope })
       .populate({ path: 'student_id', populate: { path: 'user_id', select: 'name email _id' } });
@@ -76,12 +83,19 @@ router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), a
       const dates = getDates(leave.start_datetime, leave.end_datetime);
       const MEALS = ['breakfast','lunch','snacks','dinner'];
       const mealOps = [];
+      const studentScope = { student_id: studentDoc._id, college_id: studentDoc.college_id };
       for (const date of dates) for (const meal of MEALS) {
-        mealOps.push({ updateOne: { filter: { student_id: studentDoc._id, date, meal }, update: { $set: { student_id: studentDoc._id, college_id: studentDoc.college_id, hostel_id: studentDoc.hostel_id, date, meal, auto_opted: true, reason: 'on_leave' } }, upsert: true } });
+        mealOps.push({ updateOne: { filter: { ...studentScope, date, meal }, update: { $setOnInsert: {
+          ...studentScope, hostel_id: studentDoc.hostel_id, date, meal, auto_opted: true,
+          reason: 'on_leave', leave_request_id: leave._id,
+        } }, upsert: true } });
       }
       if (mealOps.length) await MealOptOut.bulkWrite(mealOps);
 
-      const attOps = dates.map(date => ({ updateOne: { filter: { student_id: studentDoc._id, date }, update: { $set: { student_id: studentDoc._id, college_id: studentDoc.college_id, hostel_id: studentDoc.hostel_id, date, status: 'on_leave', marked_by: req.user._id, remarks: `${leave.leave_type} leave approved` } }, upsert: true } }));
+      const attOps = dates.map(date => ({ updateOne: { filter: { ...studentScope, date }, update: { $setOnInsert: {
+        ...studentScope, hostel_id: studentDoc.hostel_id, date, status: 'on_leave', marked_by: req.user._id,
+        remarks: `${leave.leave_type} leave approved`, leave_request_id: leave._id,
+      } }, upsert: true } }));
       if (attOps.length) await DailyAttendance.bulkWrite(attOps);
     }
 
@@ -91,9 +105,9 @@ router.put('/:id/review', authorize('warden', 'college_admin', 'super_admin'), a
 
     res.json({ success: true, data: leave });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-});
+}));
 
-router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin', 'super_admin'), async (req, res) => {
+router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin', 'super_admin'), leaveWrite(async (req, res) => {
   try {
     const scope = (req.user.user_type !== 'super_admin' && req.college_id) ? { college_id: req.college_id } : {};
     const leave = await LeaveRequest.findOne({ _id: req.params.id, ...scope })
@@ -111,14 +125,35 @@ router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin',
     leave.actual_return   = actual_return;
     leave.late_return     = late;
     leave.late_by_minutes = lateMins;
-    await leave.save();
-
     const today = actual_return.toISOString().split('T')[0];
-    await DailyAttendance.findOneAndUpdate(
-      { student_id: leave.student_id._id, date: today },
-      { $set: { status: 'present', remarks: late ? `Returned late by ${lateHours}h ${lateMins%60}m` : 'Returned on time' } },
-      { upsert: true }
-    );
+    const studentScope = { student_id: leave.student_id._id, college_id: leave.college_id };
+    const legacyAutoMark = { leave_request_id: null, status: 'on_leave', remarks: `${leave.leave_type} leave approved` };
+    const generatedMark = { status: 'on_leave', $or: [{ leave_request_id: leave._id }, legacyAutoMark] };
+    const todayFilter = { ...studentScope, date: today };
+    const arrival = { status: 'present', remarks: late ? `Returned late by ${lateHours}h ${lateMins%60}m` : 'Returned on time' };
+    await DailyAttendance.updateOne({ ...todayFilter, ...generatedMark }, { $set: arrival, $unset: { leave_request_id: 1 } });
+    if (!await DailyAttendance.exists(todayFilter)) {
+      const student = await Student.findOne({ _id: leave.student_id._id, college_id: leave.college_id }).select('hostel_id');
+      await DailyAttendance.updateOne(todayFilter, {
+        $setOnInsert: { ...todayFilter, ...arrival, hostel_id: student?.hostel_id },
+      }, { upsert: true });
+    }
+
+    if (!late) {
+      const overlaps = await LeaveRequest.find({
+        ...studentScope, _id: { $ne: leave._id }, status: { $in: ['approved', 'departed'] },
+        start_datetime: { $lte: expected_return }, end_datetime: { $gte: actual_return },
+      });
+      const stillAway = new Set(overlaps.flatMap(other => getDates(other.start_datetime, other.end_datetime)));
+      const futureDates = getDates(leave.start_datetime, leave.end_datetime)
+        .filter(date => date > today && !stillAway.has(date));
+      await DailyAttendance.deleteMany({ ...studentScope, date: { $in: futureDates }, ...generatedMark });
+      await MealOptOut.deleteMany({
+        ...studentScope, date: { $in: futureDates }, auto_opted: true, reason: 'on_leave',
+        leave_request_id: { $in: [leave._id, null] },
+      });
+    }
+    await leave.save();
 
     if (late && lateHours > 0) {
       const sDoc = await Student.findById(leave.student_id._id);
@@ -130,7 +165,7 @@ router.put('/:id/return', authorize('security_guard', 'warden', 'college_admin',
 
     res.json({ success: true, data: leave, late, late_by_minutes: lateMins });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
-});
+}));
 
 module.exports = router;
 

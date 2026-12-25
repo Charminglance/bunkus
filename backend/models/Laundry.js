@@ -12,6 +12,7 @@ const laundryRequestSchema = new Schema({
   room_id: ref('Room'),
   room_number: { type: String, required: true },
   bucket_tag: { type: String, required: true, maxlength: 24 },
+  max_charge_paise: money,
   status: { type: String, enum: ['requested', 'picked_up', 'returned', 'cancelled'], default: 'requested' },
   is_open: { type: Boolean, default: true },
   worker_id: ref('User', false),

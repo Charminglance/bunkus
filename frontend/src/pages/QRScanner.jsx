@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { attendanceAPI, hostelAPI } from '../api';
+import { attendanceAPI, hostelAPI, messAPI } from '../api';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, Spinner, FormField } from '../components/common/UI';
 import { QrCode, RefreshCw, CheckCircle, XCircle, Scan, Shield, X } from 'lucide-react';
@@ -46,7 +47,7 @@ function DisplayQRView({ hostels }) {
     return ()=>clearTimeout(autoRef.current);
   },[countdown]);
 
-  const min=Math.floor(countdown/60), sec=countdown%60, pct=(countdown/120)*100;
+  const min=Math.floor(countdown/60), sec=countdown%60;
 
   return (
     <div className="space-y-5 max-w-md mx-auto">
@@ -107,7 +108,7 @@ function DisplayQRView({ hostels }) {
 }
 
 // ── Student: scan guard's QR screen ─────────────────────────────────────────
-function StudentScanView() {
+function StudentScanView({ meal = false }) {
   const [result, setResult]   = useState(null);
   const [loading, setLoading] = useState(false);
   const [qrInput, setQrInput] = useState('');
@@ -143,7 +144,8 @@ function StudentScanView() {
     setLoading(true);
     setResult(null);
     try {
-      const res = await attendanceAPI.scanQR({ qr_payload: payload });
+      const scan = meal ? messAPI.scanQR : attendanceAPI.scanQR;
+      const res = await scan({ qr_payload: payload });
       setResult({ success:true, data:res.data });
       toast.success(res.data.message);
     } catch(err) {
@@ -175,8 +177,8 @@ function StudentScanView() {
           <Scan size={32}/>
         </div>
         <div>
-          <h3 className="font-semibold text-gray-800">Scan the gate QR</h3>
-          <p className="text-sm text-slate-600 mt-1">Point your camera at the QR code displayed at the gate by security</p>
+          <h3 className="font-semibold text-gray-800">{meal ? 'Scan the meal QR' : 'Scan the gate QR'}</h3>
+          <p className="text-sm text-slate-600 mt-1">{meal ? 'Point your camera at the code displayed at the mess entrance.' : 'Point your camera at the QR code displayed at the gate by security.'}</p>
         </div>
         <div id="student-qr-reader" className="w-full rounded-xl overflow-hidden"/>
         {!cameraActive && !loading && (
@@ -208,7 +210,7 @@ function StudentScanView() {
               {result.success?(
                 <>
                   <p className="font-bold text-green-800">{result.data?.message}</p>
-                  <p className="text-xs text-green-600">{result.data?.data?.location} · {result.data?.data?.timestamp&&format(new Date(result.data.data.timestamp),'HH:mm')}</p>
+                  {!meal && result.data?.data?.timestamp && <p className="text-xs text-green-600">{result.data.data.location} · {format(new Date(result.data.data.timestamp),'HH:mm')}</p>}
                 </>
               ):(
                 <p className="font-medium text-red-700">{result.message}</p>
@@ -276,29 +278,33 @@ function LeavePassView() {
 export default function QRScanner() {
   const { isRole } = useAuth();
   const [hostels, setHostels] = useState([]);
-  const [tab, setTab] = useState(isRole('student')?'scan':'display');
+  const [search, setSearch] = useSearchParams();
+  const student = isRole('student');
+  const tab = student
+    ? (search.get('mode') === 'meal' ? 'meal' : 'scan')
+    : (search.get('mode') === 'leave' ? 'leave' : 'display');
 
   useEffect(()=>{ hostelAPI.list().then(r=>setHostels(r.data.data)).catch(()=>{}); },[]);
 
   const tabs = [
     ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'display', label:'Display gate QR' }] : []),
-    ...(isRole('student') ? [{ id:'scan', label:'Scan gate QR' }] : []),
+    ...(student ? [{ id:'scan', label:'Scan gate QR' }, { id:'meal', label:'Scan meal QR' }] : []),
     ...(isRole('security_guard','warden','college_admin','super_admin') ? [{ id:'leave', label:'Verify Leave Pass' }] : []),
   ];
 
   return (
     <div className="animate-fade-in space-y-5">
-      <PageHeader title="QR scanner" subtitle={isRole('student') ? 'Scan the gate code to record your attendance' : 'Display a gate code or verify a student’s leave pass'} />
+      <PageHeader title="QR scanner" subtitle={student ? 'Record gate or meal attendance' : 'Display a gate code or verify a student’s leave pass'} />
       <div className="flex gap-1.5 overflow-x-auto bg-white rounded-2xl p-1.5 border border-slate-100 flex-nowrap">
         {tabs.map(t=>(
-          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={()=>setTab(t.id)}
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={()=>setSearch({ mode: t.id }, { replace: true })}
             className={`px-4 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${tab===t.id?'btn-selected':'text-gray-600 hover:bg-slate-50'}`}>
             {t.label}
           </button>
         ))}
       </div>
       {tab==='display' && <DisplayQRView hostels={hostels}/>}
-      {tab==='scan'    && <StudentScanView/>}
+      {(tab==='scan' || tab==='meal') && <StudentScanView key={tab} meal={tab==='meal'} />}
       {tab==='leave'   && <LeavePassView/>}
     </div>
   );

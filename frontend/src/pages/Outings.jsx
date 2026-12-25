@@ -24,6 +24,7 @@ const STATUS_COLOR = {
 
 export default function Outings() {
   const { user, isRole } = useAuth();
+  const isStudent = user.user_type === 'student';
   const [outings, setOutings]   = useState([]);
   const [staffList, setStaffList] = useState([]);
   const [loading, setLoading]   = useState(true);
@@ -50,8 +51,11 @@ export default function Outings() {
 
   useEffect(() => { fetchAll(); }, [statusFilter, dateFilter]);
   useEffect(() => {
-    outingAPI.staffList().then(r => setStaffList(r.data.data)).catch(() => {});
-  }, []);
+    if (isStudent && showAdd) {
+      outingAPI.staffList().then(r => setStaffList(r.data.data))
+        .catch(() => toast.error('The staff directory could not load. You can still submit without an assigned staff member.'));
+    }
+  }, [isStudent, showAdd]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

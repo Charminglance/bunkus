@@ -5,7 +5,7 @@
 const { Student, StudentMedical } = require('../models/Student');
 const { Room, Bed } = require('../models/Infrastructure');
 const { RoomApplication } = require('../models/NewModels');
-const { RoomAllocation } = require('../models/Allocation');
+const { moveStudent } = require('./collegeRooms');
 
 /**
  * Automatically match and allocate pending room applications.
@@ -24,7 +24,11 @@ const runAISmartAllocation = async (college_id, hostel_id) => {
   for (const app of applications) {
     try {
       const student = app.student_id;
-      if (!student) continue;
+      if (!student || student.room_id || student.is_active === false) {
+        results.failed++;
+        results.details.push({ reg_no: student?.reg_no, reason: 'Student already has a room or is unavailable' });
+        continue;
+      }
 
       // Check student medical profile for ground floor / special needs
       const medical = await StudentMedical.findOne({ student_id: student._id });
@@ -57,28 +61,8 @@ const runAISmartAllocation = async (college_id, hostel_id) => {
         continue;
       }
 
-      // Execute allocation
-      await Bed.findByIdAndUpdate(selectedBed._id, { occupied: true });
-      const newOccupied = selectedRoom.occupied + 1;
-      await Room.findByIdAndUpdate(selectedRoom._id, {
-        occupied: newOccupied,
-        status: newOccupied >= selectedRoom.capacity ? 'full' : 'available'
-      });
-
-      await RoomAllocation.create({
-        student_id: student._id,
-        college_id,
-        hostel_id: selectedRoom.hostel_id,
-        room_id: selectedRoom._id,
-        bed_id: selectedBed._id,
-        academic_year: app.academic_year || '2025-2026',
-        active: true,
-      });
-
-      await Student.findByIdAndUpdate(student._id, {
-        hostel_id: selectedRoom.hostel_id,
-        room_id: selectedRoom._id,
-        bed_id: selectedBed._id,
+      await moveStudent(student, {
+        room_id: selectedRoom._id, bed_id: selectedBed._id, academic_year: app.academic_year,
       });
 
       app.status = 'allocated';

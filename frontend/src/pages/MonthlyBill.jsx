@@ -233,7 +233,22 @@ function BillReport({ hostels }) {
   const [hostelId, setHostelId] = useState('');
   const [report, setReport]     = useState(null);
   const [loading, setLoading]   = useState(false);
+  const [payingId, setPayingId] = useState(null);
   const [search, setSearch]     = useState('');
+
+  const handleMarkPaid = async (id) => {
+    if (payingId) return;
+    setPayingId(id);
+    try {
+      await monthlyBillAPI.markPaid(id);
+      toast.success('Marked paid');
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not mark bill as paid');
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -253,22 +268,22 @@ function BillReport({ hostels }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3 items-end">
-        <div><label className="label">Month</label>
+        <FormField label="Month">
           <select className="input" value={month} onChange={e=>setMonth(parseInt(e.target.value))}>
             {MONTHS.map((m,i)=><option key={i} value={i+1}>{m}</option>)}
           </select>
-        </div>
-        <div><label className="label">Year</label>
+        </FormField>
+        <FormField label="Year">
           <select className="input max-w-[110px]" value={year} onChange={e=>setYear(parseInt(e.target.value))}>
             {CALENDAR_YEARS.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
-        </div>
-        <div><label className="label">Hostel</label>
+        </FormField>
+        <FormField label="Hostel">
           <select className="input" value={hostelId} onChange={e=>setHostelId(e.target.value)}>
             <option value="">All</option>
             {hostels.map(h=><option key={h._id} value={h._id}>{h.name}</option>)}
           </select>
-        </div>
+        </FormField>
         <button onClick={load} disabled={loading} className="btn-secondary">{loading?<Spinner size="sm"/>:null} Load Report</button>
         {report && (
           <button onClick={()=>monthlyBillAPI.export({ month, year, hostel_id:hostelId||undefined })} className="btn-primary">
@@ -318,7 +333,7 @@ function BillReport({ hostels }) {
                     <td className="table-cell text-center">
                       {b.paid
                         ? <span className="badge badge-green text-xs">PAID</span>
-                        : <button onClick={async()=>{ await monthlyBillAPI.markPaid(b._id); load(); toast.success('Marked paid'); }} className="badge badge-yellow text-xs cursor-pointer hover:bg-green-100">UNPAID</button>
+                        : <button type="button" disabled={payingId===b._id} onClick={()=>handleMarkPaid(b._id)} className="badge badge-yellow text-xs cursor-pointer hover:bg-green-100 disabled:opacity-60">{payingId===b._id?'SAVING...':'UNPAID'}</button>
                       }
                     </td>
                   </tr>

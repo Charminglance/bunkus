@@ -2,6 +2,14 @@ const { Invoice } = require('../models/Operations');
 const { MonthlyBill } = require('../models/MonthlyBill');
 const { LaundryRequest } = require('../models/Laundry');
 const { finalizeLaundry } = require('./laundry');
+const { serialize } = require('./serialize');
+
+const withInvoice = (id, action) => serialize(`invoice:${id}`, action);
+const pendingInvoice = {
+  status: { $in: ['unpaid', 'overdue'] },
+  $or: [{ paid_amount: 0 }, { paid_amount: null }],
+  razorpay_order_id: { $in: [null, ''] },
+};
 
 async function ensureInvoice(bill, ledgerId, dueDate) {
   if (await Invoice.exists({ _id: bill.invoice_id, college_id: bill.college_id, student_id: bill.student_id })) return false;
@@ -28,19 +36,23 @@ async function saveMonthlyBill(data, ledgerId, dueDate) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const existing = await MonthlyBill.findOne(filter).lean();
     if (existing) {
-      if (String(existing.invoice_id) === String(existing._id)) {
-        const invoiceCreated = await ensureInvoice(existing, ledgerId, dueDate);
-        if (invoiceCreated || existing.laundry_amount > 0) {
-          return { result: 'skipped', invoiceCreated, bill: existing };
+      return withInvoice(existing.invoice_id || existing._id, async () => {
+        const bill = await MonthlyBill.findOne(filter);
+        if (bill.paid) return { result: 'skipped', bill };
+        if (!bill.invoice_id) {
+          bill.invoice_id = bill._id;
+          await bill.save();
         }
-      }
-
-      // Unpaid bills without laundry retain their existing regeneration behavior.
-      if (!existing.paid) {
-        await MonthlyBill.findOneAndUpdate({ ...filter, _id: existing._id, paid: false }, { $set: data });
-        return { result: 'updated' };
-      }
-      return { result: 'skipped' };
+        const invoiceCreated = await ensureInvoice(bill, ledgerId, dueDate);
+        if (bill.laundry_amount > 0) return { result: 'skipped', invoiceCreated, bill };
+        const invoice = await Invoice.findOneAndUpdate({
+          _id: bill.invoice_id, college_id, student_id, ...pendingInvoice,
+        }, { amount: data.total, due_date: dueDate }, { new: true });
+        if (!invoice) return { result: 'skipped', bill };
+        bill.set(data);
+        await bill.save();
+        return { result: 'updated', invoiceCreated, bill };
+      });
     }
 
     await finalizeLaundry(requestFilter);
@@ -75,4 +87,14 @@ async function saveMonthlyBill(data, ledgerId, dueDate) {
   throw new Error('Concurrent bill generation. Retry after the other run finishes.');
 }
 
-module.exports = { saveMonthlyBill };
+function readBillInvoice(bill) {
+  const invoice = bill.invoice_id;
+  if (!invoice?._id) return bill;
+  const { _id, status, amount, paid_amount } = invoice;
+  return {
+    ...bill, invoice_id: _id, invoice_status: status, paid: status === 'paid', paid_amount,
+    ...(amount === bill.total ? {} : { breakdown_total: bill.total, total: amount }),
+  };
+}
+
+module.exports = { saveMonthlyBill, withInvoice, readBillInvoice };

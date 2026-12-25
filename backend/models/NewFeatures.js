@@ -26,6 +26,7 @@ const mealOptOutSchema = new mongoose.Schema({
   meal:       { type: String, enum: ['breakfast', 'lunch', 'snacks', 'dinner'], required: true },
   reason:     { type: String, enum: ['not_needed', 'going_home', 'sick', 'other', 'on_leave'], default: 'not_needed' },
   auto_opted: { type: Boolean, default: false }, // true = triggered by leave approval
+  leave_request_id: { type: mongoose.Schema.Types.ObjectId, ref: 'LeaveRequest' },
 }, { timestamps: true });
 
 mealOptOutSchema.index({ student_id: 1, date: 1, meal: 1 }, { unique: true });

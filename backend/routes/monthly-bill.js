@@ -4,11 +4,11 @@ const XLSX    = require('xlsx');
 const { MonthlyBillTemplate, MonthlyBill } = require('../models/MonthlyBill');
 const { Student }           = require('../models/Student');
 const { DailyAttendance }   = require('../models/Attendance');
-const { Invoice, AccountsLedger } = require('../models/Operations');
+const { Invoice, AccountsLedger, Transaction } = require('../models/Operations');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 const { notify }            = require('../utils/notify');
 const upload                = require('../middleware/upload');
-const { saveMonthlyBill }   = require('../utils/saveMonthlyBill');
+const { saveMonthlyBill, withInvoice, readBillInvoice }   = require('../utils/saveMonthlyBill');
 
 router.use(protect, tenantGuard);
 
@@ -230,10 +230,11 @@ router.get('/report', authorize('college_admin','super_admin','warden'), async (
     const filter = { college_id: req.college_id, month: parseInt(month), year: parseInt(year) };
     if (hostel_id) filter.hostel_id = hostel_id;
 
-    const bills = await MonthlyBill.find(filter)
+    const bills = (await MonthlyBill.find(filter)
       .populate({ path:'student_id', populate:{ path:'user_id', select:'name' }, select:'reg_no hostel_admission_no user_id hostel_id room_id department year' })
       .populate('hostel_id', 'name')
-      .sort({ 'student_id.reg_no': 1 });
+      .populate('invoice_id', 'amount paid_amount status')
+      .sort({ 'student_id.reg_no': 1 }).lean()).map(readBillInvoice);
 
     const summary = {
       total_students: bills.length,
@@ -259,9 +260,10 @@ router.get('/export', authorize('college_admin','super_admin','warden'), async (
     const filter = { college_id: req.college_id, month:parseInt(month), year:parseInt(year) };
     if (hostel_id) filter.hostel_id = hostel_id;
 
-    const bills = await MonthlyBill.find(filter)
+    const bills = (await MonthlyBill.find(filter)
       .populate({ path:'student_id', populate:{ path:'user_id', select:'name' }, select:'reg_no hostel_admission_no user_id' })
-      .sort({ 'student_id.reg_no': 1 });
+      .populate('invoice_id', 'amount paid_amount status')
+      .sort({ 'student_id.reg_no': 1 }).lean()).map(readBillInvoice);
 
     const month_label = `${MONTH_NAMES[parseInt(month)-1]} ${year}`;
 
@@ -281,7 +283,7 @@ router.get('/export', authorize('college_admin','super_admin','warden'), async (
       'HELC':         b.HELC_electricity,
       'Laundry':      b.laundry_amount || 0,
       'Total':        b.total,
-      'Status':       b.paid ? 'PAID' : 'UNPAID',
+      'Status':       (b.invoice_status || (b.paid ? 'paid' : 'unpaid')).toUpperCase(),
     }));
 
     // Totals row
@@ -362,12 +364,30 @@ router.get('/upload-template', authorize('college_admin','super_admin','warden')
 // ── Mark bill as paid manually ────────────────────────────────────────────────
 router.put('/:id/pay', authorize('college_admin','super_admin','warden'), async (req, res) => {
   try {
-    const bill = await MonthlyBill.findOneAndUpdate({ _id: req.params.id, ...collegeScope(req) }, { paid: true, paid_at: new Date() }, { new: true });
+    const bill = await MonthlyBill.findOne({ _id: req.params.id, ...collegeScope(req) });
     if (!bill) return res.status(404).json({ success: false, message: 'Monthly bill not found' });
-    if (bill?.invoice_id) {
-      await Invoice.findOneAndUpdate({ _id: bill.invoice_id, college_id: bill.college_id }, { status: 'paid', paid_amount: bill.total });
-    }
-    res.json({ success:true, data:bill });
+    if (!bill.invoice_id) return res.status(409).json({ success: false, message: 'Generate the linked invoice before recording payment.' });
+
+    return await withInvoice(bill.invoice_id, async () => {
+      const invoice = await Invoice.findOne({ _id: bill.invoice_id, college_id: bill.college_id, student_id: bill.student_id });
+      if (!invoice) return res.status(409).json({ success: false, message: 'The linked invoice is missing.' });
+      const amount = Math.max(0, invoice.amount - (invoice.paid_amount || 0));
+      if (invoice.status !== 'paid' && amount > 0) {
+        await Transaction.create({
+          college_id: bill.college_id, invoice_id: invoice._id, student_id: bill.student_id,
+          amount, method: 'cash', collected_by: req.user._id, remarks: 'Recorded from Monthly Bill',
+        });
+        invoice.paid_amount = invoice.amount;
+        invoice.status = 'paid';
+        await invoice.save();
+      }
+      if (!bill.paid) {
+        bill.paid = true;
+        bill.paid_at = new Date();
+        await bill.save();
+      }
+      res.json({ success: true, data: bill });
+    });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
 
