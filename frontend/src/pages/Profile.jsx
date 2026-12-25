@@ -383,9 +383,14 @@ export default function Profile() {
       {isStudent && <StudentProfileSections />}
 
       {/* Change password */}
-      <div className="card">
+      <div id="change-password" className={`card ${user?.must_change_password ? 'border-l-4 border-l-amber-500' : ''}`}>
         <form onSubmit={handlePassword} className="space-y-4">
           <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2"><Lock size={15} /> Change Password</h3>
+          {user?.must_change_password && (
+            <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+              Please replace your temporary password with a private one.
+            </p>
+          )}
           <FormField label="Current Password" required>
             <input className="input" type="password" required value={pwForm.currentPassword}
               onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))} placeholder="••••••••" />

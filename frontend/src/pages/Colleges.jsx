@@ -389,12 +389,15 @@ export default function Colleges() {
 
       {/* Settings */}
       {tab === 'Settings' && (
-        <div className="card max-w-lg">
-          <h3 className="text-sm font-semibold text-gray-700 mb-4">College Settings</h3>
-          <EditSettingsForm college={selected} onSave={async (data) => {
-            try { await collegeAPI.update(selected._id, { settings: data }); toast.success('Settings saved'); refreshSelected(); }
-            catch { toast.error('Failed'); }
-          }}/>
+        <div className="space-y-5 max-w-2xl">
+          <div className="card">
+            <h3 className="text-sm font-semibold text-gray-700 mb-4">College Settings</h3>
+            <EditSettingsForm college={selected} onSave={async (data) => {
+              try { await collegeAPI.update(selected._id, { settings: data }); toast.success('Settings saved'); refreshSelected(); }
+              catch { toast.error('Could not save settings'); }
+            }}/>
+          </div>
+          <RazorpaySettingsCard collegeId={selected._id} />
         </div>
       )}
 
@@ -508,6 +511,109 @@ export default function Colleges() {
           <div className="flex justify-end gap-3"><button type="button" onClick={() => setShowAddUser(false)} className="btn-secondary">Cancel</button><button type="submit" disabled={saving} className="btn-primary">{saving?<Spinner size="sm"/>:null} Create User</button></div>
         </form>
       </Modal>
+    </div>
+  );
+}
+
+function RazorpaySettingsCard({ collegeId }) {
+  const [form, setForm] = useState({ razorpay_enabled: false, razorpay_key_id: '', razorpay_key_secret: '', razorpay_webhook_secret: '' });
+  const [meta, setMeta] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    collegeAPI.getPayments(collegeId)
+      .then(({ data }) => {
+        if (!active) return;
+        setMeta(data.data);
+        setForm({
+          razorpay_enabled: Boolean(data.data.razorpay_enabled),
+          razorpay_key_id: data.data.razorpay_key_id || '',
+          razorpay_key_secret: '',
+          razorpay_webhook_secret: '',
+        });
+      })
+      .catch(() => { if (active) toast.error('Could not load Razorpay settings'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [collegeId]);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { data } = await collegeAPI.updatePayments(collegeId, form);
+      setMeta(data.data);
+      setForm(f => ({ ...f, razorpay_key_secret: '', razorpay_webhook_secret: '' }));
+      toast.success('Razorpay settings saved');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not save Razorpay settings');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="card flex justify-center py-8"><Spinner /></div>;
+
+  return (
+    <div className="card space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-gray-800">Razorpay Online Payments</h3>
+          <p className="text-xs text-slate-600 mt-0.5">Student payments settle directly into this college’s own Razorpay account. Secrets are encrypted at rest and never shown again.</p>
+        </div>
+        <span className={`badge ${meta?.razorpay_enabled ? 'badge-green' : 'badge-gray'}`}>
+          {meta?.razorpay_enabled ? 'Enabled' : 'Disabled'}
+        </span>
+      </div>
+
+      <form onSubmit={handleSave} className="space-y-4">
+        <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={form.razorpay_enabled}
+            onChange={e => setForm(f => ({ ...f, razorpay_enabled: e.target.checked }))} className="rounded" />
+          Enable online fee payments for this college
+        </label>
+
+        <FormField label="Razorpay Key ID">
+          <input className="input font-mono text-xs" placeholder="rzp_test_... or rzp_live_..." autoCapitalize="none" spellCheck={false}
+            value={form.razorpay_key_id} onChange={e => setForm(f => ({ ...f, razorpay_key_id: e.target.value }))} />
+        </FormField>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <FormField label={`Key Secret ${meta?.has_key_secret ? '(saved — leave blank to keep)' : ''}`}>
+            <input className="input font-mono text-xs" type="password" autoComplete="new-password"
+              placeholder={meta?.has_key_secret ? 'Saved' : 'Enter key secret'}
+              value={form.razorpay_key_secret} onChange={e => setForm(f => ({ ...f, razorpay_key_secret: e.target.value }))} />
+          </FormField>
+          <FormField label={`Webhook Secret ${meta?.has_webhook_secret ? '(saved — leave blank to keep)' : ''}`}>
+            <input className="input font-mono text-xs" type="password" autoComplete="new-password"
+              placeholder={meta?.has_webhook_secret ? 'Saved' : 'Enter webhook secret'}
+              value={form.razorpay_webhook_secret} onChange={e => setForm(f => ({ ...f, razorpay_webhook_secret: e.target.value }))} />
+          </FormField>
+        </div>
+
+        {meta?.webhook_url && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1">
+            <p className="text-xs font-semibold text-slate-700">Webhook URL (configure payment.captured &amp; order.paid in Razorpay Dashboard)</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="text-xs text-slate-800 break-all flex-1">{meta.webhook_url}</code>
+              <button type="button" className="btn-secondary py-1 px-2.5 text-xs"
+                onClick={async () => {
+                  try { await navigator.clipboard.writeText(meta.webhook_url); toast.success('Webhook URL copied'); }
+                  catch { toast.error('Copy the webhook URL manually'); }
+                }}>Copy</button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <button type="submit" disabled={saving} className="btn-primary">
+            {saving ? <Spinner size="sm" /> : null} Save Razorpay Settings
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+- Track 2 (Per-college Razorpay & Webhook):
+  - Added AES-256-GCM encryption helper (`backend/utils/cryptoBox.js`, requires `ENCRYPTION_KEY` in production) and `payments` fields on `College` with `select: false` on encrypted secrets.
+  - Added `GET/PUT /api/colleges/:id/payments` (college-admin / super-admin scoped, write-only secrets, Key ID validation, copyable webhook URL) and a **Razorpay Online Payments** settings card in `Colleges.jsx`.
+  - Switched `POST /api/fees/invoices/:id/create-order` and `verify-payment` to use each college's own Razorpay credentials (no silent placeholder fallback).
+  - Added raw-body HMAC-SHA256 verified webhook `POST /api/fees/webhooks/razorpay/:collegeId` (`payment.captured` & `order.paid`), updating `Transaction`, `Invoice`, and linked `MonthlyBill.paid` idempotently.
+  - Added 2 Track 2 tests in `backend/tests/api.test.js` (40/40 pass; frontend build passes).
+
+- Track 1 (Auth & Notifications hardening):
+  - Added manual admin password reset (`POST /api/students/:id/reset-password`) and **Reset Password** button on `StudentDetail.jsx` with a confirmation dialog and one-time copyable temporary password modal (revokes existing sessions via `session_version += 1`).
+  - Added `must_change_password` on `User` (set for bulk imports, auto-generated student registrations, and admin resets; cleared on password change), returned on login/me, with a top banner and Profile highlight prompting users to update temporary passwords.
+  - Hardened `backend/utils/notify.js`: escaped HTML entities in email titles/bodies, resolved college subdomain links via `resolvePortalOrigin`, logged email failures instead of swallowing them silently, and refreshed email markup to match Bunkus branding (`Inter`, `#192545`, `#151515`).
+  - Added 2 focused tests in `backend/tests/api.test.js` covering HTML escaping/subdomain links and admin reset + `must_change_password` flow.
+
 - Applied approved visual consistency updates (D01, D02, D04, D05, D09):
   - Unified border radius scale across controls (`8px`), cards (`12px`), and dialogs (`16px`).
   - Fixed toast typography (`Outfit` → `Inter`).

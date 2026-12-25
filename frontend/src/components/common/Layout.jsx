@@ -322,6 +322,15 @@ export default function Layout() {
           </section>
         )}
 
+        {user?.must_change_password && (
+          <section role="status" className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 sm:px-6">
+            <p className="font-medium">You are signed in with a temporary password. Update it in Profile to keep your account secure.</p>
+            <button type="button" onClick={() => navigate('/profile#change-password')} className="btn-secondary py-1.5 text-xs">
+              Change password
+            </button>
+          </section>
+        )}
+
         {/* Page content */}
         <main ref={contentRef} data-workspace={workspace.theme} className="workspace-canvas flex-1 overflow-y-auto p-4 sm:p-6">
           <Outlet key={isSuperAdmin ? selectedCollegeId || 'all-colleges' : user?._id}

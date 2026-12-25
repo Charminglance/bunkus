@@ -125,6 +125,7 @@ router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req
     user = await User.create({
       college_id: effectiveCollegeId, name, email, phone,
       password: password || generateTempPassword(),
+      must_change_password: !password,
       user_type: 'student'
     });
 
@@ -426,6 +427,31 @@ router.put('/:id', authorize('super_admin', 'college_admin', 'warden'), async (r
   } catch (err) { res.status(err.status || 500).json({ success: false, message: err.message }); }
 });
 
+// ── Reset student password (manual admin reset, one-time temp password) ─────
+router.post('/:id/reset-password', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  try {
+    const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) }).select('user_id reg_no college_id');
+    if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
+    const user = await User.findOne({ _id: student.user_id, college_id: student.college_id, user_type: 'student' });
+    if (!user) return res.status(404).json({ success: false, message: 'Student account not found' });
+
+    const temporary_password = generateTempPassword();
+    user.password = temporary_password;
+    user.must_change_password = true;
+    user.session_version += 1;
+    await user.save();
+
+    res.json({
+      success: true,
+      data: {
+        reg_no: student.reg_no,
+        email: user.email?.endsWith('@mesce.lh') ? undefined : user.email,
+        temporary_password,
+      },
+    });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 // ── Allocate room ────────────────────────────────────────────────────────────
 router.post('/:id/allocate', authorize('super_admin', 'college_admin', 'warden'), residenceHandler(async (req, res) => {
   try {
@@ -552,7 +578,9 @@ router.post('/bulk-import', authorize('super_admin', 'college_admin'), upload.sp
         user = await User.create({
           college_id: effectiveCollegeId,
           name: row.name, email: row.email, phone: row.phone,
-          password: temporary_password, user_type: 'student'
+          password: temporary_password,
+          must_change_password: true,
+          user_type: 'student'
         });
 
         const studentId = new mongoose.Types.ObjectId();

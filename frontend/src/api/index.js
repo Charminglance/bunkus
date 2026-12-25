@@ -42,6 +42,8 @@ export const collegeAPI = {
   update: (id, d) => api.put(`/colleges/${id}`, d),
   listUsers: (id) => api.get(`/colleges/${id}/users`),
   createUser: (id, d) => api.post(`/colleges/${id}/users`, d),
+  getPayments: (id) => api.get(`/colleges/${id}/payments`),
+  updatePayments: (id, d) => api.put(`/colleges/${id}/payments`, d),
 };
 export const hostelAPI = {
   list: (p) => api.get('/hostels', { params: p }),
@@ -212,6 +214,7 @@ export const attendanceExtraAPI = {
 export const studentExtraAPI = {
   exportStudents: (p)  => downloadFile(`/api/students/export?${new URLSearchParams(p)}`, 'students.xlsx'),
   getTemplate:    ()   => downloadFile('/api/students/import-template', 'students_import_template.xlsx'),
+  resetPassword:  (id) => api.post(`/students/${id}/reset-password`),
 };
 
 // Additional API methods to fill gaps

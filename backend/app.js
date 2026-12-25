@@ -16,7 +16,12 @@ if (!process.env.FRONTEND_URL && process.env.NODE_ENV === 'production') {
 }
 app.use(cors({ origin: corsOrigin, credentials: true }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, res, buf) => {
+    if (req.originalUrl?.startsWith('/api/fees/webhooks/razorpay')) req.rawBody = buf;
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 1000 }));
 // Complaint images are public. Student documents are private and use authenticated API routes.

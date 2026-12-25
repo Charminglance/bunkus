@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { StaffProfile } = require('../models/Extras');
 const { protect, authorize } = require('../middleware/auth');
 const { baseDomain, isCollegeSubdomain, normalizeSubdomain } = require('../utils/collegePortal');
+const { encryptSecret } = require('../utils/cryptoBox');
 
 const collegeRoles = new Set(['college_admin', 'warden', 'mess_admin', 'security_guard', 'staff', 'student']);
 const profileFields = ['name', 'address', 'phone', 'email', 'logo'];
@@ -157,6 +158,81 @@ router.post('/:id/users', async (req, res) => {
     });
   } catch (err) {
     if (user?._id) await User.deleteOne({ _id: user._id });
+    return respondToWriteError(res, err);
+  }
+});
+
+router.get('/:id/payments', async (req, res, next) => {
+  try {
+    const college = await College.findById(req.params.id)
+      .select('subdomain payments.razorpay_enabled payments.razorpay_key_id payments.razorpay_key_secret_enc payments.razorpay_webhook_secret_enc payments.updated_at')
+      .lean();
+    if (!college) return res.status(404).json({ success: false, message: 'College not found' });
+    const domain = baseDomain();
+    const origin = domain === 'localhost' ? 'http://localhost:5000' : `https://${college.subdomain}.${domain}`;
+    res.json({
+      success: true,
+      data: {
+        razorpay_enabled: Boolean(college.payments?.razorpay_enabled),
+        razorpay_key_id: college.payments?.razorpay_key_id || '',
+        has_key_secret: Boolean(college.payments?.razorpay_key_secret_enc),
+        has_webhook_secret: Boolean(college.payments?.razorpay_webhook_secret_enc),
+        webhook_url: `${origin}/api/fees/webhooks/razorpay/${college._id}`,
+        updated_at: college.payments?.updated_at || null,
+      },
+    });
+  } catch (err) { next(err); }
+});
+
+router.put('/:id/payments', async (req, res) => {
+  try {
+    const { razorpay_enabled, razorpay_key_id, razorpay_key_secret, razorpay_webhook_secret } = req.body;
+    const college = await College.findById(req.params.id)
+      .select('subdomain payments.razorpay_enabled payments.razorpay_key_id payments.razorpay_key_secret_enc payments.razorpay_webhook_secret_enc');
+    if (!college) return res.status(404).json({ success: false, message: 'College not found' });
+
+    const enabled = Boolean(razorpay_enabled);
+    const keyId = typeof razorpay_key_id === 'string' ? razorpay_key_id.trim() : (college.payments?.razorpay_key_id || '');
+    const keySecretInput = typeof razorpay_key_secret === 'string' ? razorpay_key_secret.trim() : '';
+    const webhookSecretInput = typeof razorpay_webhook_secret === 'string' ? razorpay_webhook_secret.trim() : '';
+
+    if (keyId && !/^rzp_(test|live)_[A-Za-z0-9]+$/.test(keyId)) {
+      return res.status(400).json({ success: false, message: 'Key ID must start with rzp_test_ or rzp_live_.' });
+    }
+    const nextKeySecretEnc = keySecretInput
+      ? encryptSecret(keySecretInput)
+      : college.payments?.razorpay_key_secret_enc;
+    const nextWebhookSecretEnc = webhookSecretInput
+      ? encryptSecret(webhookSecretInput)
+      : college.payments?.razorpay_webhook_secret_enc;
+
+    if (enabled && (!keyId || !nextKeySecretEnc)) {
+      return res.status(400).json({ success: false, message: 'Enter both Razorpay Key ID and Key Secret before enabling online payments.' });
+    }
+
+    college.payments = {
+      razorpay_enabled: enabled,
+      razorpay_key_id: keyId || undefined,
+      razorpay_key_secret_enc: nextKeySecretEnc || undefined,
+      razorpay_webhook_secret_enc: nextWebhookSecretEnc || undefined,
+      updated_at: new Date(),
+    };
+    await college.save();
+
+    const domain = baseDomain();
+    const origin = domain === 'localhost' ? 'http://localhost:5000' : `https://${college.subdomain}.${domain}`;
+    res.json({
+      success: true,
+      data: {
+        razorpay_enabled: college.payments.razorpay_enabled,
+        razorpay_key_id: college.payments.razorpay_key_id || '',
+        has_key_secret: Boolean(college.payments.razorpay_key_secret_enc),
+        has_webhook_secret: Boolean(college.payments.razorpay_webhook_secret_enc),
+        webhook_url: `${origin}/api/fees/webhooks/razorpay/${college._id}`,
+        updated_at: college.payments.updated_at,
+      },
+    });
+  } catch (err) {
     return respondToWriteError(res, err);
   }
 });

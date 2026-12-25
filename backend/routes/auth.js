@@ -66,6 +66,7 @@ router.post('/login', async (req, res) => {
         college_id: collegeId,
         college_name: user.college_id?.name,
         avatar: user.avatar,
+        must_change_password: Boolean(user.must_change_password),
       }
     });
   } catch (err) {
@@ -88,10 +89,14 @@ router.get('/me', protect, async (req, res) => {
 router.put('/change-password', protect, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+    }
     const user = await User.findById(req.user._id).select('+password');
     const isMatch = await user.matchPassword(currentPassword);
     if (!isMatch) return res.status(400).json({ success: false, message: 'Current password incorrect' });
     user.password = newPassword;
+    user.must_change_password = false;
     user.session_version += 1;
     await user.save();
     res.json({ success: true, message: 'Password updated' });

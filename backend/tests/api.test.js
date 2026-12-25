@@ -1075,3 +1075,164 @@ test('security regression: student admission number validation and parent field 
   assert.equal(pRes.status, 201);
   assert.equal(pRes.body.data.login_user_id, undefined);
 });
+
+test('track 1: notify escapes HTML and resolves college portal subdomain URL', async () => {
+  const { escapeHtml, resolvePortalOrigin } = require('../utils/notify');
+  assert.equal(escapeHtml('<script>"alert(\'x\')"&</script>'), '&lt;script&gt;&quot;alert(&#39;x&#39;)&quot;&amp;&lt;/script&gt;');
+  assert.equal(await resolvePortalOrigin(ctx.collegeA._id), 'https://college-a.bunkus.app');
+});
+
+test('track 1: admin password reset revokes sessions, sets must_change_password, and clears on change', async () => {
+  const u = await User.create({
+    college_id: ctx.collegeA._id, name: 'Reset Target', email: 'reset-target@test.com', password: 'OldPassword@1', user_type: 'student',
+  });
+  const s = await Student.create({ user_id: u._id, college_id: ctx.collegeA._id, reg_no: 'RST-001' });
+
+  const oldLogin = await request(app).post('/api/auth/login').send({ identifier: 'reset-target@test.com', password: 'OldPassword@1' });
+  assert.equal(oldLogin.status, 200);
+  const oldToken = oldLogin.body.token;
+  assert.equal(oldLogin.body.user.must_change_password, false);
+
+  const crossCollege = await request(app).post(`/api/students/${s._id}/reset-password`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenB)}`);
+  assert.equal(crossCollege.status, 404);
+
+  const resetRes = await request(app).post(`/api/students/${s._id}/reset-password`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
+  assert.equal(resetRes.status, 200);
+  const tempPwd = resetRes.body.data.temporary_password;
+  assert.ok(tempPwd && tempPwd.length >= 10);
+
+  // Old session revoked immediately
+  const revoked = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`);
+  assert.equal(revoked.status, 401);
+
+  // Login with temporary password exposes must_change_password: true
+  const tempLogin = await request(app).post('/api/auth/login').send({ identifier: 'reset-target@test.com', password: tempPwd });
+  assert.equal(tempLogin.status, 200);
+  assert.equal(tempLogin.body.user.must_change_password, true);
+
+  // Changing password clears must_change_password
+  const change = await request(app).put('/api/auth/change-password')
+    .set('Authorization', `Bearer ${tempLogin.body.token}`)
+    .send({ currentPassword: tempPwd, newPassword: 'NewPrivatePassword@1' });
+  assert.equal(change.status, 200);
+
+  const freshLogin = await request(app).post('/api/auth/login').send({ identifier: 'reset-target@test.com', password: 'NewPrivatePassword@1' });
+  assert.equal(freshLogin.status, 200);
+  assert.equal(freshLogin.body.user.must_change_password, false);
+});
+
+test('track 2: cryptoBox encrypts and detects tampering', () => {
+  const { encryptSecret, decryptSecret } = require('../utils/cryptoBox');
+  const cipher = encryptSecret('rzp_secret_example_123');
+  assert.ok(cipher && !cipher.includes('rzp_secret_example_123'));
+  assert.equal(decryptSecret(cipher), 'rzp_secret_example_123');
+  const [iv, tag, data] = cipher.split(':');
+  const flipped = (data[0] === '0' ? '1' : '0') + data.slice(1);
+  assert.throws(() => decryptSecret(`${iv}:${tag}:${flipped}`));
+});
+
+test('track 2: per-college Razorpay settings never expose secrets and webhook settles invoice + bill idempotently', async () => {
+  const crypto = require('crypto');
+  const { MonthlyBill } = require('../models/MonthlyBill');
+  const { AccountsLedger, Transaction } = require('../models/Operations');
+  const { saveMonthlyBill } = require('../utils/saveMonthlyBill');
+
+  const superAdmin = await User.create({
+    name: 'Pay Super', email: 'pay-super@test.com', password: 'Password@1', user_type: 'super_admin',
+  });
+  const collegeBAdmin = await User.create({
+    college_id: ctx.collegeB._id, name: 'Admin B', email: 'admin-b-pay@test.com', password: 'Password@1', user_type: 'college_admin',
+  });
+
+  // Cross-college admin blocked from reading collegeA payments
+  const cross = await request(app)
+    .get(`/api/colleges/${ctx.collegeA._id}/payments`)
+    .set('Authorization', `Bearer ${tokenFor(collegeBAdmin)}`);
+  assert.equal(cross.status, 403);
+
+  // Invalid key prefix rejected
+  const badPrefix = await request(app)
+    .put(`/api/colleges/${ctx.collegeA._id}/payments`)
+    .set('Authorization', `Bearer ${tokenFor(superAdmin)}`)
+    .send({ razorpay_enabled: true, razorpay_key_id: 'invalid_key', razorpay_key_secret: 'sec123' });
+  assert.equal(badPrefix.status, 400);
+
+  // Save valid encrypted Razorpay settings
+  const webhookSecret = 'whsec_test_college_a_99';
+  const saved = await request(app)
+    .put(`/api/colleges/${ctx.collegeA._id}/payments`)
+    .set('Authorization', `Bearer ${tokenFor(superAdmin)}`)
+    .send({
+      razorpay_enabled: true,
+      razorpay_key_id: 'rzp_test_collegeA123',
+      razorpay_key_secret: 'keysec_college_a_99',
+      razorpay_webhook_secret: webhookSecret,
+    });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.data.razorpay_enabled, true);
+  assert.equal(saved.body.data.has_key_secret, true);
+  assert.equal(saved.body.data.has_webhook_secret, true);
+  assert.ok(!JSON.stringify(saved.body).includes('keysec_college_a_99'));
+  assert.ok(!JSON.stringify(saved.body).includes(webhookSecret));
+
+  // Normal college GET must not leak encrypted secret fields
+  const colGet = await request(app)
+    .get(`/api/colleges/${ctx.collegeA._id}`)
+    .set('Authorization', `Bearer ${tokenFor(superAdmin)}`);
+  assert.equal(colGet.status, 200);
+  assert.equal(colGet.body.data.payments?.razorpay_key_secret_enc, undefined);
+  assert.equal(colGet.body.data.payments?.razorpay_webhook_secret_enc, undefined);
+
+  // Create a monthly bill + invoice with an order ID
+  const ledger = await AccountsLedger.create({ college_id: ctx.collegeA._id, name: 'Webhook Ledger', type: 'income' });
+  const billRes = await saveMonthlyBill({
+    college_id: ctx.collegeA._id,
+    student_id: ctx.studentComplete._id,
+    month: 1,
+    year: 2029,
+    attendance: 20,
+    HRR_room_rent: 1500,
+    total: 1500,
+  }, ledger._id, new Date('2029-02-05'));
+  await Invoice.findByIdAndUpdate(billRes.bill.invoice_id, { razorpay_order_id: 'order_wh_test_1' });
+
+  const payload = JSON.stringify({
+    event: 'payment.captured',
+    payload: {
+      payment: {
+        entity: { id: 'pay_wh_test_1', order_id: 'order_wh_test_1', amount: 150000 },
+      },
+    },
+  });
+
+  // Invalid signature rejected
+  const badSig = await request(app)
+    .post(`/api/fees/webhooks/razorpay/${ctx.collegeA._id}`)
+    .set('Content-Type', 'application/json')
+    .set('x-razorpay-signature', 'bad_sig')
+    .send(payload);
+  assert.equal(badSig.status, 400);
+
+  // Valid signature settles invoice & monthly bill
+  const validSig = crypto.createHmac('sha256', webhookSecret).update(payload).digest('hex');
+  const ok = await request(app)
+    .post(`/api/fees/webhooks/razorpay/${ctx.collegeA._id}`)
+    .set('Content-Type', 'application/json')
+    .set('x-razorpay-signature', validSig)
+    .send(payload);
+  assert.equal(ok.status, 200);
+  assert.equal((await Invoice.findById(billRes.bill.invoice_id)).status, 'paid');
+  assert.equal((await MonthlyBill.findById(billRes.bill._id)).paid, true);
+  assert.equal(await Transaction.countDocuments({ razorpay_payment_id: 'pay_wh_test_1' }), 1);
+
+  // Replaying webhook stays idempotent
+  const replay = await request(app)
+    .post(`/api/fees/webhooks/razorpay/${ctx.collegeA._id}`)
+    .set('Content-Type', 'application/json')
+    .set('x-razorpay-signature', validSig)
+    .send(payload);
+  assert.equal(replay.status, 200);
+  assert.equal(await Transaction.countDocuments({ razorpay_payment_id: 'pay_wh_test_1' }), 1);
+});

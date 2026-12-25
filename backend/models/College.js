@@ -17,6 +17,13 @@ const collegeSchema = new mongoose.Schema({
     night_curfew_time: { type: String, default: '22:00' },
     morning_roll_call: { type: String, default: '06:30' },
   },
+  payments: {
+    razorpay_enabled: { type: Boolean, default: false },
+    razorpay_key_id: { type: String, trim: true },
+    razorpay_key_secret_enc: { type: String, select: false },
+    razorpay_webhook_secret_enc: { type: String, select: false },
+    updated_at: { type: Date },
+  },
   is_active: { type: Boolean, default: true },
 }, { timestamps: true });
 

@@ -2,6 +2,7 @@ const XLSX = require('xlsx');
 const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const razorpay = require('../config/razorpay');
 const { AccountsLedger, Invoice, Transaction, Fine } = require('../models/Operations');
 const { MonthlyBill } = require('../models/MonthlyBill');
@@ -9,6 +10,86 @@ const { Student } = require('../models/Student');
 const { protect, authorize, tenantGuard, collegeScope } = require('../middleware/auth');
 
 const { withInvoice } = require('../utils/saveMonthlyBill');
+
+// ─── Public per-college Razorpay webhook (raw body HMAC verified) ───────────
+router.post('/webhooks/razorpay/:collegeId', async (req, res) => {
+  try {
+    const { collegeId } = req.params;
+    if (!mongoose.isValidObjectId(collegeId)) {
+      return res.status(400).json({ success: false, message: 'Invalid college ID' });
+    }
+    const signature = req.get('x-razorpay-signature');
+    if (!signature || !req.rawBody) {
+      return res.status(400).json({ success: false, message: 'Missing webhook signature or payload' });
+    }
+    const creds = await razorpay.getCollegePaymentSecrets(collegeId);
+    if (!creds.webhook_secret) {
+      return res.status(400).json({ success: false, message: 'Webhook secret is not configured for this college.' });
+    }
+    if (!razorpay.verifySignature(req.rawBody, signature, creds.webhook_secret)) {
+      return res.status(400).json({ success: false, message: 'Invalid webhook signature' });
+    }
+
+    const event = req.body?.event;
+    if (!['payment.captured', 'order.paid'].includes(event)) {
+      return res.json({ success: true, ignored: true });
+    }
+
+    const payment = req.body?.payload?.payment?.entity;
+    const order = req.body?.payload?.order?.entity;
+    const razorpay_order_id = payment?.order_id || order?.id;
+    const razorpay_payment_id = payment?.id;
+    if (!razorpay_order_id || !razorpay_payment_id) {
+      return res.status(400).json({ success: false, message: 'Missing payment or order reference' });
+    }
+
+    const invoiceRef = await Invoice.findOne({ college_id: collegeId, razorpay_order_id }).select('_id').lean();
+    if (!invoiceRef) {
+      return res.json({ success: true, ignored: true, reason: 'invoice_not_found' });
+    }
+
+    await withInvoice(invoiceRef._id, async () => {
+      const invoice = await Invoice.findOne({ _id: invoiceRef._id, college_id: collegeId });
+      if (!invoice) return;
+
+      const existing = await Transaction.findOne({ invoice_id: invoice._id, razorpay_payment_id, status: 'success' });
+      if (!existing) {
+        const capturedAmount = typeof payment?.amount === 'number'
+          ? payment.amount / 100
+          : Math.max(0, invoice.amount - (invoice.paid_amount || 0));
+        await Transaction.create({
+          college_id: invoice.college_id,
+          invoice_id: invoice._id,
+          student_id: invoice.student_id,
+          amount: capturedAmount,
+          method: 'razorpay',
+          razorpay_payment_id,
+          razorpay_order_id,
+          status: 'success',
+          remarks: `Webhook ${event}`,
+        });
+        const newPaid = (invoice.paid_amount || 0) + capturedAmount;
+        invoice.paid_amount = Math.min(invoice.amount, newPaid);
+        invoice.status = invoice.paid_amount >= invoice.amount ? 'paid' : 'partial';
+        await invoice.save();
+      } else if (invoice.status !== 'paid' && invoice.paid_amount >= invoice.amount) {
+        invoice.status = 'paid';
+        await invoice.save();
+      }
+
+      if (invoice.status === 'paid') {
+        await MonthlyBill.updateOne(
+          { invoice_id: invoice._id, college_id: invoice.college_id },
+          { paid: true, paid_at: new Date() }
+        );
+      }
+    });
+
+    return res.json({ success: true, received: true });
+  } catch (err) {
+    return res.status(err.status || 500).json({ success: false, message: err.message });
+  }
+});
 
 router.use(protect, tenantGuard);
 
@@ -97,7 +178,8 @@ router.post('/invoices/:id/create-order', async (req, res) => {
 
       const amountToPay = Math.round((invoice.amount - invoice.paid_amount) * 100);
       if (amountToPay <= 0) return res.status(409).json({ success: false, message: 'This invoice is already paid.' });
-      const order = await razorpay.orders.create({
+      const { instance, key_id } = await razorpay.getRazorpayForCollege(invoice.college_id);
+      const order = await instance.orders.create({
         amount: amountToPay,
         currency: 'INR',
         receipt: invoice.invoice_no,
@@ -113,12 +195,12 @@ router.post('/invoices/:id/create-order', async (req, res) => {
           order_id: order.id,
           amount: order.amount,
           currency: order.currency,
-          key_id: process.env.RAZORPAY_KEY_ID,
+          key_id,
           invoice_no: invoice.invoice_no
         }
       });
     });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) { res.status(err.status || 500).json({ success: false, message: err.message }); }
 });
 
 // ─── Razorpay: Verify payment ─────────────────────────────────────────────────
@@ -137,13 +219,9 @@ router.post('/invoices/:id/verify-payment', async (req, res) => {
         return res.status(403).json({ success: false, message: 'Not authorized to pay this invoice' });
       }
 
+      const creds = await razorpay.getCollegePaymentSecrets(invoice.college_id);
       const body = razorpay_order_id + '|' + razorpay_payment_id;
-      const expectedSignature = crypto
-        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-        .update(body)
-        .digest('hex');
-
-      if (expectedSignature !== razorpay_signature) {
+      if (!razorpay.verifySignature(body, razorpay_signature, creds.key_secret)) {
         return res.status(400).json({ success: false, message: 'Payment verification failed' });
       }
 

@@ -156,6 +156,9 @@ MONGO_URI=mongodb://localhost:27017/hostel_mgmt
 JWT_SECRET=replace-with-a-strong-secret
 FRONTEND_URL=http://localhost:5173
 
+# Required in production for encrypting per-college Razorpay secrets
+ENCRYPTION_KEY=replace-with-a-strong-random-secret
+
 # Optional features
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
@@ -255,7 +258,9 @@ After a push, wait about one to two minutes and check the health endpoint. If th
 - Students can only access their own records.
 - Secrets stay in environment files and are not stored in Git.
 - Student documents use an authenticated download endpoint and disable download caching. Complaint photo links are public.
-- Bulk student imports whitelist allowed profile fields, assign random temporary passwords returned once in the admin response, and encode the student record ID in generated QR codes. Hostel admission numbers are normalized and checked for college-wide uniqueness.
+- Each college connects its own Razorpay account under **Colleges → Settings → Razorpay Online Payments**. Key and webhook secrets are encrypted at rest with AES-256-GCM (`ENCRYPTION_KEY`), never returned by the API, and paired with a raw-body HMAC-verified webhook (`/api/fees/webhooks/razorpay/:collegeId`) handling `payment.captured` and `order.paid` idempotently.
+- Bulk student imports whitelist allowed profile fields, assign random temporary passwords returned once in the admin response, mark accounts with `must_change_password`, and encode the student record ID in generated QR codes. Wardens and admins can also generate a one-time temporary password from **Student Detail → Reset Password**, which revokes existing sessions immediately and prompts the student to change it after signing in. Hostel admission numbers are normalized and checked for college-wide uniqueness.
+- Notification emails escape user-supplied HTML, link directly to the college's portal subdomain when available, and log SMTP failures instead of ignoring them silently.
 - Monthly bill receipt redirects enforce college scope and student ownership before looking up or redirecting to an invoice.
 - Production CORS requires `FRONTEND_URL` and disables cross-origin credentialed requests if unset.
 

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { studentAPI, studentDetailAPI, hostelAPI, roomAPI } from '../api';
-import { Modal, PageHeader, StatusBadge, FormField, Spinner } from '../components/common/UI';
-import { ArrowLeft, BedDouble, QrCode, LogOut, Plus, Trash2, Upload, Edit } from 'lucide-react';
+import { studentAPI, studentDetailAPI, studentExtraAPI, hostelAPI, roomAPI } from '../api';
+import { Modal, ConfirmDialog, PageHeader, StatusBadge, FormField, Spinner } from '../components/common/UI';
+import { ArrowLeft, BedDouble, QrCode, LogOut, Plus, Trash2, Upload, Edit, KeyRound, Copy } from 'lucide-react';
 import DocumentDownload from "../components/common/DocumentDownload";
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -41,6 +41,23 @@ export default function StudentDetail() {
   const [docForm, setDocForm]           = useState({ doc_type:'aadhaar', file:null });
   const [duesWarning, setDuesWarning]   = useState(null);
   const [saving, setSaving]             = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [resetResult, setResetResult]   = useState(null);
+  const [resetting, setResetting]       = useState(false);
+
+  const handleResetPassword = async () => {
+    setResetting(true);
+    try {
+      const res = await studentExtraAPI.resetPassword(id);
+      setShowResetConfirm(false);
+      setResetResult(res.data.data);
+      toast.success('Temporary password generated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not reset password');
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const fetchStudent = () => {
     setLoading(true);
@@ -136,6 +153,7 @@ export default function StudentDetail() {
         actions={<>
           <button type="button" onClick={() => navigate(-1)} className="btn-secondary"><ArrowLeft size={16} aria-hidden="true" /> Back</button>
           {student.is_active && <>
+            <button type="button" onClick={() => setShowResetConfirm(true)} className="btn-secondary"><KeyRound size={15} aria-hidden="true" /> Reset Password</button>
             <button type="button" onClick={() => setShowAllocate(true)} className="btn-secondary"><BedDouble size={15} aria-hidden="true" /> Allocate</button>
             <button type="button" onClick={() => setShowCheckout(true)} className="btn-danger"><LogOut size={15} aria-hidden="true" /> Checkout</button>
           </>}
@@ -250,6 +268,40 @@ export default function StudentDetail() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={handleResetPassword}
+        title="Reset student password"
+        message={`Generate a new one-time temporary password for ${user?.name || student.reg_no}? Existing sessions for this student will be signed out immediately.`}
+        confirmLabel={resetting ? 'Resetting...' : 'Reset password'}
+        danger
+      />
+
+      <Modal open={!!resetResult} onClose={() => setResetResult(null)} title="Temporary password ready" size="sm">
+        {resetResult && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-700">
+              Share this one-time password with <strong>{user?.name || resetResult.reg_no}</strong> privately. It will not be shown again after closing this dialog.
+            </p>
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <code className="text-base font-bold tracking-wide text-slate-900 select-all">{resetResult.temporary_password}</code>
+              <button type="button" className="btn-secondary py-1.5 px-3 text-xs"
+                onClick={async () => {
+                  try { await navigator.clipboard.writeText(resetResult.temporary_password); toast.success('Copied'); }
+                  catch { toast.error('Select and copy the password manually'); }
+                }}>
+                <Copy size={13} aria-hidden="true" /> Copy
+              </button>
+            </div>
+            <p className="text-xs text-slate-600">The student will be asked to change this password after signing in.</p>
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setResetResult(null)} className="btn-primary">Done</button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Allocate Modal */}
       <Modal open={showAllocate} onClose={()=>setShowAllocate(false)} title="Allocate Room" size="md">
