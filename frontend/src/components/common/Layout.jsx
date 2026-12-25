@@ -179,7 +179,7 @@ export default function Layout() {
           className={({ isActive }) => `sidebar-link gap-2.5 px-2 ${isActive ? 'active' : ''}`}
           onClick={() => setSidebarOpen(false)}
         >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+          <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-sm flex-shrink-0">
             {user?.name?.charAt(0)?.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
@@ -262,7 +262,7 @@ export default function Layout() {
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-slate-50 transition-colors"
               >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-xs font-bold">
+                <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center text-xs font-bold">
                   {user?.name?.charAt(0)?.toUpperCase()}
                 </div>
                 <span className="hidden sm:block text-sm font-medium text-gray-700 max-w-[110px] truncate">{user?.name}</span>

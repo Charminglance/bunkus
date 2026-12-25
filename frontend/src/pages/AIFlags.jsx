@@ -95,7 +95,7 @@ export default function AIFlags() {
         }/>
 
       {suggestions.length > 0 && (
-        <div className="card bg-gradient-to-r from-slate-50 to-teal-50 border border-slate-200">
+        <div className="card bg-white border border-slate-200 border-l-4 border-l-primary-600">
           <h3 className="text-sm font-semibold text-primary-700 mb-3 flex items-center gap-2">
             <Lightbulb size={16}/> Suggested follow-up
           </h3>

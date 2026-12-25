@@ -262,7 +262,7 @@
   background: #fff;
   box-shadow: 0 1.25rem 3.25rem #101e4250;
 }
-.workspace-dialog { border-radius: 1.25rem; }
+.workspace-dialog { border-radius: 1rem; }
 .workspace-dialog-heading {
   display: flex;
   flex: none;

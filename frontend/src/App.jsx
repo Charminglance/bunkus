@@ -132,7 +132,7 @@ export default function App() {
         <BrowserRouter>
           <AppRoutes />
           <Toaster position="top-right" toastOptions={{
-            style: { fontFamily: 'Outfit,sans-serif', fontSize: '14px', borderRadius: '12px',
+            style: { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '14px', borderRadius: '10px',
               background: 'var(--app-surface, #fff)', color: 'var(--app-ink)' },
             success: { iconTheme: { primary: '#1d4ed8', secondary: '#fff' } },
             error: { duration: 5000 },

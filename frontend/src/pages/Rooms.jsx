@@ -155,7 +155,7 @@ export default function Rooms() {
                   {selectedRoom.occupants.map(o => (
                     <div key={o._id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl p-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-sm flex-shrink-0">
                           {o.name?.charAt(0)?.toUpperCase() || '?'}
                         </div>
                         <div className="min-w-0">

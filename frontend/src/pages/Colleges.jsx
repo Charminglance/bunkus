@@ -4,7 +4,7 @@ import { collegeUsersAPI } from '../api';
 import { PageHeader, Modal, Table, StatusBadge, FormField, Spinner } from '../components/common/UI';
 import {
   Building2, Plus, Search, Edit, ToggleLeft, ToggleRight,
-  Users, MapPin, BedDouble, Settings, ChevronRight, X, Check, Eye
+  Users, MapPin, BedDouble, Settings, ChevronRight, X, Check, Eye, ArrowLeft
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -203,7 +203,7 @@ export default function Colleges() {
           {filtered.map(col => (
             <div key={col._id} className="card hover:shadow-card-hover transition-shadow border border-gray-100">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 to-teal-600 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-lg flex-shrink-0">
                   {col.name?.charAt(0)}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -262,7 +262,7 @@ export default function Colleges() {
     <div className="animate-fade-in space-y-5">
       {/* Header */}
       <div className="flex items-center gap-3 flex-wrap">
-        <button onClick={() => setSelected(null)} className="btn-secondary py-2 px-3">← Back</button>
+        <button onClick={() => setSelected(null)} className="btn-secondary py-2 px-3"><ArrowLeft size={16} aria-hidden="true" /> Back</button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl font-display font-bold text-gray-900">{selected.name}</h1>

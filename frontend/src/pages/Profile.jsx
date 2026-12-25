@@ -342,7 +342,7 @@ export default function Profile() {
       {/* Profile card */}
       <div className="card">
         <div className="flex items-center gap-4 mb-6 pb-5 border-b border-gray-100">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-400 to-teal-600 flex items-center justify-center text-white text-2xl font-bold">
+          <div className="w-16 h-16 rounded-xl bg-slate-200 text-slate-800 flex items-center justify-center text-2xl font-bold">
             {user?.name?.charAt(0)?.toUpperCase()}
           </div>
           <div>

@@ -5,7 +5,7 @@ import { ProfileGateNotice, useProfileGate } from '../components/common/ProfileG
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
 import { Meteors } from '../components/magicui/meteors';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { BedDouble, ArrowLeft, CheckCircle } from 'lucide-react';
+import { BedDouble, ArrowLeft, ArrowRight, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ACADEMIC_YEARS, CURRENT_ACADEMIC_YEAR, withCurrent } from '../constants/options';
 
@@ -215,9 +215,9 @@ export default function RoomApply() {
           )}
 
           <div className="flex gap-3 justify-between pt-2">
-            <button onClick={() => setStep(1)} className="btn-secondary">← Back</button>
+            <button onClick={() => setStep(1)} className="btn-secondary"><ArrowLeft size={15} aria-hidden="true" /> Back</button>
             <button onClick={() => { if (canProceed()) setStep(3); }} className="btn-primary">
-              {form.preferred_room_id ? `Continue with Room #${selectedRoom?.room_number}` : 'Continue without preference →'}
+              {form.preferred_room_id ? `Continue with Room #${selectedRoom?.room_number}` : <>Continue without preference <ArrowRight size={15} aria-hidden="true" /></>}
             </button>
           </div>
         </div>

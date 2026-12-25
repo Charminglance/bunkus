@@ -260,7 +260,7 @@ function LeavePassView() {
               <p className="text-sm text-gray-500 mb-3">{result.data.student?.reg_no}</p>
               <div className="space-y-1 text-sm">
                 <p className="capitalize"><strong>Leave type:</strong> {result.data.leave?.type?.replace('_',' ')}</p>
-                <p><strong>Valid:</strong> {result.data.leave?.from&&format(new Date(result.data.leave.from),'dd MMM HH:mm')} → {result.data.leave?.to&&format(new Date(result.data.leave.to),'dd MMM HH:mm')}</p>
+                <p><strong>Valid:</strong> {result.data.leave?.from&&format(new Date(result.data.leave.from),'dd MMM HH:mm')} to {result.data.leave?.to&&format(new Date(result.data.leave.to),'dd MMM HH:mm')}</p>
                 {result.data.leave?.destination&&<p><strong>Destination:</strong> {result.data.leave.destination}</p>}
                 {result.data.leave?.contact&&<p><strong>Contact:</strong> {result.data.leave.contact}</p>}
               </div>

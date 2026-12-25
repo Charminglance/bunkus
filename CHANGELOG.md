@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+- Applied approved visual consistency updates (D01, D02, D04, D05, D09):
+  - Unified border radius scale across controls (`8px`), cards (`12px`), and dialogs (`16px`).
+  - Fixed toast typography (`Outfit` → `Inter`).
+  - Replaced gradient avatars, the Room Requests gradient button, and the AI Flags pastel gradient banner with calm flat surfaces and `.btn-primary`.
+  - Replaced literal `←`/`→` glyphs with `lucide-react` icons / plain text, switched gate log and leave timestamps to `tabular-nums`, and converted Monthly Bill `PAID`/`UNPAID` badges to sentence case.
+  - Standardized neutral `.btn-secondary` outlines globally (removing Laundry's override) and gave dark-mode primary buttons (including Sign-In) high-contrast `#eef3fb` fill with `#0d1421` text.
+
 - Security hardening from the second audit (S01–S04, S06, S07):
   - `POST /api/students` and `POST /api/students/bulk-import`: switched bulk import to `upload.spreadsheet` (in-memory `.xls`/`.xlsx` parsing — previously rejected `.xlsx` with 500), whitelisted allowed profile fields, replaced predictable `reg_no` default passwords with random temporary passwords (`credentials` returned once on bulk import), rolled back `User` on failed `Student.create`, and encoded `student._id` instead of `user._id` in generated QR codes.
   - `GET /api/receipts/bill-receipt/:billId`: enforced `college_id` scope and student ownership before redirecting to the invoice receipt.

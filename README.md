@@ -29,7 +29,7 @@ Live app: [bunkus.app](https://bunkus.app)
 - Unpaid monthly bills without laundry keep their linked invoice in sync on regeneration; bills with laundry, started Razorpay orders, or recorded payments stay locked. Manual settlement from **Monthly Bill** records a transaction and both views read the same invoice settlement status.
 - Shared modals use native accessible dialog semantics (`Escape` to close, focus containment, and focus restoration). Super-admin college switching remounts the active page to clear stale state and refetch under the selected college.
 - Reports apply the selected date range consistently across attendance, leave, and fee sections, handle each card's failures independently, and route file exports through the authenticated, college-scoped API client.
-- The student dashboard uses a single divider above the student's details and links to **Profile** beside them. Primary buttons and filled selection controls use a near-black background with white labels. Laundry uses neutral outline buttons for secondary actions.
+- The student dashboard uses a single divider above the student's details and links to **Profile** beside them. Controls, inputs, cards, and modals use a consistent rounded scale (`8px` / `12px` / `16px`), primary actions use high-contrast fills in both light and dark modes, secondary actions use neutral outlines across the app (including Laundry), and avatars/alerts use calm flat surfaces.
 - Feedback and room requests use shorter controls on narrow screens. Form outlines, scanner controls, and secondary text in Students, Profile, Outings, and Reports use higher-contrast colors.
 
 ### Install Bunkus

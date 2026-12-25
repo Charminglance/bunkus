@@ -332,8 +332,8 @@ function BillReport({ hostels }) {
                     <td className="table-cell text-right font-bold text-primary-700">{b.total?.toLocaleString('en-IN')}</td>
                     <td className="table-cell text-center">
                       {b.paid
-                        ? <span className="badge badge-green text-xs">PAID</span>
-                        : <button type="button" disabled={payingId===b._id} onClick={()=>handleMarkPaid(b._id)} className="badge badge-yellow text-xs cursor-pointer hover:bg-green-100 disabled:opacity-60">{payingId===b._id?'SAVING...':'UNPAID'}</button>
+                        ? <span className="badge badge-green text-xs">Paid</span>
+                        : <button type="button" disabled={payingId===b._id} onClick={()=>handleMarkPaid(b._id)} className="badge badge-yellow text-xs cursor-pointer hover:bg-green-100 disabled:opacity-60">{payingId===b._id?'Saving...':'Unpaid'}</button>
                       }
                     </td>
                   </tr>

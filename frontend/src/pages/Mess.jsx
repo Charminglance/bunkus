@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { messAPI } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { PageHeader, FormField, Spinner } from '../components/common/UI';
-import { UtensilsCrossed, Save, ToggleLeft, ToggleRight, Info } from 'lucide-react';
+import { UtensilsCrossed, Save, ToggleLeft, ToggleRight, Info, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, addDays } from 'date-fns';
 import toast from 'react-hot-toast';
 
@@ -167,9 +167,9 @@ function MenuEditor() {
   return (
     <div className="space-y-4">
       <div className="card flex items-center gap-3">
-        <button onClick={() => setWeekStart(addDays(new Date(weekStart), -7).toISOString().split('T')[0])} className="btn-secondary py-2 px-3">←</button>
+        <button type="button" aria-label="Previous week" onClick={() => setWeekStart(addDays(new Date(weekStart), -7).toISOString().split('T')[0])} className="btn-secondary py-2 px-3"><ChevronLeft size={16} aria-hidden="true" /></button>
         <p className="flex-1 text-center text-sm font-semibold text-gray-700">Week of {format(new Date(weekStart), 'dd MMM yyyy')}</p>
-        <button onClick={() => setWeekStart(addDays(new Date(weekStart), 7).toISOString().split('T')[0])} className="btn-secondary py-2 px-3">→</button>
+        <button type="button" aria-label="Next week" onClick={() => setWeekStart(addDays(new Date(weekStart), 7).toISOString().split('T')[0])} className="btn-secondary py-2 px-3"><ChevronRight size={16} aria-hidden="true" /></button>
         <button onClick={handleSave} disabled={saving} className="btn-primary">
           {saving ? <Spinner size="sm" /> : <Save size={15} />} Save
         </button>

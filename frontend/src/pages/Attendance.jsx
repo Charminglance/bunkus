@@ -431,7 +431,7 @@ function GateLogsTab({ hostels }) {
                     </td>
                     <td className="table-cell"><span className="badge badge-blue text-xs">{log.source?.replace('_',' ')}</span></td>
                     <td className="table-cell text-sm text-gray-600">{log.location||'Main Gate'}</td>
-                    <td className="table-cell text-xs font-mono">{format(new Date(log.timestamp),'HH:mm · dd MMM')}</td>
+                    <td className="table-cell text-xs tabular-nums">{format(new Date(log.timestamp),'dd MMM, HH:mm')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -520,7 +520,7 @@ function MyAttendanceTab() {
                     <div className="flex-1">
                       <p className="text-xs text-gray-600">{log.direction==='in'?'Entry':'Exit'} at {log.location||'Main Gate'}</p>
                     </div>
-                    <p className="text-xs font-mono text-gray-500">{format(new Date(log.timestamp),'dd MMM, HH:mm')}</p>
+                    <p className="text-xs tabular-nums text-gray-500">{format(new Date(log.timestamp),'dd MMM, HH:mm')}</p>
                   </div>
                 ))}
               </div>

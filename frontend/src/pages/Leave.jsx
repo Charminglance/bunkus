@@ -90,7 +90,7 @@ export default function Leave() {
     { key:'student_id',label:'Student',render:s=><div><p className="text-sm font-semibold">{s?.user_id?.name}</p><p className="text-xs text-gray-400">{s?.reg_no}</p></div> },
     { key:'leave_type',label:'Type',render:v=><span className="badge badge-blue capitalize">{v?.replace('_',' ')}</span> },
     { key:'reason',label:'Reason',render:v=><p className="text-xs text-gray-600 max-w-[120px] truncate">{v}</p> },
-    { key:'start_datetime',label:'Period',render:(v,row)=><div><p className="text-xs font-medium">{format(new Date(v),'dd MMM HH:mm')} →</p><p className="text-xs text-gray-400">{format(new Date(row.end_datetime),'dd MMM HH:mm')}</p><span className="badge badge-gray mt-0.5">{getDur(v,row.end_datetime)}</span></div> },
+    { key:'start_datetime',label:'Period',render:(v,row)=><div><p className="text-xs font-medium tabular-nums">{format(new Date(v),'dd MMM HH:mm')} to</p><p className="text-xs text-gray-400 tabular-nums">{format(new Date(row.end_datetime),'dd MMM HH:mm')}</p><span className="badge badge-gray mt-0.5">{getDur(v,row.end_datetime)}</span></div> },
     { key:'status',label:'Status',render:(v,row)=><div className="space-y-1"><StatusBadge status={v}/>{row.late_return&&<span className="badge badge-red text-xs">Late {row.late_by_minutes}m</span>}</div> },
     { key:'_id',label:'Actions',render:(id,row)=><div className="flex gap-1.5 flex-wrap">
       {isRole('warden','college_admin','super_admin')&&row.status==='pending'&&<button onClick={()=>setShowReview(row)} className="btn-primary py-1.5 text-xs">Review</button>}
