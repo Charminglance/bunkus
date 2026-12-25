@@ -255,6 +255,9 @@ After a push, wait about one to two minutes and check the health endpoint. If th
 - Students can only access their own records.
 - Secrets stay in environment files and are not stored in Git.
 - Student documents use an authenticated download endpoint and disable download caching. Complaint photo links are public.
+- Bulk student imports whitelist allowed profile fields, assign random temporary passwords returned once in the admin response, and encode the student record ID in generated QR codes. Hostel admission numbers are normalized and checked for college-wide uniqueness.
+- Monthly bill receipt redirects enforce college scope and student ownership before looking up or redirecting to an invoice.
+- Production CORS requires `FRONTEND_URL` and disables cross-origin credentialed requests if unset.
 
 ## Contributing
 

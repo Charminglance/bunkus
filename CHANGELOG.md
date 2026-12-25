@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+- Security hardening from the second audit (S01–S04, S06, S07):
+  - `POST /api/students` and `POST /api/students/bulk-import`: switched bulk import to `upload.spreadsheet` (in-memory `.xls`/`.xlsx` parsing — previously rejected `.xlsx` with 500), whitelisted allowed profile fields, replaced predictable `reg_no` default passwords with random temporary passwords (`credentials` returned once on bulk import), rolled back `User` on failed `Student.create`, and encoded `student._id` instead of `user._id` in generated QR codes.
+  - `GET /api/receipts/bill-receipt/:billId`: enforced `college_id` scope and student ownership before redirecting to the invoice receipt.
+  - Student sub-resource routes (`parents`, `medical`, `disciplinary`, `emergency-contacts`): whitelisted allowed fields instead of spreading `req.body`.
+  - Normalized and validated `hostel_admission_no` (`/^[a-z0-9-]{2,32}$/i`, unique per college) on student create, update, and bulk import.
+  - Moved `module.exports = router;` to the bottom of `backend/routes/students.js` and `backend/routes/outings.js`, and disabled wildcard credentialed CORS when `FRONTEND_URL` is unset in production.
+  - Added 3 focused security regression tests in `backend/tests/api.test.js`.
+
 - Resolved the full application audit findings (B01–B18):
   - Billing & finance: synced regenerated unpaid monthly bills with their linked invoices, locked paid/in-progress/laundry bills, serialized payment order/verify/manual writes, synced `MonthlyBill.paid` when settling linked invoices via `/api/fees`, recorded transactions on manual bill settlement, displayed invoice total on receipts, and read shared invoice status across Monthly Bill and Fees.
   - Room allocation & applications: centralized moves/releases with occupancy checks and serialized writes, added a duplicate-application UI/route guard and DB partial unique index for active `RoomApplication` records (`college_id`, `student_id`).

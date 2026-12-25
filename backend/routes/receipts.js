@@ -5,7 +5,7 @@ const { Invoice, Transaction } = require('../models/Operations');
 const { Student }      = require('../models/Student');
 const College          = require('../models/College');
 const { Hostel }       = require('../models/Infrastructure');
-const { protect, tenantGuard } = require('../middleware/auth');
+const { protect, tenantGuard, collegeScope } = require('../middleware/auth');
 
 router.use(protect, tenantGuard);
 
@@ -174,12 +174,17 @@ router.get('/receipt/:invoiceId', async (req, res) => {
 // Monthly bill receipt (by bill ID)
 router.get('/bill-receipt/:billId', async (req, res) => {
   try {
-    const bill = await MonthlyBill.findById(req.params.billId)
-      .populate({ path: 'student_id', populate: [{ path: 'user_id', select: 'name phone email' }, { path: 'hostel_id', select: 'name' }, { path: 'room_id', select: 'room_number' }] });
+    const bill = await MonthlyBill.findOne({ _id: req.params.billId, ...collegeScope(req) })
+      .populate({ path: 'student_id', select: 'user_id college_id' });
     if (!bill) return res.status(404).json({ success: false, message: 'Bill not found' });
+    if (req.user.user_type === 'student' && String(bill.student_id?.user_id) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this receipt' });
+    }
 
     // Find the linked invoice
-    const invoice = bill.invoice_id ? await Invoice.findById(bill.invoice_id) : null;
+    const invoice = bill.invoice_id
+      ? await Invoice.findOne({ _id: bill.invoice_id, college_id: bill.college_id }).select('_id')
+      : null;
     if (invoice) {
       return res.redirect(`/api/receipts/receipt/${invoice._id}`);
     }

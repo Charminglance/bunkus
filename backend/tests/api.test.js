@@ -988,3 +988,90 @@ test('audit regression: reports respect date ranges and handle zero-capacity saf
     .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`);
   assert.equal(lv.status, 200);
 });
+
+test('security regression: bulk import whitelists fields, generates random password, and QR encodes student._id', async () => {
+  const XLSX = require('xlsx');
+  const superAdmin = await User.create({
+    name: 'Import Super', email: 'import-super@test.com', password: 'Password@1', user_type: 'super_admin',
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet([{
+    name: 'Imported Student',
+    email: 'imported-sec@test.com',
+    phone: '9111111111',
+    reg_no: 'IMP-SEC-001',
+    hostel_admission_no: ' mes-sec-01 ',
+    course: 'B.Tech',
+    is_active: false,
+    room_id: String(ctx.room._id),
+  }]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+  const res = await request(app)
+    .post(`/api/students/bulk-import?college_id=${ctx.collegeA._id}`)
+    .set('Authorization', `Bearer ${tokenFor(superAdmin)}`)
+    .attach('file', buf, 'students.xlsx');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.success, 1);
+  assert.equal(res.body.data.credentials.length, 1);
+  const tempPwd = res.body.data.credentials[0].temporary_password;
+  assert.ok(tempPwd && tempPwd !== 'IMP-SEC-001' && tempPwd.length >= 10);
+
+  const imported = await Student.findOne({ reg_no: 'IMP-SEC-001' });
+  assert.ok(imported);
+  assert.equal(imported.is_active, true);
+  assert.equal(imported.room_id, undefined);
+  assert.equal(imported.hostel_admission_no, 'MES-SEC-01');
+  assert.equal((await request(app).post('/api/auth/login').send({ identifier: 'imported-sec@test.com', password: tempPwd })).status, 200);
+  assert.equal((await request(app).post('/api/auth/login').send({ identifier: 'imported-sec@test.com', password: 'IMP-SEC-001' })).status, 401);
+});
+
+test('security regression: bill-receipt redirect enforces college scope and student ownership', async () => {
+  const { MonthlyBill } = require('../models/MonthlyBill');
+  const bill = await MonthlyBill.findOne({ college_id: ctx.collegeA._id, student_id: ctx.studentComplete._id });
+  assert.ok(bill);
+
+  const crossCollege = await request(app)
+    .get(`/api/receipts/bill-receipt/${bill._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenB)}`);
+  assert.equal(crossCollege.status, 404);
+
+  const otherStudent = await request(app)
+    .get(`/api/receipts/bill-receipt/${bill._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userIncomplete)}`);
+  assert.equal(otherStudent.status, 403);
+
+  const own = await request(app)
+    .get(`/api/receipts/bill-receipt/${bill._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.userComplete)}`);
+  assert.equal(own.status, 302);
+});
+
+test('security regression: student admission number validation and parent field whitelist', async () => {
+  const invalidAdm = await request(app)
+    .put(`/api/students/${ctx.studentComplete._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ hostel_admission_no: 'BAD / SPACE' });
+  assert.equal(invalidAdm.status, 400);
+
+  const validAdm = await request(app)
+    .put(`/api/students/${ctx.studentComplete._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ hostel_admission_no: ' mes-valid-99 ' });
+  assert.equal(validAdm.status, 200);
+  assert.equal(validAdm.body.data.hostel_admission_no, 'MES-VALID-99');
+
+  const dupAdm = await request(app)
+    .put(`/api/students/${ctx.studentIncomplete._id}`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ hostel_admission_no: 'mes-valid-99' });
+  assert.equal(dupAdm.status, 409);
+
+  const pRes = await request(app)
+    .post(`/api/students/${ctx.studentComplete._id}/parents`)
+    .set('Authorization', `Bearer ${tokenFor(ctx.wardenA)}`)
+    .send({ name: 'Safe Parent', relation: 'mother', phone: '9222222222', login_user_id: String(ctx.wardenA._id) });
+  assert.equal(pRes.status, 201);
+  assert.equal(pRes.body.data.login_user_id, undefined);
+});

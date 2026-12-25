@@ -4,7 +4,9 @@ const QRCode = require('qrcode');
 const XLSX = require('xlsx');
 const path = require('path');
 const fs = require('fs');
-const { isValidObjectId } = require('mongoose');
+const crypto = require('crypto');
+const mongoose = require('mongoose');
+const { isValidObjectId } = mongoose;
 const { Student, Parent, EmergencyContact, StudentDocument, StudentMedical, DisciplinaryRecord } = require('../models/Student');
 const { RoomAllocation, RoomRequest, HostelHistory } = require('../models/Allocation');
 const { Room, Bed } = require('../models/Infrastructure');
@@ -16,6 +18,46 @@ const { getCompletionForStudent, isStudentEmail } = require('../utils/profileCom
 const upload = require('../middleware/upload');
 
 router.use(protect, tenantGuard);
+
+const ADMISSION_NO_RE = /^[a-z0-9-]{2,32}$/i;
+const STUDENT_PROFILE_FIELDS = ['course', 'department', 'year', 'blood_group', 'dob', 'address', 'city', 'state', 'pincode'];
+const PARENT_FIELDS = ['name', 'relation', 'phone', 'email', 'occupation'];
+const EMERGENCY_FIELDS = ['name', 'relation', 'phone'];
+const MEDICAL_FIELDS = ['condition_summary', 'allergies', 'medications', 'insurance_no', 'doctor_name', 'doctor_phone', 'mobility_issue', 'has_disability'];
+const DISCIPLINARY_FIELDS = ['date_of_incident', 'description', 'severity', 'action_taken'];
+
+function pickFields(source, allowed) {
+  const out = {};
+  for (const field of allowed) {
+    if (source?.[field] !== undefined) out[field] = source[field];
+  }
+  return out;
+}
+
+function normalizeAdmissionNo(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const normalized = String(value).trim().toUpperCase();
+  if (!ADMISSION_NO_RE.test(normalized)) {
+    throw Object.assign(new Error('Admission number must use 2–32 letters, numbers, or hyphens.'), { status: 400 });
+  }
+  return normalized;
+}
+
+function generateTempPassword() {
+  return crypto.randomBytes(9).toString('base64url');
+}
+
+async function assertUniqueAdmissionNo(college_id, admissionNo, excludeStudentId = null) {
+  if (!admissionNo) return;
+  const existing = await Student.findOne({
+    college_id,
+    hostel_admission_no: new RegExp('^' + admissionNo + '$', 'i'),
+    ...(excludeStudentId ? { _id: { $ne: excludeStudentId } } : {}),
+  }).select('_id').lean();
+  if (existing) {
+    throw Object.assign(new Error('Admission number already exists in this college.'), { status: 409 });
+  }
+}
 
 // ── List students ────────────────────────────────────────────────────────────
 router.get('/', async (req, res) => {
@@ -68,28 +110,37 @@ router.get('/', async (req, res) => {
 
 // ── Register student ─────────────────────────────────────────────────────────
 router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req, res) => {
+  let user;
   try {
-    const { name, email, phone, password, reg_no, hostel_admission_no, course, department, year, blood_group,
-            dob, address, city, state, pincode, college_id,
+    const { name, email, phone, password, reg_no, hostel_admission_no, college_id,
             parentName, parentRelation, parentPhone, parentEmail } = req.body;
 
-    const effectiveCollegeId = college_id || req.college_id;
+    const effectiveCollegeId = req.user.user_type === 'super_admin'
+      ? (college_id || req.college_id)
+      : req.college_id;
+    const normalizedAdmissionNo = normalizeAdmissionNo(hostel_admission_no);
+    if (normalizedAdmissionNo) await assertUniqueAdmissionNo(effectiveCollegeId, normalizedAdmissionNo);
 
     // Create user account
-    const user = await User.create({
+    user = await User.create({
       college_id: effectiveCollegeId, name, email, phone,
-      password: password || reg_no, // default password = reg_no
+      password: password || generateTempPassword(),
       user_type: 'student'
     });
 
-    // Generate QR
-    const qrData = JSON.stringify({ student_id: user._id, reg_no, college_id: effectiveCollegeId });
+    // Pre-allocate Student ID so the QR encodes student._id (not user._id)
+    const studentId = new mongoose.Types.ObjectId();
+    const qrData = JSON.stringify({ student_id: studentId, reg_no, college_id: effectiveCollegeId });
     const qr_code = await QRCode.toDataURL(qrData);
 
     // Create student record
     const student = await Student.create({
+      _id: studentId,
       user_id: user._id, college_id: effectiveCollegeId,
-      reg_no, hostel_admission_no, course, department, year, blood_group, dob, address, city, state, pincode, qr_code
+      reg_no,
+      ...(normalizedAdmissionNo ? { hostel_admission_no: normalizedAdmissionNo } : {}),
+      ...pickFields(req.body, STUDENT_PROFILE_FIELDS),
+      qr_code
     });
 
     // Create parent if provided
@@ -106,8 +157,9 @@ router.post('/', authorize('super_admin', 'college_admin', 'warden'), async (req
 
     res.status(201).json({ success: true, data: student });
   } catch (err) {
+    if (user?._id) await User.deleteOne({ _id: user._id }).catch(() => {});
     if (err.code === 11000) return res.status(400).json({ success: false, message: 'Reg No or Email already exists' });
-    res.status(500).json({ success: false, message: err.message });
+    res.status(err.status || 500).json({ success: false, message: err.message });
   }
 });
 
@@ -360,16 +412,18 @@ router.put('/:id', authorize('super_admin', 'college_admin', 'warden'), async (r
       return res.status(403).json({ success: false, message: 'Not authorized to update this student' });
     }
     // Only allow editable profile fields (never user_id, college_id, room links, etc.)
-    const updates = {};
-    for (const field of ['course', 'department', 'year', 'blood_group', 'dob', 'address', 'city', 'state', 'pincode', 'hostel_admission_no']) {
-      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    const updates = pickFields(req.body, STUDENT_PROFILE_FIELDS);
+    if (req.body.hostel_admission_no !== undefined) {
+      const normalizedAdmissionNo = normalizeAdmissionNo(req.body.hostel_admission_no);
+      if (normalizedAdmissionNo) await assertUniqueAdmissionNo(student.college_id, normalizedAdmissionNo, student._id);
+      updates.hostel_admission_no = normalizedAdmissionNo;
     }
     if (req.body.phone !== undefined) {
       await User.findByIdAndUpdate(student.user_id, { phone: req.body.phone });
     }
     const updated = await Student.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
     res.json({ success: true, data: updated });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) { res.status(err.status || 500).json({ success: false, message: err.message }); }
 });
 
 // ── Allocate room ────────────────────────────────────────────────────────────
@@ -438,7 +492,7 @@ router.post('/:id/parents', authorize('super_admin', 'college_admin', 'warden'),
   try {
     const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
-    const parent = await Parent.create({ ...req.body, student_id: req.params.id, college_id: student.college_id });
+    const parent = await Parent.create({ ...pickFields(req.body, PARENT_FIELDS), student_id: req.params.id, college_id: student.college_id });
     res.status(201).json({ success: true, data: parent });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -450,7 +504,7 @@ router.put('/:id/medical', authorize('super_admin', 'college_admin', 'warden'), 
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const medical = await StudentMedical.findOneAndUpdate(
       { student_id: req.params.id },
-      { ...req.body, student_id: req.params.id, college_id: student.college_id },
+      { ...pickFields(req.body, MEDICAL_FIELDS), student_id: req.params.id, college_id: student.college_id },
       { upsert: true, new: true }
     );
     res.json({ success: true, data: medical });
@@ -463,7 +517,7 @@ router.post('/:id/disciplinary', authorize('super_admin', 'college_admin', 'ward
     const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success: false, message: 'Student not found' });
     const record = await DisciplinaryRecord.create({
-      ...req.body,
+      ...pickFields(req.body, DISCIPLINARY_FIELDS),
       student_id: req.params.id,
       college_id: student.college_id,
       recorded_by: req.user._id
@@ -473,30 +527,49 @@ router.post('/:id/disciplinary', authorize('super_admin', 'college_admin', 'ward
 });
 
 // ── Bulk import students via Excel ───────────────────────────────────────────
-router.post('/bulk-import', authorize('super_admin', 'college_admin'), upload.single('file'), async (req, res) => {
+router.post('/bulk-import', authorize('super_admin', 'college_admin'), upload.spreadsheet.single('file'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'File is required' });
-    const workbook = XLSX.readFile(req.file.path);
+    const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(sheet);
 
-    const results = { success: 0, failed: 0, errors: [] };
+    const results = { success: 0, failed: 0, errors: [], credentials: [] };
     const effectiveCollegeId = req.college_id;
     if (!isValidObjectId(effectiveCollegeId)) {
       return res.status(400).json({ success: false, message: 'Select a college before importing students' });
     }
 
     for (const row of rows) {
+      let user;
       try {
-        const user = await User.create({
+        const reg_no = row.reg_no ? String(row.reg_no).trim() : '';
+        if (!reg_no) throw new Error('reg_no is required');
+        const normalizedAdmissionNo = normalizeAdmissionNo(row.hostel_admission_no);
+        if (normalizedAdmissionNo) await assertUniqueAdmissionNo(effectiveCollegeId, normalizedAdmissionNo);
+
+        const temporary_password = generateTempPassword();
+        user = await User.create({
           college_id: effectiveCollegeId,
           name: row.name, email: row.email, phone: row.phone,
-          password: row.reg_no, user_type: 'student'
+          password: temporary_password, user_type: 'student'
         });
-        const qr_code = await QRCode.toDataURL(JSON.stringify({ student_id: user._id, reg_no: row.reg_no }));
-        await Student.create({ ...row, user_id: user._id, college_id: effectiveCollegeId, qr_code });
+
+        const studentId = new mongoose.Types.ObjectId();
+        const qr_code = await QRCode.toDataURL(JSON.stringify({ student_id: studentId, reg_no, college_id: effectiveCollegeId }));
+        await Student.create({
+          _id: studentId,
+          ...pickFields(row, STUDENT_PROFILE_FIELDS),
+          reg_no,
+          ...(normalizedAdmissionNo ? { hostel_admission_no: normalizedAdmissionNo } : {}),
+          user_id: user._id,
+          college_id: effectiveCollegeId,
+          qr_code
+        });
         results.success++;
+        results.credentials.push({ reg_no, email: row.email, temporary_password });
       } catch (e) {
+        if (user?._id) await User.deleteOne({ _id: user._id }).catch(() => {});
         results.failed++;
         results.errors.push({ row: row.reg_no || row.email, error: e.message });
       }
@@ -548,8 +621,6 @@ router.put('/room-requests/:id', authorize('super_admin', 'college_admin', 'ward
     return res.json({ success: true, data: request });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
-
-module.exports = router;
 
 // ── Student Checkout / Graduation ─────────────────────────────────────────────
 const { CheckoutLog } = require('../models/NewFeatures');
@@ -606,7 +677,7 @@ router.post('/:id/emergency-contacts', authorize('super_admin','college_admin','
   try {
     const student = await Student.findOne({ _id: req.params.id, ...collegeScope(req) });
     if (!student) return res.status(404).json({ success:false, message:'Student not found' });
-    const contact = await EmergencyContact.create({ ...req.body, student_id: req.params.id, college_id: student.college_id });
+    const contact = await EmergencyContact.create({ ...pickFields(req.body, EMERGENCY_FIELDS), student_id: req.params.id, college_id: student.college_id });
     res.status(201).json({ success:true, data:contact });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
@@ -620,4 +691,6 @@ router.delete('/:id/emergency-contacts/:contactId', authorize('super_admin','col
     res.json({ success:true, message:'Deleted' });
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
+
+module.exports = router;
 

@@ -240,8 +240,6 @@ router.post('/staff/create', authorize('college_admin', 'super_admin'), async (r
   }
 });
 
-module.exports = router;
-
 // ── Export outings as Excel ───────────────────────────────────────────────────
 router.get('/export', authorize('warden','college_admin','super_admin'), async (req, res) => {
   try {
@@ -259,3 +257,5 @@ router.get('/export', authorize('warden','college_admin','super_admin'), async (
     res.send(buf);
   } catch(err) { res.status(500).json({ success:false, message:err.message }); }
 });
+
+module.exports = router;
