@@ -286,6 +286,7 @@
 - Old `~/HostelOS` copy removed from the server; only `/var/www/hostelos` remains.
 
 **Known notes**
+- **Action required on Azure VM before enabling college Razorpay:** Add a strong random `ENCRYPTION_KEY` to `/var/www/hostelos/backend/.env`, back it up in a password manager (losing it requires re-entering every college's Razorpay secrets), and run `pm2 restart hostel-backend --update-env`.
 - `backend/.env` is untracked and must exist on the server at `/var/www/hostelos/backend/.env`.
 
 - Seeded students (e.g. `mescekt18133@mesce.lh` / `Student@123`) start with low profile completion and must fill their profile from `/profile` before major actions.

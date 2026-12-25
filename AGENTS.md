@@ -10,6 +10,7 @@
 - Do not push or deploy without explicit approval; main triggers Azure deployment.
 - Discover repository-local skills in .agents/skills and use only those relevant to the task. Load supporting references on demand.
 - Keep output concise, but report errors and verification gaps.
+- **Production action required before saving college Razorpay keys:** Add a strong random `ENCRYPTION_KEY` to `/var/www/hostelos/backend/.env` on Azure, back it up safely (losing it requires re-entering college Razorpay secrets), and run `pm2 restart hostel-backend --update-env`. Remind the user when touching payments, deployment, or production setup until confirmed done.
 
 ## graphify
 
